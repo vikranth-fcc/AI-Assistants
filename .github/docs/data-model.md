@@ -33,7 +33,8 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 |---|---|---|
 | `FCC_FinanceAssistantParameters` | Table | One settings record for all companies (`SaveDataPerCompany` = No) |
 | `FCC_FinanceAssistantAccess` | Class | Finance access and settings rules |
-| `FCC_FinanceAssistantControl`, `FCC_FinanceAssistantControlBuild` | Extensible control classes | Pass settings and user context to the browser |
+| `FCC_FinanceAssistantControl`, `FCC_FinanceAssistantControlBuild` | Extensible control classes | Pass settings and user context to the browser. Since 2026-12-14 (source only, not deployed): command `LogTurn`, called by the chat window after each question, writes one `ChatTurn` line to `FCC_AgentAuditLog` (outcome, duration, answer length; the answer is never stored; the question text only for the Finance Assistant, cut to 170 characters). A failure to write never reaches the user |
+| `FCC_FinCurrencyConverter`, `FCC_FinCurrencyTest` | Class, test class | Since 2026-12-14 (source only, not deployed, not built or run): converts the amounts of a finished query response to the request value `reportingCurrencyCode` (optional, a currency code, else `INVALID_PARAMETER`) at the as-of date rate of the D365 currency module. With no rate nothing is converted and the calculation basis names the missing rate. The ledger datasets convert themselves. Changes no business data. **Author review:** build, run the tests, contract and schema text for the new request value |
 | `FCC_DefaultDashboard_FinanceAssistant_Extension` | Class extension | Adds the control to the home page |
 | `FCC_FinanceAssistantSetup` | Class and action menu item | Administrator settings dialog |
 | `SystemAdministration.FCC_KFASCustomization` | Menu extension | Shows the dialog in **System administration** |
