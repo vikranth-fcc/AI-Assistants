@@ -38,10 +38,11 @@ Fewer tool calls and less text help both.
 | End-to-end response time | [Environment-level Application Insights](https://learn.microsoft.com/microsoft-copilot-studio/advanced-environment-level-agent-telemetry) (preview) | **Low-priority backlog** (author, 2026-12-08); not set up. Application Insights is an Azure service, so it needs a resource in an Azure subscription, billed by the data stored. Nothing else here depends on it |
 | Credits per agent | Copilot Studio **Monitor** page and Power Platform admin center | Available; not reviewed |
 | Questions and answers | Copilot Studio transcripts in Dataverse (30 days by default) | **Not confirmed** in this tenant |
+| Every chat question: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and for Finance the question text (first 170 characters) | `FCC_AgentAuditLog`, `Operation` = `ChatTurn`, written by the chat window | Deployed to DEV 2026-12-14; **not yet seen from the D365 page**. The answer is not stored. **Author review:** retention and who reads question text |
 
 Log screen checked 2026-12-08: it opens, newest rows are first, nothing can be edited, and the quick filter works. Cosmetic: the Company and Duration headings are cut off at the default width, an Edit button is shown, and page search did not find the menu item.
 
-Not tracked: questions the agent refuses without calling D365, and credits per question.
+Questions the agent declines without calling D365 are in the `ChatTurn` rows as Refused (judged from the wording of the reply, so a hint only). Credits per question are not tracked.
 
 `DurationMs` runs from the creation of the service object to the log write. It excludes sign-in, the connector, the model, and writing the log record itself. Rows written before the deployment of 2026-12-08 show 0.
 

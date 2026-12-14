@@ -177,7 +177,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         }
 
         // Any currency code is accepted: a missing rate falls back to the accounting currency.
-        return true;
+        return _request.parmCurrencyCode() == '' || FCC_FinanceAgentGuard::isCurrencyCode(_request.parmCurrencyCode());
     }
 
 ]]></Source>

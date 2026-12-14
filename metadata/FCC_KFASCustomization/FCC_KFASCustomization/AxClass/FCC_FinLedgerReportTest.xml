@@ -658,13 +658,81 @@ internal final class FCC_FinLedgerReportTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>testCurrencyConvertedAtTheRateOfTheDate</Name>
+				<Source><![CDATA[
+    // A balance in another currency is converted with the D365 rate of the as-of date.
+    [SysTestMethodAttribute]
+    public void testCurrencyConvertedAtTheRateOfTheDate()
+    {
+        this.post(AccountA, mkDate(10, 2, 2029), 100);
+
+        FCC_FinQueryRequest request = this.request('GL.Balances', 'MainAccount', '', '2029-03-31');
+
+        request.parmMainAccounts().addEnd(AccountA);
+        request.parmReportingCurrencyCode('EUR');
+
+        FCC_FinQueryResponse response = this.query(request);
+        real expectedAmount;
+
+        changecompany (Company)
+        {
+            expectedAmount = CurrencyExchangeHelper::amount(
+                CurrencyExchangeHelper::curAmount2CurAmount(100, Ledger::accountingCurrency(CompanyInfo::current()), 'EUR', mkDate(31, 3, 2029)),
+                'EUR');
+        }
+
+        this.assertEquals(expectedAmount, this.row(response).parmBalanceAmount());
+        this.assertEquals('EUR', this.total(response).parmCurrencyCode());
+        this.assertEquals(expectedAmount, this.total(response).parmBalanceAmount());
+        this.assertFlag(this.total(response), 'CurrencyConverted', true);
+        this.assertTrue(strScan(response.parmCalculationBasis(), 'Converted from', 1, 2000) > 0);
+
+        // The same request through the old field gives the same figures.
+        request.parmReportingCurrencyCode('');
+        request.parmCurrencyCode('EUR');
+        this.assertEquals(expectedAmount, this.row(this.query(request)).parmBalanceAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testVoucherLinesConvertedAtTheRateOfTheirPeriod</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testVoucherLinesConvertedAtTheRateOfTheirPeriod()
+    {
+        this.post(AccountA, mkDate(10, 2, 2029), 100);
+
+        FCC_FinQueryRequest request = this.request('GL.Transactions', 'Transaction', '2029-02-01', '2029-02-28');
+
+        request.parmReportingCurrencyCode('EUR');
+
+        FCC_FinQueryResponse response = this.query(request);
+        real expectedAmount;
+
+        changecompany (Company)
+        {
+            expectedAmount = CurrencyExchangeHelper::amount(
+                CurrencyExchangeHelper::curAmount2CurAmount(100, Ledger::accountingCurrency(CompanyInfo::current()), 'EUR', mkDate(28, 2, 2029)),
+                'EUR');
+        }
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(expectedAmount, this.row(response).parmAccountingAmount());
+        this.assertEquals('EUR', this.row(response).parmCurrencyCode());
+        this.assertEquals(expectedAmount, this.total(response).parmAccountingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>testRejectedValues</Name>
 				<Source><![CDATA[
     public void testRejectedValues()
     {
         FCC_FinQueryRequest request = this.request('GL.Expenses', 'AccountChange', '', '2029-03-31');
 
-        request.parmCurrencyCode('XTS');
+        request.parmCurrencyCode('xts');
         this.query(request, 'INVALID_PARAMETER');
 
         // A month by month list states its window, of at most 366 days.

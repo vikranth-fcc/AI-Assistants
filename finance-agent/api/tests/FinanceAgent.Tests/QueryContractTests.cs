@@ -136,6 +136,8 @@ public class QueryContractTests
     [InlineData("GL.Transactions", "PaidFromAccount", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"110180\"]")]
     [InlineData("GL.Expenses", "AccountChange", ",\"increasesOnly\":true,\"department\":\"022\"")]
     [InlineData("GL.Expenses", "AccountChange", ",\"compareTo\":\"SamePeriodLastYear\",\"currencyCode\":\"USD\"")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"reportingCurrencyCode\":\"KWD\"")]
+    [InlineData("GL.Balances", "TrialBalance", ",\"fromDate\":\"2017-01-01\",\"reportingCurrencyCode\":\"KWD\"")]
     public void Ledger_requests_are_accepted(string dataset, string groupBy, string extra) =>
         Assert.True(Accepts(Report(dataset, groupBy, extra)));
 
@@ -162,6 +164,7 @@ public class QueryContractTests
     [InlineData("GL.Expenses", "AccountChange", ",\"bankAccount\":\"OPER\"")]
     [InlineData("AP.VendorPayments", "Vendor", ",\"fromDate\":\"2025-01-01\",\"department\":\"022\"")]
     [InlineData("AP.VendorAging", "Invoice", ",\"mainAccounts\":[\"618900\"]")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"reportingCurrencyCode\":\"kwd\"")]
     public void Values_that_do_not_fit_the_ledger_are_rejected(string dataset, string groupBy, string extra) =>
         Assert.False(Accepts(Report(dataset, groupBy, extra)));
 
