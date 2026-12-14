@@ -224,6 +224,77 @@ internal final class FCC_FinCurrencyTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>ledger</Name>
+				<Source><![CDATA[
+    // The real USMF ledger up to 2017-12-31, run through the engine. This class opens no transaction:
+    // a missing exchange rate raises an error that is only caught outside a transaction.
+    private FCC_FinQueryResponse ledger(str _reportingCurrency)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+        FCC_FinQueryResponse response = new FCC_FinQueryResponse();
+
+        request.parmDatasetId('GL.Balances');
+        request.parmGroupBy('MainAccount');
+        request.parmDataAreaId(Company);
+        request.parmAsOfDate('2017-12-31');
+        request.parmTop(100);
+        request.parmMainAccounts().addEnd('110110');
+        request.parmReportingCurrencyCode(_reportingCurrency);
+        response.parmDatasetId('GL.Balances');
+        response.parmGroupBy('MainAccount');
+        response.parmCalculationBasis('Basis.');
+        FCC_FinQueryEngine::run(request, response);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testLedgerWithoutRateStaysInTheAccountingCurrency</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testLedgerWithoutRateStaysInTheAccountingCurrency()
+    {
+        FCC_FinQueryResponse response = this.ledger(MissingCurrency);
+        FCC_FinQueryRow total = this.first(response.parmTotals());
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(58252256.07, decRound(this.first(response.parmRows()).parmBalanceAmount(), 2));
+        this.assertEquals('USD', total.parmCurrencyCode());
+        this.assertTrue(strScan(total.parmFlags(), 'RateMissing', 1, 200) > 0);
+        this.assertTrue(strScan(total.parmFlags(), 'CurrencyConverted', 1, 200) == 0);
+        this.assertTrue(strScan(response.parmCalculationBasis(), 'No exchange rate', 1, 2000) > 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testLedgerIsConvertedWithTheD365Rate</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testLedgerIsConvertedWithTheD365Rate()
+    {
+        FCC_FinQueryResponse response = this.ledger('EUR');
+        real expectedAmount;
+
+        changecompany (Company)
+        {
+            expectedAmount = CurrencyExchangeHelper::amount(
+                CurrencyExchangeHelper::curAmount2CurAmount(58252256.07, 'USD', 'EUR', mkDate(31, 12, 2017)), 'EUR');
+        }
+
+        FCC_FinQueryRow total = this.first(response.parmTotals());
+
+        this.assertEquals('EUR', total.parmCurrencyCode());
+        this.assertTrue(abs(expectedAmount - this.first(response.parmRows()).parmBalanceAmount()) < 0.02);
+        this.assertTrue(strScan(total.parmFlags(), 'CurrencyConverted', 1, 200) > 0);
+        this.assertTrue(strScan(response.parmCalculationBasis(), 'Converted from', 1, 2000) > 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>testAnErrorResponseIsLeftAlone</Name>
 				<Source><![CDATA[
     [SysTestMethodAttribute]

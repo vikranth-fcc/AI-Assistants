@@ -143,6 +143,8 @@ The browser connects to the agent with the Microsoft 365 Agents SDK Copilot Stud
 
 The assistant changes nothing in the agent or its tools: see [the overview](overview.md).
 
+**Turn log (2026-12-14).** After each question the widget calls the control's X++ command `LogTurn`, which writes one `ChatTurn` row to the request log: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and for the Finance Assistant the first 170 characters of the question. HR questions and all answers are never sent. A failure to log never disturbs the chat. Deployed to DEV; **not yet seen from the D365 page** (**Author review**). See [agent operations](../services/agent-operations.md#2-what-is-tracked).
+
 ## 4. Setup
 
 Do the steps in order, in the development environment first. Do not put the values in this repository.

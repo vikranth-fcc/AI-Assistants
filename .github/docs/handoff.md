@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-11. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-14. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -109,6 +109,10 @@ Asked on 2026-12-01. **Nothing is designed or built.**
 **Requested:** for each agent, record the agent name, who uses it, their chat history, credits used, and the questions it refused or failed to answer, to improve the agent over time.
 
 **Since 2026-12-08:** cost, speed, and tracking are described in [agent operations](services/agent-operations.md). Call timing, a log screen, a reader role, a retention cleanup, and shorter-path instructions are committed on this branch (not pushed). The D365 part is **deployed to DEV** (126 of 126 X++ tests; backup `backup-20261208-1832-agentlog`); the instructions are **not pasted** (tasks in `Documents\FinanceAgent\browser-tasks-20261208-run.md`). Chat history, credits per question, and refused questions are still not captured.
+
+**Since 2026-12-14:** every chat question writes a `ChatTurn` row (outcome, seconds, answer length, Finance question text) to `FCC_AgentAuditLog`; the answer is never stored. Deployed to DEV, **not yet seen from the D365 page**.
+
+**Review of SCMUser (2026-12-14, from `FCC_AgentAuditLog`):** 349 calls from 2026-12-03 to 2026-12-13; 340 succeeded (97%), 8 `INVALID_PARAMETER` (AP.VendorPayments with grouping Month, BankVendor or Vendor without the fields they need; FA.Acquisitions AssetGroup; PO lines) and 1 `BOOK_REQUIRED` (asked to choose a book). The slowest calls were `GL.Transactions` 13.5 s and `AP.VendorPayments` 6 to 10 s. Root causes of what the user saw: (1) **"I can't convert"**: the main agent text said "never round or convert" and the ledger text said to leave the currency empty, and the ledger engine refused any other currency; fixed by BR-34. (2) **"D365 isn't responding" (500)**: no call is logged after 2026-12-13 10:51; the IIS Express host crashed twice at 18:56 and 18:57 (fault in `iiscore.dll`), the VM restarted at 21:12, and the host was started by hand at 06:01 on 2026-12-14; this is the DEV VM, not the agent. (3) **"Agent did not answer in time"**: the chat window gives up after 120 s; the logged D365 time per call is at most 13.5 s, so the time is spent in the model and in several calls per question (a year-long spike question needs many calls); not reproducible from the log. (4) **Wrong answer on 2016 revenue**: the agent read a trial balance of 10 accounts (all assets) and looked for revenue in it; the ledger text now forbids concluding from a partial page. What the log cannot show is whether answers were useful: that needs the new `ChatTurn` rows or the Copilot Studio transcripts.
 
 **What exists:** the request logs (the shared `FCC_AgentAuditLog` for every agent; `FCC_FinAuditLog` holds only earlier Finance rows) hold no conversation text. The three Finance Agent operations are logged in DEV since 2026-12-01. The assistant window keeps no history.
 

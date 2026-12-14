@@ -411,7 +411,13 @@
               "type": "string",
               "pattern": "^([A-Z]{3})?$",
               "x-ms-summary": "Currency",
-              "description": "Three-letter upper-case transaction currency. Required, except for the finance report datasets, where empty means every currency, and the GL datasets, where it stays empty (accounting currency)."
+              "description": "Three-letter upper-case transaction currency. Required, except for the finance report datasets, where empty means every currency. GL datasets: empty means the ledger accounting currency; another code converts the amounts (same as reportingCurrencyCode)."
+            },
+            "reportingCurrencyCode": {
+              "type": "string",
+              "pattern": "^([A-Z]{3})?$",
+              "x-ms-summary": "Show amounts in",
+              "description": "The currency the user wants the amounts in, for example KWD, for any dataset. D365 converts with its exchange rates: ledger datasets at the rate of each fiscal period end, the others at the as-of date. Leave empty to keep each amount in its own currency. If no rate is set up nothing is converted: read the RateMissing flag and the calculationBasis, and tell the user."
             },
             "overdueOnly": { "type": "boolean", "default": false, "x-ms-summary": "Overdue only", "description": "True to include only lines due before the as-of date. Not allowed for AgingBucket." },
             "disputeScope": {

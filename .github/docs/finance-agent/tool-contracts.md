@@ -170,6 +170,7 @@ A value that belongs to one dataset is rejected on the others (`INVALID_PARAMETE
 |---|---|
 | `datasetId`, `groupBy`, `dataAreaId`, `asOfDate`, `top` | Required. `top` 1 to 100. `asOfDate` is also the last date of a window |
 | `currencyCode` | Optional; empty means every currency, never added together |
+| `reportingCurrencyCode` | Optional, every dataset (since 2026-12-14, BR-34): the currency the amounts are wanted in. D365 converts at the as-of date (ledger datasets: the rate of each fiscal period end); totals of several currencies are added after conversion and carry `CurrencyConverted`. Without a rate nothing is converted: totals carry `RateMissing` and `calculationBasis` names the pair and date |
 | `fromDate` | Required for `AP.VendorPayments`, `AR.CustomerReceipts`, `BANK.PaymentMethodMovements`; optional for `AP.VendorTransactions`, `AR.PaymentHistory`; at most 3650 days before `asOfDate`; rejected elsewhere |
 | `vendorAccounts`, `customerAccounts` | At most one, on the matching side. `AR.PaymentHistory` needs exactly one customer |
 | `bankAccount` | `BANK.*`, `AP.VendorPayments`, `AR.CustomerReceipts` |

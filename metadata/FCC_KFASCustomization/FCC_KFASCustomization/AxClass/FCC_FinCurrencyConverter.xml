@@ -161,24 +161,24 @@ internal final class FCC_FinCurrencyConverter
 				<Source><![CDATA[
     private str convertedText(Set _currencies)
     {
-        str from;
+        str sourceList;
         SetEnumerator currency = _currencies.getEnumerator();
 
         while (currency.moveNext())
         {
             if (currency.current() != target)
             {
-                from += (from ? ', ' : '') + currency.current();
+                sourceList += (sourceList ? ', ' : '') + currency.current();
             }
         }
 
-        if (!from)
+        if (!sourceList)
         {
             return strFmt('Amounts are in %1, the requested currency.', target);
         }
 
         return strFmt('Amounts converted from %1 to %2 at the D365 exchange rate of %3 (the as-of date).',
-            from, target, FCC_FinanceAgentGuard::toIsoDate(rateDate));
+            sourceList, target, FCC_FinanceAgentGuard::toIsoDate(rateDate));
     }
 
 ]]></Source>
@@ -463,9 +463,9 @@ internal final class FCC_FinCurrencyConverter
 
             if (value)
             {
-                real sum = rowClass.callObject(name, _into);
+                real currentValue = rowClass.callObject(name, _into);
 
-                rowClass.callObject(name, _into, this.rounded(sum + value));
+                rowClass.callObject(name, _into, this.rounded(currentValue + value));
             }
         }
 
@@ -476,9 +476,9 @@ internal final class FCC_FinCurrencyConverter
 
             if (value)
             {
-                int sum = rowClass.callObject(name, _into);
+                int currentCount = rowClass.callObject(name, _into);
 
-                rowClass.callObject(name, _into, sum + value);
+                rowClass.callObject(name, _into, currentCount + value);
             }
         }
 

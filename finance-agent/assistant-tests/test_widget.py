@@ -1250,13 +1250,14 @@ def language_tests(browser, shots):
 def turn_log_tests(browser):
     """Every question leaves one line for the D365 request log: outcome, time, and (Finance only) the question."""
     def asked(profile, question, finish):
-        page = open_page(browser, init=FAKE_TRANSPORT)
+        page = open_page(browser, init=FAKE_TRANSPORT, scripts=(SHARED, HR_PROFILE))
         page.evaluate("""c => { fake.connected = true; window.logged = [];
             FCC_FinanceAssistant.mount(Object.assign({logTurn: (...args) => logged.push(args)}, c), transport); }""",
-                      dict(CONFIG, profile=profile))
-        page.click(".fcc-fa-launcher", force=True)
-        page.wait_for_function("() => document.querySelector('textarea') && !document.querySelector('textarea').disabled")
-        page.fill("textarea", question)
+                      HR_CONFIG if profile == "hr" else CONFIG)
+        root = HR if profile == "hr" else FINANCE
+        page.click(root + " .fcc-fa-launcher", force=True)
+        page.wait_for_function("r => { const t = document.querySelector(r + ' textarea'); return t && !t.disabled; }", arg=root)
+        page.fill(root + " textarea", question)
         page.keyboard.press("Enter")
         page.wait_for_function("() => fake.sent.length === 1")
         page.evaluate(finish)
