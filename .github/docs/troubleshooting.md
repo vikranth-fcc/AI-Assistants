@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> Status: **Draft**, 2026-12-10. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
+> Status: **Draft**, 2026-12-14. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
 
 ## First step: identify the path
 
@@ -85,7 +85,7 @@ Direct connector: `INVALID_PARAMETER`, `COMPANY_CONTEXT_REQUIRED`, and `AUTHORIZ
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| No button | Turned off, incomplete settings, no finance page access, empty network alias on the user, or the page not reloaded | Check [who sees it](finance-agent/assistant.md#2-who-sees-it) and the setup dialog; open the home page |
+| No button | Turned off, incomplete settings, neither a Finance Agent role (`FCC_Fin*`) nor finance page access, empty network alias on the user, or the page not reloaded | Check [who sees it](finance-agent/assistant.md#2-who-sees-it) and the setup dialog; open the home page |
 | "The Finance Assistant could not be loaded" | X++ error while adding the control | Check the user's record and the event log |
 | Button without pictures, or the home page shows nothing new | Resource files not published (a command-line compile does not publish them) | Open a resource address; see [deployment step 2](deployment-guide.md#46-finance-assistant-in-d365) |
 | "The browser blocked the sign-in window" | Pop-up blocker | Allow pop-ups for the D365 site |

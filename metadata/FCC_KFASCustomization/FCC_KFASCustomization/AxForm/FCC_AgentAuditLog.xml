@@ -83,6 +83,12 @@ public class FCC_AgentAuditLog extends FormRun
 				<AxFormDataSourceField>
 					<DataField>CorrelationId</DataField>
 				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>QuestionText</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>AnswerText</DataField>
+				</AxFormDataSourceField>
 			</Fields>
 			<ReferencedDataSources />
 			<AllowCreate>No</AllowCreate>
@@ -224,6 +230,24 @@ public class FCC_AgentAuditLog extends FormRun
 						<FormControlExtension
 							i:nil="true" />
 						<DataField>DurationMs</DataField>
+						<DataSource>FCC_AgentAuditLog</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>Grid_QuestionText</Name>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>QuestionText</DataField>
+						<DataSource>FCC_AgentAuditLog</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>Grid_AnswerText</Name>
+						<Type>String</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>AnswerText</DataField>
 						<DataSource>FCC_AgentAuditLog</DataSource>
 					</AxFormControl>
 					<AxFormControl xmlns=""

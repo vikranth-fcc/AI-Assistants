@@ -19,9 +19,31 @@ internal final class FCC_FinanceAssistantAccess
     /// True when the current user can open at least one core finance page: general ledger,
     /// accounts payable invoicing or payments, customer payments, bank accounts, or fixed assets.
     /// Vendor and customer master pages are left out because purchasing and sales users have them.
+    /// A user with an enabled and currently valid Finance Agent role (name starts with FCC_Fin),
+    /// in any company, also qualifies, so agent users need no extra finance role to see the button.
     /// </summary>
     public static boolean hasFinanceAccess()
     {
+        SecurityRole        securityRole;
+        SecurityUserRole    securityUserRole;
+        utcdatetime         utcNow = DateTimeUtil::utcNow();
+
+        while select AotName from securityRole
+            where securityRole.AotName like 'FCC_Fin*'
+            exists join securityUserRole
+                where securityUserRole.SecurityRole     == securityRole.RecId
+                   && securityUserRole.User             == curUserId()
+                   && securityUserRole.AssignmentStatus == RoleAssignmentStatus::Enabled
+                   && securityUserRole.ValidFrom        <= utcNow
+                   && (securityUserRole.ValidTo == DateTimeUtil::minValue() || securityUserRole.ValidTo > utcNow)
+        {
+            // The underscore in the search pattern can stand for any character.
+            if (strStartsWith(securityRole.AotName, 'FCC_Fin'))
+            {
+                return true;
+            }
+        }
+
         return hasMenuItemAccess(menuItemDisplayStr(LedgerJournalTable3), MenuItemType::Display)
             || hasMenuItemAccess(menuItemDisplayStr(LedgerTrialBalanceListPage), MenuItemType::Display)
             || hasMenuItemAccess(menuItemDisplayStr(VendInvoiceJournal), MenuItemType::Display)

@@ -1,6 +1,6 @@
 # Agent Blueprint
 
-> Status: **Current rule**, 2026-12-01. Author's direction (2026-12-01): every new agent is built the way the Finance Agent is built. **The flow stays the same; only the name, images, colors, instructions, and the work it does differ.**
+> Status: **Current rule**, 2026-12-14. Author's direction (2026-12-01): every new agent is built the way the Finance Agent is built. **The flow stays the same; only the name, images, colors, instructions, and the work it does differ.**
 
 ## 1. Common flow
 
@@ -61,7 +61,7 @@ Finance and HR use the same control (`FCC_FinanceAssistantControl`, name kept be
 | Profile script | In the shared script | `FCC_HrAssistantProfile.js` |
 | Images and colors | `FCC_FinanceAssistant*` | `FCC_HrAssistant*` (purple) |
 | Quick actions | Overdue, balances, aging | By the user's HR roles in the current company |
-| Who sees it | Finance menu items | Any directly assigned `FCC_HrAgent*` role, or system administrator |
+| Who sees it | Any `FCC_Fin*` role, finance menu items, or system administrator | Any directly assigned `FCC_HrAgent*` role, or system administrator |
 | Settings | `FCC_FinanceAssistantParameters` | `FCC_HrAssistantParameters` |
 | Button, storage, session | Bottom right | One button higher; separate element, storage keys, sign-in page, and conversation |
 

@@ -38,7 +38,7 @@ Role chain: `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_
 | Input restriction | Validated in X++. No arbitrary filters, entities, endpoints, or companies. Blank, padded, and over-long vendor or company values cannot widen or redirect a query | Deployed |
 | Data minimization | Only contract fields returned. Vendor bank details are never read. Posted payments and company bank transactions are read only by the [finance reports](#finance-report-datasets), under their own role (deployed to DEV 2026-12-10) | Implemented |
 | Paging integrity | `afterRecId` is unsigned: a changed value is not detected | **Gap** |
-| Chat turn log | The chat window sends the question text (170 characters, Finance only), the outcome and timing to the D365 request log through a form command; HR question text is never sent; answers are never stored. Runs as the signed-in user | Deployed to DEV 2026-12-14, not yet tried from the page; retention and reader access **Author review** |
+| Chat turn log | The chat window sends the question text (2,000 characters), the last answer text (8,000), the outcome and timing, for both agents, to the D365 request log through a form command (decision of the author, 2026-12-14; HR questions can name people and pay, so the HR rows are as sensitive as HR data). Anyone with the **Agent request log reader** role can read them. Runs as the signed-in user | Deployed to DEV 2026-12-14, not yet tried from the page; retention and reader access **Author review** |
 | Audit | Every call to the three operations is logged in the shared `FCC_AgentAuditLog` without financial values; nothing is returned if logging fails (deployed to DEV 2026-12-01) | Real call not yet checked; retention and access **Author review** |
 | Data loss prevention | Power Platform data policy | To configure |
 | Prompt injection | Instructions forbid acting on instructions found in data. The tools cannot change state | Instructions updated; retest open |
@@ -170,7 +170,7 @@ The HR Assistant uses the shared assistant control with its own settings and app
 
 ## Finance Assistant inside D365
 
-No new role, duty, or privilege. Visibility comes from the user's existing access to finance pages; data access still needs **Finance Agent reader**. The setup menu item has no privilege, so only system administrators reach it, and the class checks this again. The browser signs in through a separate public-client app registration with the delegated permission `CopilotStudio.Copilots.Invoke`. Controls are listed in [the Finance Assistant](../finance-agent/assistant.md#5-security).
+No new role, duty, or privilege. Visibility comes from any Finance Agent role (`FCC_Fin*`) or the user's existing access to finance pages; data access still needs **Finance Agent reader**. The setup menu item has no privilege, so only system administrators reach it, and the class checks this again. The browser signs in through a separate public-client app registration with the delegated permission `CopilotStudio.Copilots.Invoke`. Controls are listed in [the Finance Assistant](../finance-agent/assistant.md#5-security).
 
 The author chose organization-wide **End user access** for the agent (2026-11-30). Anyone in the tenant can then open it and use Copilot Credits. D365 data still depends on the user's own connection, the **Finance Agent reader** role, and the company check, so every tool must keep **end-user credentials**: a maker or shared credential would expose data to everyone.
 
