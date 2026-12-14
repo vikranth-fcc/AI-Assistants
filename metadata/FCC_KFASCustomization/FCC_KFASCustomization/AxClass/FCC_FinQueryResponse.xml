@@ -33,6 +33,9 @@ public final class FCC_FinQueryResponse
     int excludedLineCount;
     List totals;
     str accountingCurrencyCode;
+    str fileName;
+    str fileMimeType;
+    str fileContent;
 }
 ]]></Declaration>
 		<Methods>
@@ -347,6 +350,42 @@ public final class FCC_FinQueryResponse
     {
         totals = _totals;
         return totals;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileName</Name>
+				<Source><![CDATA[
+    [DataMember('fileName')]
+    public str parmFileName(str _fileName = fileName)
+    {
+        fileName = _fileName;
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileMimeType</Name>
+				<Source><![CDATA[
+    [DataMember('fileMimeType')]
+    public str parmFileMimeType(str _fileMimeType = fileMimeType)
+    {
+        fileMimeType = _fileMimeType;
+        return fileMimeType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileContent</Name>
+				<Source><![CDATA[
+    [DataMember('fileContent')]
+    public str parmFileContent(str _fileContent = fileContent)
+    {
+        fileContent = _fileContent;
+        return fileContent;
     }
 
 ]]></Source>

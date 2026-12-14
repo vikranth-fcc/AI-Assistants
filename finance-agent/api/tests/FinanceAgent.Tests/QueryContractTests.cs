@@ -169,10 +169,27 @@ public class QueryContractTests
         Assert.False(Accepts(Report(dataset, groupBy, extra)));
 
     [Theory]
+    [InlineData("")]
+    [InlineData("Pdf")]
+    [InlineData("Xlsx")]
+    [InlineData("Csv")]
+    [InlineData("Docx")]
+    public void Report_file_formats_are_accepted(string format) =>
+        Assert.True(Accepts(OpenInvoices, "outputFormat", JsonValue.Create(format)));
+
+    [Theory]
+    [InlineData("Odt")]
+    [InlineData("pdf")]
+    [InlineData("Html")]
+    public void Other_report_file_formats_are_rejected(string format) =>
+        Assert.False(Accepts(OpenInvoices, "outputFormat", JsonValue.Create(format)));
+
+    [Theory]
     [InlineData("mainAccounts", "[\"618900\"]")]
     [InlineData("department", "\"022\"")]
     [InlineData("compareTo", "\"PreviousPeriod\"")]
     [InlineData("increasesOnly", "true")]
+    [InlineData("excludeYearEndEntries", "true")]
     [InlineData("bookId", "\"CURRENT\"")]
     [InlineData("assetGroup", "\"BUILDINGS\"")]
     public void Ledger_values_are_rejected_for_open_invoices(string name, string json) =>

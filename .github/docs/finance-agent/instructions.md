@@ -193,6 +193,12 @@ Skill `fixed-asset-reports`. Description ("When will this be used"): "Fixed asse
 
 **Text:** [fixed-asset-reports.md](agent-texts/fixed-asset-reports.md)
 
+## 2N. Report files Skill (draft, not tried)
+
+Skill `report-files`. Description ("When will this be used"): "Saving a report as a PDF, Excel, CSV, or Word file in the user's OneDrive and giving the link: export, save as, send me an Excel. Not for reading figures in the chat." Tool: the flow `Save finance report` ([setup](direct-setup.md#13-report-files-fin-38-to-fin-40)); the skill needs no other tool. Needs the roles of the report that is saved, for the company.
+
+**Text:** [report-files.md](agent-texts/report-files.md)
+
 ## 3. Plan for long answers
 
 Decided by the author on 2026-12-01: the layout and format are chosen from the output, not fixed to one file format. The author asked for the format rules to be proposed here (**Author review** of the table).
@@ -251,15 +257,24 @@ Agent reader roles do not grant access to standard D365 pages. Check each user's
 
 ### File export (FIN-15)
 
+**D365 side built and deployed to DEV 2026-12-14; flow and skill not built.** The author asked for report files with the company logo at low AI cost and approved data downloads; there are no report requirements yet, so the generic path comes first: any existing dataset to a file (FIN-38 to FIN-40). Saved definitions (FIN-41) wait for requirements.
+
 | Topic | Design (proposed, **Author review**) |
 |---|---|
-| Format | Excel first; CSV and PDF later |
-| Built by | D365, from the same catalogued query and security checks as the answer |
-| Content | Company, as-of date, filters, definition status, generation time, all matching rows, totals |
-| Limit | 5,000 rows |
-| Access | Only the user who asked; the link expires; no file is stored |
-| Reuse | `FCC_HrAgentRenderer` already builds CSV, Excel, and PDF; making it shared is untested |
-| Needs first | Data protection approval for downloading finance data |
+| Principle | The AI only decides which report and format, and triggers one action. It never prints or builds the rows. The reply holds a link and a one-line summary |
+| Formats | PDF, XLSX, CSV, DOCX only. When the user gives no format, the agent asks once, with these four as choices |
+| Built by | D365, from the same catalogued query and security checks as the answer: request value `outputFormat` on `runFinancialQuery`. The response carries the file and the totals, not the rows |
+| Content | Company logo (`finance-agent/assets/logo/fcc-logo.png`, kept as a model resource), company, as-of date, filters, definition status, generation time, rows, totals |
+| Limit | 5,000 rows (the query limit is 100 per call today; file output needs a higher limit per dataset) |
+| Saved by | A Power Automate flow, started by the agent, using the **user's own connection** (not the author's): D365 enforces the user's access, and the file lands in the user's OneDrive (default) or a named SharePoint folder. The flow returns the sharing link only |
+| File content stays away from the model | One connector definition. In Copilot Studio the agent's `runFinancialQuery` input **outputFormat** is fixed to empty (the model cannot set it), and the agent text forbids it. Only the flow sets it |
+| Report definitions (author idea 2026-12-14) | The first time a report is asked for and none matches, the agent writes a **definition**, not code: name, description, catalogued dataset and grouping, parameters with defaults, columns, title, allowed formats. D365 stores it (new table, owner, company, shared or private) and runs it from then on. A later request, with the same or other parameters, finds it by name or description and runs it: no new definition, no model output of rows. The agent can only use existing datasets and columns; a report that needs new data is a developer change. Running a definition checks the user's own access every time |
+| Promotion to code (author idea 2026-12-14) | A definition that is used often, or that its owner flags, is exported as structured JSON. A workflow reads only the structured fields (never free text), writes the dataset, tests, and documents as the project rules require, and opens a pull request. A person reviews and merges; build, X++ tests, and deployment stay as they are. Nothing generated merges or deploys itself. The X++ build runs on the D365 build machine, not on a hosted runner. After the merge the definition points to the compiled dataset (**Author review:** trigger, reviewer, runner) |
+| Documentation | The definition is the documentation: a "list my reports" call returns name, description, and parameters. The agent does not edit this repository; reports made at run time are not part of the project documents |
+| Controls | Only the owner changes or deletes a private definition; sharing needs an approver (**Author review**); a definition cannot name a table, field, or query; names are unique per company |
+| Cost | Tokens are spent on the request and the link only, not on the data |
+| Needs first | The author approved downloading finance data on 2026-12-14 (data protection). The destination (OneDrive, or which SharePoint folder) is still to be named. Arabic text in PDF is an open limit of the existing renderer |
+| Reuse | `FCC_HrAgentRenderer` already builds CSV, Excel (EPPlus) and PDF (Latin text only); DOCX and a logo are new |
 
 ### Keeping files away from the model (FIN-21)
 

@@ -25,7 +25,7 @@ Checked on 2026-12-05.
 |---|---|
 | `main` | Includes the work up to pull request 17 (payment review documentation), 2026-12-04 |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** (411 files) after the minimum age and petty cash deployment of 2026-12-11; 173 of 173 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. One backup is kept (2026-12-11): `Documents\FinanceAgent\backup-20261211-1729-ledger`, taken before that deployment; backup names elsewhere in the documents are records of past runs |
+| DEV compared with the repository | **Source identical** (411 files) after the minimum age and petty cash deployment of 2026-12-11; 173 of 173 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. One backup is kept (2026-12-14): `Documents\FinanceAgent\backup-20261214-1800-reportfile`, taken before the report files deployment (FIN-38); source identical (423 files) and 202 of 202 model X++ tests passed after it; backup names elsewhere in the documents are records of past runs |
 
 On another computer, clone the repository and check out `main`.
 

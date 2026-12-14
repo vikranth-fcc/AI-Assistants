@@ -28,6 +28,13 @@ internal final class FCC_FinQueryValidator
             return 'COMPANY_CONTEXT_REQUIRED';
         }
 
+        if (_request.parmOutputFormat() != ''
+            && _request.parmOutputFormat() != 'Pdf' && _request.parmOutputFormat() != 'Xlsx'
+            && _request.parmOutputFormat() != 'Csv' && _request.parmOutputFormat() != 'Docx')
+        {
+            return 'INVALID_PARAMETER';
+        }
+
         // The reporting currency is optional for every dataset; a value must be a currency code.
         if (_request.parmReportingCurrencyCode() != ''
             && !FCC_FinanceAgentGuard::isCurrencyCode(_request.parmReportingCurrencyCode()))

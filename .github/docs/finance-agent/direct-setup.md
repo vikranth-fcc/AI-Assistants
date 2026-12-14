@@ -181,3 +181,31 @@ For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side 
 | Show overdue vendor payments (any report) | A link "Open in D365" for the page of the dataset |
 
 7. Open each link and compare the D365 page with the answer; tell me which pages show different data.
+
+## 13. Report files (FIN-38 to FIN-40)
+
+**Deployed to DEV 2026-12-14** (D365 side: the request value `outputFormat` and the file fields of the response; 202 of 202 model X++ tests passed). Not tried with the agent. The flow and the skill are tenant steps for the author. The AI only starts the flow; D365 builds the file and the flow saves it, so the rows and the file never pass through the model.
+
+**1. Connector.** Re-import `finance-agent-d365-direct.swagger.json` (new input **Report file format**, new outputs **File name**, **File type**, **File content (base64)**). In the agent's tool for `runFinancialQuery`, set **Report file format** to an empty fixed value, so the model cannot ask for a file.
+
+**2. Flow `Save finance report`** (Power Automate, solution `Finance Agent`; trigger **Run a flow from Copilot**):
+
+| Step | Action |
+|---|---|
+| Inputs | `queryJson` (text): the request of the report as JSON; `format` (text): Pdf, Xlsx, Csv, or Docx; `folder` (text, optional) |
+| 1 | Condition: `format` is one of the four values; otherwise respond with the error `FORMAT_NOT_OFFERED` |
+| 2 | Compose: `json(triggerBody()?['text'])`, then add `outputFormat` = `format` (`addProperty`) |
+| 3 | **Finance Agent D365 Direct → Run financial query** with that body |
+| 4 | Condition: `errorCode` is empty; otherwise respond with `errorCode` and `errorMessage`, no file |
+| 5 | **OneDrive for Business → Create file**: folder `/Finance reports` (or `folder`), name `formatDateTime(utcNow(),'yyyyMMdd-HHmmss')-<fileName>`, content `base64ToBinary(fileContent)` |
+| 6 | **Create share link**: scope organization, type view |
+| 7 | Respond to Copilot: `link`, `fileName`, `matchedRowCount`, `isComplete` |
+
+**Connections.** Both connections (the D365 connector and OneDrive) are set to **Run only users provide their own connections**, never the author's. D365 then applies the signed-in user's own roles and companies, and the file lands in that user's OneDrive. A SharePoint library is the alternative: replace step 5 with **SharePoint → Create file** and name the site and folder; decide who may read it (**Author review**).
+
+**Limits (not measured).** The file holds at most 5,000 rows; the service reads up to 60 pages of the query. PDF and DOCX print the first 12 columns; Excel and CSV hold all. The PDF prints Latin text only. Keep the call under about 90 seconds; test a large report. D365 writes the request log row for each call; the file itself is not stored in D365.
+
+**3. Skill.** Paste [report-files.md](agent-texts/report-files.md) as the skill `report-files` ([settings](instructions.md#2n-report-files-skill-draft-not-tried)), add the flow as its tool, publish.
+
+**4. Check.** Ask: "Save the vendor aging as a PDF." Open the link; look for the logo, the company, the as-of date, the table, and the totals. Repeat with Excel, CSV, and Word, and with a user who has no vendor role (expect no file).
+

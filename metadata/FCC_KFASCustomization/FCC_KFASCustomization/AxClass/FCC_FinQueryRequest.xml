@@ -44,6 +44,8 @@ public final class FCC_FinQueryRequest
     str department;
     str compareTo;
     boolean increasesOnly;
+    boolean excludeYearEndEntries;
+    str outputFormat;
     int minimumAgeDays;
     str bookId;
     str assetGroup;
@@ -536,6 +538,37 @@ public final class FCC_FinQueryRequest
     {
         increasesOnly = _increasesOnly;
         return increasesOnly;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmExcludeYearEndEntries</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger expense datasets only: leave out opening and closing (year-end) entries. Default: they are included.
+    /// </summary>
+    [DataMember('excludeYearEndEntries')]
+    public boolean parmExcludeYearEndEntries(boolean _excludeYearEndEntries = excludeYearEndEntries)
+    {
+        excludeYearEndEntries = _excludeYearEndEntries;
+        return excludeYearEndEntries;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOutputFormat</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Report file for the caller that saves it: Pdf, Xlsx, Csv, or Docx. Empty means no file. The response then holds the file
+    /// and the totals, not the rows. The agent leaves it empty; only the report flow sets it.
+    /// </summary>
+    [DataMember('outputFormat')]
+    public str parmOutputFormat(str _outputFormat = outputFormat)
+    {
+        outputFormat = _outputFormat;
+        return outputFormat;
     }
 
 ]]></Source>

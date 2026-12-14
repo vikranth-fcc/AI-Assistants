@@ -10,6 +10,10 @@ X++ source lives in the package store and is copied to `metadata/`. After changi
 
 Follow `.github/docs/standards/file-management.md`: no copies, one category and location per file, remove stale files. Before creating, moving, or removing any file, with any tool, use the `new-file` skill.
 
+## Backlog first — mandatory
+
+Before developing any change, record it in `.github/docs/backlog.md` with the `backlog-first` skill (add or update the row, then work). Remove the row when the change is done and verified.
+
 ## Keep documentation in sync — mandatory
 
 Every change to code, configuration, contracts, or infrastructure must update the affected docs **in the same piece of work**. A task is not complete until the docs match. Follow `.github/docs/standards/documentation.md`.

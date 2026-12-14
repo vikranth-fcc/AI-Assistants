@@ -35,7 +35,7 @@ Every interface needs an entry here before it goes to UAT.
 
 No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
 
-General ledger datasets (`GL.Expenses`, `GL.Transactions`) travel over the same `runFinancialQuery` interface; **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; the author confirmed the connector re-import on 2026-12-11. The `PaidFromAccount` grouping and the `minimumAgeDays` value (bank datasets) are deployed to DEV (2026-12-11) and need another re-import.
+General ledger datasets (`GL.Expenses`, `GL.Transactions`) travel over the same `runFinancialQuery` interface; **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; the author confirmed the connector re-import on 2026-12-11. The `PaidFromAccount` grouping and the `minimumAgeDays` value (bank datasets) are deployed to DEV (2026-12-11) and need another re-import. The request value `outputFormat` and the response values `fileName`, `fileMimeType`, `fileContent` (report files, FIN-38, deployed to DEV 2026-12-14) are used only by the flow `Save finance report` ([setup](../finance-agent/direct-setup.md#13-report-files-fin-38-to-fin-40)); the connector needs a re-import. The request value `excludeYearEndEntries` (FIN-33, deployed to DEV 2026-12-14) needs a connector re-import.
 
 ## Illustrative integration approaches from the consultant workbook
 

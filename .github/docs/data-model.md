@@ -73,6 +73,7 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinD365Link` | Class | Builds `d365Url` for the open invoice datasets. Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. |
 | `FCC_FinD365LinkTest` | SysTest class | 2 tests: page choice and link content (not confirmed as run) |
 | `FCC_FinReportTest` | SysTest class | 14 tests (compiled, not run) |
+| `FCC_FinReportTable`, `FCC_FinReportFile`, `FCC_FinReportFileTest`, resource `FCC_FinReportLogo` | Classes, test class, image resource | FIN-38, deployed to DEV 2026-12-14. `FCC_FinReportTable` reads the rows of a response into typed columns (the `parm` methods of `FCC_FinQueryRow` that hold a value). `FCC_FinReportFile` writes them as CSV, XLSX (EPPlus), PDF (written by hand, logo as JPEG), or DOCX (Open XML in a zip, logo as PNG). No table and no security change; the request value `outputFormat` and the response values `fileName`, `fileMimeType`, `fileContent` are new on `FCC_FinQueryRequest` and `FCC_FinQueryResponse` |
 | `FCC_FinCurrencyConverter`, `FCC_FinCurrencyTest` | Classes | BR-34, deployed to DEV 2026-12-14. Converts the rows, totals, and calculation basis of any dataset to `reportingCurrencyCode` (new field of `FCC_FinQueryRequest`) with the D365 exchange rates at the as-of date; no rate means no conversion and the `RateMissing` flag |
 | `FCC_FinanceAssistantControl.logTurn` | Method | Form command `LogTurn`: one `FCC_AgentAuditLog` row per chat question (`Operation` = `ChatTurn`), see [technical design](technical-design.md) |
 | `FCC_FinLedgerReportEngine` | Class | General ledger datasets (`ledger.json`); since 2026-12-14 amounts convert to the requested currency with period-end rates, falling back to the accounting currency with the `RateMissing` flag (BR-34); **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; with the `PaidFromAccount` grouping, 173 of 173 passed; `GL.Balances` (balance and trial balance of main accounts) is deployed to DEV 2026-12-12 |
@@ -213,7 +214,7 @@ Request values: `balanceType`, `settlementStatus`, `notDueOnly`, and for sales `
 | `GeneralJournalEntry` | Ledger of the company, accounting date, posting layer, fiscal period, voucher, journal number |
 | `GeneralJournalAccountEntry` | Amount in accounting currency (debit positive), main account, ledger dimension, posting type, text |
 | `MainAccount` | Account number, name, type (`Expense` defines expense) |
-| `FiscalCalendarPeriod` | Operating periods of the company's calendar; opening and closing periods are left out |
+| `FiscalCalendarPeriod` | Period type of an entry. Expense and voucher datasets read every period type by default (opening, closing, and adjustment entries included); `excludeYearEndEntries` limits them to operating periods. The fiscal period windows of comparisons are always operating periods |
 | `DimensionAttributeLevelValueAllView`, `DimensionAttribute`, `DimensionAttributeValue` | Department value and name |
 
 `USMF` has 172 main accounts of type Expense with the postings. Two intercompany cost accounts are typed Profit and loss (500640, 609400); they have no postings and are **not** counted (checked in DEV with a read-only query, 2026-12-10).

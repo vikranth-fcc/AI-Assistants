@@ -9,6 +9,9 @@
 /// </summary>
 public final class FCC_FinIntelligenceService
 {
+    private const int MaxFileRows = 5000;
+    private const int MaxFilePages = 60;
+
     private System.Diagnostics.Stopwatch watch;
 }
 ]]></Declaration>
@@ -79,6 +82,11 @@ public final class FCC_FinIntelligenceService
                 {
                     response.parmD365Url(FCC_FinD365Link::url(response.parmDatasetId(), _request.parmDataAreaId(),
                         _request.parmOverdueOnly(), str2Date(_request.parmAsOfDate(), 321) == DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone())));
+
+                    if (_request.parmOutputFormat() != '')
+                    {
+                        this.buildFile(_request, response);
+                    }
                 }
             }
             catch (Exception::CLRError)
@@ -98,6 +106,72 @@ public final class FCC_FinIntelligenceService
             response.parmErrorCode() ? response.parmErrorCode() : 'SUCCESS', this.elapsedMs());
 
         return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newPage</Name>
+				<Source><![CDATA[
+    // An empty response with the same header, for the next page of a file.
+    private FCC_FinQueryResponse newPage(FCC_FinQueryResponse _first)
+    {
+        FCC_FinQueryResponse page = new FCC_FinQueryResponse();
+
+        page.parmDatasetId(_first.parmDatasetId());
+        page.parmGroupBy(_first.parmGroupBy());
+        page.parmDataAreaId(_first.parmDataAreaId());
+        page.parmAsOfDate(_first.parmAsOfDate());
+        page.parmCurrencyCode(_first.parmCurrencyCode());
+        page.parmDefinitionStatus(_first.parmDefinitionStatus());
+        page.parmCalculationBasis(_first.parmCalculationBasis());
+
+        return page;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>buildFile</Name>
+				<Source><![CDATA[
+    // Reads the pages of the query up to the file limit, writes the file, and leaves the totals and the file in the response.
+    private void buildFile(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        List                    all = new List(Types::Class);
+        FCC_FinQueryResponse    page = _response;
+        int64                   firstAfter = _request.parmAfterRecId();
+        int                     pages = 1;
+        boolean                 complete;
+
+        while (true)
+        {
+            ListEnumerator rows = page.parmRows().getEnumerator();
+
+            while (rows.moveNext() && all.elements() < MaxFileRows)
+            {
+                all.addEnd(rows.current());
+            }
+
+            complete = page.parmIsComplete() && !page.parmErrorCode();
+
+            if (page.parmIsComplete() || page.parmErrorCode() || !page.parmNextRecId()
+                || all.elements() >= MaxFileRows || pages >= MaxFilePages)
+            {
+                break;
+            }
+
+            _request.parmAfterRecId(page.parmNextRecId());
+            page = this.newPage(_response);
+            FCC_FinQueryEngine::run(_request, page);
+            pages++;
+        }
+
+        _request.parmAfterRecId(firstAfter);
+        _response.parmRows(all);
+        _response.parmIsComplete(complete && all.elements() < MaxFileRows);
+        _response.parmNextRecId(0);
+
+        FCC_FinReportFile::attach(_request, _response);
     }
 
 ]]></Source>

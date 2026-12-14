@@ -10,8 +10,8 @@
 /// It changes no business data.
 /// </summary>
 /// <remarks>
-/// Current posting layer and operating fiscal periods only, so opening and closing entries are left
-/// out. Amounts are in the accounting currency, or in the currency the user asks for, converted at the
+/// Current posting layer. Expense and voucher datasets include opening, closing, and adjustment entries
+/// by default; excludeYearEndEntries limits them to operating fiscal periods. Amounts are in the accounting currency, or in the currency the user asks for, converted at the
 /// rate of the end of each fiscal period (balances at the as-of date); without a rate they stay in the
 /// accounting currency and the total says so. Debit positive. Expense accounts are the main accounts
 /// of type Expense. No amount is called unusual: no threshold is approved.
@@ -36,6 +36,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
     private RefRecId            fiscalCalendar;
     private boolean             hasCurrentData;
     private boolean             hasPreviousData;
+    private boolean             excludeYearEnd;
 }
 ]]></Declaration>
 		<Methods>
@@ -60,7 +61,8 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         return (_request.parmMainAccounts() && _request.parmMainAccounts().elements() > 0)
             || _request.parmDepartment() != ''
             || _request.parmCompareTo() != ''
-            || _request.parmIncreasesOnly();
+            || _request.parmIncreasesOnly()
+            || _request.parmExcludeYearEndEntries();
     }
 
 ]]></Source>
@@ -107,7 +109,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             || _request.parmInvoiceNumber() != ''
             || FCC_FinPaymentReviewEngine::hasPaymentValues(_request)
             || (_datasetId == 'GL.Transactions' && _request.parmIncreasesOnly())
-            || (balances && (_request.parmIncreasesOnly() || _request.parmDepartment() != ''))
+            || (balances && (_request.parmIncreasesOnly() || _request.parmDepartment() != '' || _request.parmExcludeYearEndEntries()))
             || FCC_FinAssetReportEngine::hasAssetValues(_request))
         {
             return false;
@@ -262,6 +264,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         amounts = new Map(Types::String, Types::Real);
         periodAccounts = new Set(Types::String);
         departmentFilter = request.parmDepartment();
+        excludeYearEnd = request.parmExcludeYearEndEntries();
 
         select firstonly attribute
             where attribute.BackingEntityType == tableNum(DimAttributeOMDepartment);
@@ -310,6 +313,38 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                 break;
             default:
                 this.readChange();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>flagYearEnd</Name>
+				<Source><![CDATA[
+    // Says on the total when opening or closing entries are part of the amounts, because they change
+    // them (a closing entry brings an expense account to zero).
+    private void flagYearEnd(FCC_FinQueryRow _total, TransDate _from, TransDate _to)
+    {
+        GeneralJournalEntry     entry;
+        FiscalCalendarPeriod    period;
+
+        if (excludeYearEnd || !_from || !_to)
+        {
+            return;
+        }
+
+        select firstonly RecId from entry
+            where entry.Ledger == ledgerId
+               && entry.PostingLayer == CurrentOperationsTax::Current
+               && entry.AccountingDate >= _from
+               && entry.AccountingDate <= _to
+            exists join period
+                where period.RecId == entry.FiscalCalendarPeriod
+                   && period.Type != FiscalPeriodType::Operating;
+
+        if (entry.RecId)
+        {
+            this.addFlag(_total, 'IncludesYearEndEntries');
         }
     }
 
@@ -488,10 +523,14 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             this.addFlag(total, 'PartialPeriod');
         }
 
+        this.flagYearEnd(total, fromDate, asOfDate);
+
         if (!this.isWholePeriods(previousFrom, previousTo))
         {
             this.addFlag(total, 'PartialPreviousPeriod');
         }
+
+        this.flagYearEnd(total, previousFrom, previousTo);
 
         this.flagMissingData(total, hasCurrentData, hasPreviousData);
     }
@@ -625,6 +664,8 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             this.addFlag(total, 'PartialPeriod');
         }
 
+        this.flagYearEnd(total, fromDate, asOfDate);
+
         if (total.parmTransactionCount() == 0)
         {
             this.addFlag(total, 'NoCurrentData');
@@ -692,7 +733,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                        && entry.AccountingDate <= _to
                 exists join period
                     where period.RecId == entry.FiscalCalendarPeriod
-                       && period.Type == FiscalPeriodType::Operating
+                       && (!excludeYearEnd || period.Type == FiscalPeriodType::Operating)
                 exists join mainAccount
                     where mainAccount.RecId == line.MainAccount
                        && mainAccount.Type == DimensionLedgerAccountType::Expense
@@ -848,7 +889,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                            || (!account && mainAccount.Type == DimensionLedgerAccountType::Expense))
                 exists join period
                     where period.RecId == entry.FiscalCalendarPeriod
-                       && period.Type == FiscalPeriodType::Operating
+                       && (!excludeYearEnd || period.Type == FiscalPeriodType::Operating)
             {
                 str department = this.departmentOf(line.LedgerDimension);
 
@@ -866,6 +907,8 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         {
             this.addFlag(total, 'PartialPeriod');
         }
+
+        this.flagYearEnd(total, fromDate, asOfDate);
     }
 
 ]]></Source>
@@ -947,7 +990,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                        && mainAccount.MainAccountId == account
                 exists join period
                     where period.RecId == entry.FiscalCalendarPeriod
-                       && period.Type == FiscalPeriodType::Operating
+                       && (!excludeYearEnd || period.Type == FiscalPeriodType::Operating)
             {
                 named.add(line.MainAccount);
                 vouchers.insert(
@@ -977,7 +1020,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                        && mainAccount.Type == DimensionLedgerAccountType::Expense
                 exists join period
                     where period.RecId == entry.FiscalCalendarPeriod
-                       && period.Type == FiscalPeriodType::Operating
+                       && (!excludeYearEnd || period.Type == FiscalPeriodType::Operating)
             {
                 str department = this.departmentOf(line.LedgerDimension);
 
@@ -996,6 +1039,8 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         {
             this.addFlag(total, 'PartialPeriod');
         }
+
+        this.flagYearEnd(total, fromDate, asOfDate);
     }
 
 ]]></Source>
