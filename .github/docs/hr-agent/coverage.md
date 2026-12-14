@@ -1,6 +1,6 @@
 # HR Agent: requirement coverage
 
-> Status: **Self-assessment**, 2026-12-01 (areas 15 and 25 updated 2026-12-09), against [requirements.md](requirements.md). Source compiles; **nothing is deployed, and no HR test has run**.
+> Status: **Self-assessment**, 2026-12-01 (areas 15 and 25 updated 2026-12-09; five-assistant brief scored 2026-12-14), against [requirements.md](requirements.md). Source compiles; **nothing is deployed, and no HR test has run**.
 
 ## How to read
 
@@ -66,6 +66,78 @@ No area is complete in the sense of working for users: that needs deployment, a 
 | 38 | Profile insights | Built | `EMPLOYEE_PROFILE` for HR readers and own-data datasets cover every listed item | |
 | 39 | Organization structure | Partial | Organization tree, chart to three levels, team, coverage risk | No drawn chart; **no successor candidates** (no succession table found) |
 | 40 | Master analytics | Rules | Department, location, tenure, skills, certifications | Requirement text is cut off; remainder unknown |
+
+## Brief of 2026-12-14: five assistants
+
+A shorter brief (HR, Payroll, Recruitment, Attendance and Time Entry, HR Analytics; 25 points) is scored against the build. Source for this check: the datasets in [tool-contracts.md](tool-contracts.md#datasets) and the X++ catalogue; nothing was run. **Author review:** approve the scoring and the order below.
+
+| State | Points | Meaning |
+|---|---|---|
+| Covered (read-only, in D365 data) | 5 | Works once deployed and tried |
+| Partial | 8 | Some of the point is built |
+| Missing | 12 | Nothing in source |
+
+### 1. HR Assistant
+
+| Point | State | Basis |
+|---|---|---|
+| Annual leave balance | Covered | `getMyLeaveBalances`; tried in preview 2026-12-08 |
+| Sick leave taken | Partial | Balance and team leave calendar exist; no own leave-taken history by type |
+| Salary structure | Partial | `MY_COMPENSATION`; pay components per pay statement in `MY_PAYSTATEMENTS` |
+| Next payroll date | Missing | No pay-calendar dataset; the agent cannot state a date |
+
+### 2. Payroll Assistant
+
+| Point | State | Basis |
+|---|---|---|
+| Monthly payroll summary | Covered | `PAYROLL_SUMMARY` and `generateHrReport` (small groups withheld) |
+| Salary calculation differences | Missing | No month-to-month comparison per employee |
+| Overtime and deductions | Missing | No overtime or deduction breakdown; pay statements are not split this way |
+| Unusual payroll transactions | Missing | No outlier rule (report files carry general rule-based risks only) |
+| Employee-wise payroll reports | Covered | `EMPLOYEE_PAYSTATEMENTS` for HR manager and payroll |
+
+### 3. Recruitment Assistant
+
+| Point | State | Basis |
+|---|---|---|
+| Publish jobs on platforms | Missing | The agent creates nothing (answer 5); no job-board connection |
+| Read and analyse CVs | Missing | No document reading; only `CANDIDATE_SKILLS` from recruitment data |
+| Extract candidate information | Partial | Qualifications from D365 recruitment records, not from CV files |
+| Match skills to job descriptions | Partial | `CANDIDATE_SKILLS`, job preferred skills; no match score (by design, no scoring) |
+| Interview scheduling and communication | Missing | Offer draft only; no Outlook or calendar |
+
+### 4. Attendance and Time Entry
+
+| Point | State | Basis |
+|---|---|---|
+| Biometric attendance | Missing | No attendance source known; none in the model |
+| Missing punches | Missing | Depends on the point above |
+| Unusual attendance patterns | Missing | Depends on the point above |
+| Overtime | Missing | No dataset |
+| Supervisor approval summaries | Partial | Team leave calendar and approval queue exist; not for time |
+
+### 5. HR Analytics
+
+| Point | State | Basis |
+|---|---|---|
+| Employee turnover | Covered | `WORKFORCE_MOVEMENT`, `EXITS`, `NEW_HIRES` |
+| Department-wise manpower | Covered | `HEADCOUNT_BY_DEPARTMENT`, `HEADCOUNT_BY_LOCATION` |
+| Salary cost analysis | Partial | `COMPENSATION_SUMMARY`, `PAYROLL_SUMMARY`; pay-rate totals, not annualized |
+| Leave trends | Partial | Balances and team calendar; no trend over months |
+| Workforce planning and forecasting | Partial | `OPEN_POSITIONS`, `SUCCESSION_RISK`; **no forecast** |
+
+### What closes these gaps
+
+| Gap | Needs from you |
+|---|---|
+| Attendance, punches, overtime | Which system holds biometric and time data (D365 time and attendance tables, or a device export) and whether it reaches D365 |
+| Payroll differences, overtime, deductions, anomalies | Confirmation that pay statement lines carry earning and deduction codes; the rule for "unusual" (for example, more than a set percentage from the person's average) |
+| Next payroll date | The pay calendar to use, and whether D365 holds it |
+| Leave taken, leave trend | Whether to add read-only datasets over leave transactions |
+| CV reading, job publishing, scheduling | Platform names and access; whether the agent may write, which answer 5 forbids |
+| Forecasting | The method and the history it may use (movement exists; a forecast would be trend-based only) |
+
+Suggested order: leave taken and trend, pay calendar, payroll comparison and deductions, then attendance once the source is known. Each is read-only and fits the current design.
 
 ## What closes the gaps
 

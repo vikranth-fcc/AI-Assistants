@@ -1,6 +1,6 @@
 # Finance Agent: capability status and open decisions
 
-> Status: **Draft**, 2026-12-11. "Implemented" means code exists in this repository. It does not mean deployed or verified in D365; see the last column.
+> Status: **Draft**, 2026-12-12. "Implemented" means code exists in this repository. It does not mean deployed or verified in D365; see the last column.
 
 ## 1. Status
 
@@ -45,18 +45,18 @@ Items in [the tool contracts](tool-contracts.md) that have no schema, such as `g
 
 Vendor invoice balances are **not** expenses and must not be used for trends. A trend needs posted ledger amounts for explicit periods.
 
-The author approved these working defaults on 2026-12-10. All are **Draft**: a finance owner can change them.
+The author approved these working defaults on 2026-12-10. All are **Draft**: a finance owner can change them. The functional consultant answered some of them on 2026-12-12 (workbook `finance-business-questions-20261212`, kept outside Git; the column **Consultant answer** records them). The code still uses the working default until the author confirms a change.
 
-| ID | Decision | Why it matters | Owner | Working default |
-|---|---|---|---|---|
-| E-1 | Approved source: general ledger tables through a new service, or a standard entity or financial report | Determines security and reconciliation | Solution architect, finance | General ledger tables, a report engine behind `runFinancialQuery`; no new service operation |
-| E-2 | Which main accounts are expense: an explicit account or category list per chart of accounts | The main account **type** alone is not enough where accounts are typed as profit and loss. Names must not be used | Finance owner | Main accounts of type Expense |
-| E-3 | Posting layers, and whether opening, closing, and adjustment entries count | Changes totals materially | Finance owner | Current posting layer; opening and closing periods left out |
-| E-4 | Accounting or reporting currency, and sign convention | Comparability across periods | Finance owner | Accounting currency; debit positive |
-| E-5 | Fiscal calendar and period identifiers; treatment of partial and unclosed periods | Calendar months may not be fiscal periods | Finance owner | The company's fiscal periods; a partial period is flagged |
-| E-6 | Comparison baseline: previous period, same period last year, or budget; maximum periods per request | Defines "trend" | Finance owner | Previous period or the same period last year; also two stated windows; at most 366 days each |
-| E-7 | Dimension scope allowed in filters and output | Data exposure | Finance, security | Main account and department only |
-| E-8 | Separate security role and privilege for ledger data, and the company check | Ledger access is wider than vendor inquiry; the current role must not silently gain it | Security owner | Role **Finance Agent ledger reader** (`FCC_FinLedgerReader`), per company |
+| ID | Decision | Why it matters | Owner | Working default | Consultant answer (2026-12-12) |
+|---|---|---|---|---|---|
+| E-1 | Approved source: general ledger tables through a new service, or a standard entity or financial report | Determines security and reconciliation | Solution architect, finance | General ledger tables, a report engine behind `runFinancialQuery`; no new service operation | Not asked |
+| E-2 | Which main accounts are expense: an explicit account or category list per chart of accounts | The main account **type** alone is not enough where accounts are typed as profit and loss. Names must not be used | Finance owner | Main accounts of type Expense | Confirmed: by account type of the chart of accounts (Q22) |
+| E-3 | Posting layers, and whether opening, closing, and adjustment entries count | Changes totals materially | Finance owner | Current posting layer; opening and closing periods left out | **Differs:** opening, closing, and adjustment entries are included (Q23). **Author review:** change the code, or add a user switch; open (Q B1) |
+| E-4 | Accounting or reporting currency, and sign convention | Comparability across periods | Finance owner | Accounting currency; debit positive | Confirmed: default USD; check the ledger reporting currency (Q24) |
+| E-5 | Fiscal calendar and period identifiers; treatment of partial and unclosed periods | Calendar months may not be fiscal periods | Finance owner | The company's fiscal periods; a partial period is flagged | Confirmed: fiscal periods of the ledger calendar (Q25) |
+| E-6 | Comparison baseline: previous period, same period last year, or budget; maximum periods per request | Defines "trend" | Finance owner | Previous period or the same period last year; also two stated windows; at most 366 days each | **Open:** answered "?" (Q26). **Author review:** baseline |
+| E-7 | Dimension scope allowed in filters and output | Data exposure | Finance, security | Main account and department only | **Differs:** breakdown follows the financial dimensions of the transaction (Q27). **Author review:** which dimensions; open |
+| E-8 | Separate security role and privilege for ledger data, and the company check | Ledger access is wider than vendor inquiry; the current role must not silently gain it | Security owner | Role **Finance Agent ledger reader** (`FCC_FinLedgerReader`), per company | **Open:** roles answered "?" (Q36). **Author review:** roles and companies |
 
 Required behavior: explicit periods (at least two) in each request; amounts, differences, and basis per period; a period without data is reported as such, not as zero; a missing or incomplete configuration refuses the request.
 
@@ -71,6 +71,8 @@ Required behavior: explicit periods (at least two) in each request; amounts, dif
 | U-5 | Known exceptions, such as recurring rent or instalments | Reduces false positives | Finance owner |
 | U-6 | Who reviews flags, where outcomes are recorded, retention | Control design | Finance, audit |
 | U-7 | Security role, data minimization, and wording | A flag is a **review item**, never a fraud or error conclusion | Security, legal |
+
+Consultant answers of 2026-12-12 (workbook `finance-business-questions-20261212`): check **journal entries first** (Q29); D365 has no setup that highlights unusual transactions (Q31), so flags exist only in the agent; large payments are highlighted only when the user gives an amount (Q11); more than 30 days overdue counts as a customer risk (Q18); thresholds (U-4, Q30) and the baseline (Q26) were answered "?". **Author review:** the limits per case, the date rules, exceptions, and the reviewer (open questions A1 to A6 in the workbook) are still open, so FIN-28 stays waiting. The answers to Q7 and Q8 conflict on duplicate invoice numbers (A6).
 
 Required behavior once decided: each flag names the rule, threshold, baseline, and records that triggered it.
 

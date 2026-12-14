@@ -11,7 +11,9 @@
 /// </summary>
 /// <remarks>
 /// Current posting layer and operating fiscal periods only, so opening and closing entries are left
-/// out. Amounts are in the accounting currency, debit positive. Expense accounts are the main accounts
+/// out. Amounts are in the accounting currency, or in the currency the user asks for, converted at the
+/// rate of the end of each fiscal period (balances at the as-of date); without a rate they stay in the
+/// accounting currency and the total says so. Debit positive. Expense accounts are the main accounts
 /// of type Expense. No amount is called unusual: no threshold is approved.
 /// </remarks>
 internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
@@ -27,6 +29,9 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
     private List                accountList;
     private str                 departmentFilter;
     private CurrencyCode        accountingCurrency;
+    private CurrencyCode        reportingCurrency;
+    private boolean             rateFailed;
+    private str                 missingRate;
     private RefRecId            ledgerId;
     private RefRecId            fiscalCalendar;
     private boolean             hasCurrentData;
@@ -73,7 +78,6 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         TransDate otherFrom = FCC_FinanceAgentGuard::parseIsoDate(_request.parmCompareFromDate());
         TransDate otherAsOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmCompareAsOfDate());
         str compareTo = _request.parmCompareTo();
-        str currency = _request.parmCurrencyCode();
         int top = _request.parmTop();
         boolean change = _groupBy == 'AccountChange' || _groupBy == 'DepartmentChange';
         boolean balances = _datasetId == 'GL.Balances';
@@ -172,9 +176,8 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             }
         }
 
-        // Amounts are in the accounting currency only.
-        return currency == ''
-            || currency == Ledger::accountingCurrency(CompanyInfo::findDataArea(_request.parmDataAreaId()).RecId);
+        // Any currency code is accepted: a missing rate falls back to the accounting currency.
+        return true;
     }
 
 ]]></Source>
@@ -204,10 +207,55 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 				<Source><![CDATA[
     protected void read()
     {
-        DimensionAttribute attribute;
-
         ledgerId = Ledger::current();
         accountingCurrency = Ledger::accountingCurrencyByLedger(ledgerId);
+        CurrencyCode requestedCurrency = request.parmReportingCurrencyCode() ? request.parmReportingCurrencyCode() : currencyCode;
+
+        reportingCurrency = requestedCurrency && requestedCurrency != accountingCurrency ? requestedCurrency : accountingCurrency;
+        rateFailed = false;
+        missingRate = '';
+
+        this.readAmounts();
+
+        if (rateFailed)
+        {
+            // No rate for the requested currency: read again in the accounting currency and say so.
+            CurrencyCode requested = reportingCurrency;
+            str          missing = missingRate;
+
+            this.resetResult();
+            reportingCurrency = accountingCurrency;
+            hasCurrentData = false;
+            hasPreviousData = false;
+            this.readAmounts();
+
+            FCC_FinQueryRow fallback = this.total(reportingCurrency);
+
+            this.addFlag(fallback, 'RateMissing');
+            fallback.parmDescription(strFmt(
+                'No exchange rate %1 to %2 (%3); amounts are in the ledger reporting currency %2.',
+                accountingCurrency, requested, missing));
+        }
+        else if (reportingCurrency != accountingCurrency)
+        {
+            FCC_FinQueryRow converted = this.total(reportingCurrency);
+
+            this.addFlag(converted, 'CurrencyConverted');
+            converted.parmDescription(strFmt(
+                'Converted from %1 to %2 at the exchange rate of the end of each fiscal period; balances at the as-of date.',
+                accountingCurrency, reportingCurrency));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readAmounts</Name>
+				<Source><![CDATA[
+    private void readAmounts()
+    {
+        DimensionAttribute attribute;
+
         fiscalCalendar = Ledger::fiscalCalendar();
         departments = new Map(Types::Int64, Types::String);
         departmentNames = new Map(Types::String, Types::String);
@@ -394,9 +442,9 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         }
 
         SetEnumerator item = items.getEnumerator();
-        FCC_FinQueryRow total = this.total(accountingCurrency);
+        FCC_FinQueryRow total = this.total(reportingCurrency);
 
-        total.parmAccountingCurrencyCode(accountingCurrency);
+        total.parmAccountingCurrencyCode(reportingCurrency);
 
         while (item.moveNext())
         {
@@ -423,8 +471,8 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 
             if (this.isListed(row.parmChangeAmount()))
             {
-                row.parmCurrencyCode(accountingCurrency);
-                row.parmAccountingCurrencyCode(accountingCurrency);
+                row.parmCurrencyCode(reportingCurrency);
+                row.parmAccountingCurrencyCode(reportingCurrency);
                 this.addGroup(key, row);
             }
         }
@@ -505,9 +553,9 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             }
         }
 
-        FCC_FinQueryRow total = this.total(accountingCurrency);
+        FCC_FinQueryRow total = this.total(reportingCurrency);
 
-        total.parmAccountingCurrencyCode(accountingCurrency);
+        total.parmAccountingCurrencyCode(reportingCurrency);
         total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
         total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
 
@@ -565,8 +613,8 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 
                 if (this.isListed(row.parmChangeAmount()))
                 {
-                    row.parmCurrencyCode(accountingCurrency);
-                    row.parmAccountingCurrencyCode(accountingCurrency);
+                    row.parmCurrencyCode(reportingCurrency);
+                    row.parmAccountingCurrencyCode(reportingCurrency);
                     this.addGroup(strFmt('%1|%2', item, position), row);
                 }
             }
@@ -590,6 +638,32 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 				<Source><![CDATA[
     // Adds the expense lines of one date range: C amount, P earlier amount, N number of lines.
     private void addAmounts(TransDate _from, TransDate _to, boolean _isPrevious, str _period = '')
+    {
+        if (reportingCurrency == accountingCurrency)
+        {
+            this.addAmountsOfRange(_from, _to, _isPrevious, _period);
+            return;
+        }
+
+        // Another currency: one fiscal period at a time, each converted at the rate of its last day in the range.
+        TransDate start = _from;
+
+        while (start <= _to)
+        {
+            FiscalCalendarPeriod periodOfStart = this.periodOf(start);
+            TransDate end = periodOfStart.RecId ? min(periodOfStart.EndDate, _to) : _to;
+
+            this.addAmountsOfRange(start, end, _isPrevious, _period);
+            start = end + 1;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addAmountsOfRange</Name>
+				<Source><![CDATA[
+    private void addAmountsOfRange(TransDate _from, TransDate _to, boolean _isPrevious, str _period)
     {
         GeneralJournalAccountEntry  line;
         GeneralJournalEntry         entry;
@@ -649,7 +723,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                     item += '|' + _period;
                 }
 
-                this.addTo((_isPrevious ? 'P|' : 'C|') + item, line.AccountingCurrencyAmount);
+                this.addTo((_isPrevious ? 'P|' : 'C|') + item, this.convert(line.AccountingCurrencyAmount, _to));
 
                 if (!_isPrevious)
                 {
@@ -682,6 +756,59 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>convert</Name>
+				<Source><![CDATA[
+    // An amount of the accounting currency in the reporting currency at the rate of a date. A missing
+    // rate is remembered; read() then reads everything again in the accounting currency.
+    private real convert(real _amount, TransDate _date)
+    {
+        real result = _amount;
+
+        if (reportingCurrency == accountingCurrency || !_amount)
+        {
+            return _amount;
+        }
+
+        try
+        {
+            result = CurrencyExchangeHelper::curAmount2CurAmount(_amount, accountingCurrency, reportingCurrency, _date);
+        }
+        catch (Exception::Error)
+        {
+            result = 0;
+        }
+
+        if (!result)
+        {
+            rateFailed = true;
+
+            if (!missingRate)
+            {
+                missingRate = FCC_FinanceAgentGuard::toIsoDate(_date);
+            }
+
+            return _amount;
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>convertAtPeriodEnd</Name>
+				<Source><![CDATA[
+    // A voucher line at the rate of the end of its fiscal period, not later than the as-of date.
+    private real convertAtPeriodEnd(real _amount, TransDate _accountingDate)
+    {
+        FiscalCalendarPeriod period = this.periodOf(_accountingDate);
+
+        return this.convert(_amount, period.RecId ? min(period.EndDate, asOfDate) : _accountingDate);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>readTransactions</Name>
 				<Source><![CDATA[
     // Posted voucher lines. Named accounts may be of any type; without names, expense accounts.
@@ -692,9 +819,9 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         FiscalCalendarPeriod        period;
         MainAccount                 mainAccount;
         ListEnumerator              accounts = accountList.getEnumerator();
-        FCC_FinQueryRow             total = this.total(accountingCurrency);
+        FCC_FinQueryRow             total = this.total(reportingCurrency);
 
-        total.parmAccountingCurrencyCode(accountingCurrency);
+        total.parmAccountingCurrencyCode(reportingCurrency);
         total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
         total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
 
@@ -726,7 +853,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                 str department = this.departmentOf(line.LedgerDimension);
 
                 if ((departmentFilter && strUpr(department) != strUpr(departmentFilter))
-                    || !this.meetsMinimum(line.AccountingCurrencyAmount))
+                    || !this.meetsMinimum(this.convertAtPeriodEnd(line.AccountingCurrencyAmount, entry.AccountingDate)))
                 {
                     continue;
                 }
@@ -754,7 +881,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         str                         _department)
     {
         FCC_FinQueryRow row = new FCC_FinQueryRow();
-        FCC_FinQueryRow total = this.total(accountingCurrency);
+        FCC_FinQueryRow total = this.total(reportingCurrency);
 
         this.setDepartment(row, _department);
         row.parmMainAccountId(_mainAccount.MainAccountId);
@@ -764,12 +891,14 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         row.parmJournalNumber(_entry.JournalNumber);
         row.parmPostingType(enum2Symbol(enumNum(LedgerPostingType), enum2int(_line.PostingType)));
         row.parmDescription(_line.Text);
-        row.parmAccountingAmount(_line.AccountingCurrencyAmount);
-        row.parmCurrencyCode(accountingCurrency);
-        row.parmAccountingCurrencyCode(accountingCurrency);
+        real amount = this.convertAtPeriodEnd(_line.AccountingCurrencyAmount, _entry.AccountingDate);
+
+        row.parmAccountingAmount(amount);
+        row.parmCurrencyCode(reportingCurrency);
+        row.parmAccountingCurrencyCode(reportingCurrency);
         row.parmTransactionCount(1);
 
-        total.parmAccountingAmount(total.parmAccountingAmount() + _line.AccountingCurrencyAmount);
+        total.parmAccountingAmount(total.parmAccountingAmount() + amount);
         total.parmTransactionCount(total.parmTransactionCount() + 1);
         this.addGroup(int642Str(_line.RecId), row);
     }
@@ -790,9 +919,9 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         Set                         named = new Set(Types::Int64);
         Map                         vouchers = new Map(Types::String, Types::Container);
         ListEnumerator              accounts = accountList.getEnumerator();
-        FCC_FinQueryRow             total = this.total(accountingCurrency);
+        FCC_FinQueryRow             total = this.total(reportingCurrency);
 
-        total.parmAccountingCurrencyCode(accountingCurrency);
+        total.parmAccountingCurrencyCode(reportingCurrency);
         total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
         total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
 
@@ -854,7 +983,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 
                 if (named.in(line.MainAccount)
                     || (departmentFilter && strUpr(department) != strUpr(departmentFilter))
-                    || !this.meetsMinimum(line.AccountingCurrencyAmount))
+                    || !this.meetsMinimum(this.convertAtPeriodEnd(line.AccountingCurrencyAmount, entry.AccountingDate)))
                 {
                     continue;
                 }
@@ -886,11 +1015,11 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         MainAccount                 mainAccount;
         Set                         recIds = new Set(Types::Int64);
         ListEnumerator              accounts = accountList.getEnumerator();
-        FCC_FinQueryRow             total = this.total(accountingCurrency);
+        FCC_FinQueryRow             total = this.total(reportingCurrency);
         TransDate                   openingEnd = _trial ? fromDate - 1 : asOfDate;
         boolean                     allAccounts;
 
-        total.parmAccountingCurrencyCode(accountingCurrency);
+        total.parmAccountingCurrencyCode(reportingCurrency);
         total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
 
         if (_trial)
@@ -922,7 +1051,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                        && (!account || mainAccount.MainAccountId == account)
             {
                 recIds.add(line.MainAccount);
-                this.addTo('B|' + int642Str(line.MainAccount), line.AccountingCurrencyAmount);
+                this.addTo('B|' + int642Str(line.MainAccount), this.convert(line.AccountingCurrencyAmount, asOfDate));
             }
 
             if (!_trial)
@@ -944,7 +1073,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                        && (!account || mainAccount.MainAccountId == account)
             {
                 recIds.add(line.MainAccount);
-                this.addTo('D|' + int642Str(line.MainAccount), line.AccountingCurrencyAmount);
+                this.addTo('D|' + int642Str(line.MainAccount), this.convert(line.AccountingCurrencyAmount, asOfDate));
             }
 
             while select sum(AccountingCurrencyAmount) from line
@@ -961,7 +1090,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                        && (!account || mainAccount.MainAccountId == account)
             {
                 recIds.add(line.MainAccount);
-                this.addTo('K|' + int642Str(line.MainAccount), -line.AccountingCurrencyAmount);
+                this.addTo('K|' + int642Str(line.MainAccount), this.convert(-line.AccountingCurrencyAmount, asOfDate));
             }
         }
 
@@ -994,8 +1123,8 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 
             if (this.meetsMinimum(closing))
             {
-                row.parmCurrencyCode(accountingCurrency);
-                row.parmAccountingCurrencyCode(accountingCurrency);
+                row.parmCurrencyCode(reportingCurrency);
+                row.parmAccountingCurrencyCode(reportingCurrency);
                 this.addGroup(key, row);
             }
         }

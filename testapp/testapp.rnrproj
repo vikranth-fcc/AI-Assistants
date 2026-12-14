@@ -366,6 +366,16 @@
       <Name>FCC_FinBankReportEngine</Name>
       <Link>Classes\FCC_FinBankReportEngine</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinCurrencyConverter">
+      <SubType>Content</SubType>
+      <Name>FCC_FinCurrencyConverter</Name>
+      <Link>Classes\FCC_FinCurrencyConverter</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinCurrencyTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinCurrencyTest</Name>
+      <Link>Classes\FCC_FinCurrencyTest</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinLedgerReportEngine">
       <SubType>Content</SubType>
       <Name>FCC_FinLedgerReportEngine</Name>

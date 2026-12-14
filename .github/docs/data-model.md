@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-12-11. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
+> Status: **Draft**, 2026-12-14. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -72,7 +72,7 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinD365Link` | Class | Builds `d365Url` for the open invoice datasets. Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. |
 | `FCC_FinD365LinkTest` | SysTest class | 2 tests: page choice and link content (not confirmed as run) |
 | `FCC_FinReportTest` | SysTest class | 14 tests (compiled, not run) |
-| `FCC_FinLedgerReportEngine` | Class | General ledger datasets (`ledger.json`); **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; with the `PaidFromAccount` grouping, 173 of 173 passed; `GL.Balances` (balance and trial balance of main accounts) is deployed to DEV 2026-12-12 |
+| `FCC_FinLedgerReportEngine` | Class | General ledger datasets (`ledger.json`); since 2026-12-14 (source only) amounts convert to the requested `currencyCode` with period-end rates, falling back to the accounting currency with the `RateMissing` flag (BR-34); **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; with the `PaidFromAccount` grouping, 173 of 173 passed; `GL.Balances` (balance and trial balance of main accounts) is deployed to DEV 2026-12-12 |
 | `FCC_FinLedgerInquire`, `FCC_FinLedgerInquireDuty`, `FCC_FinLedgerReader` | Privilege, duty, role | Ledger data access (E-8); deployed to DEV 2026-12-11, not assigned |
 | `FCC_FinAssetReportEngine`, `FCC_FinAssetReportTest` | Classes | Fixed asset acquisitions (`FA.Acquisitions`, `fixed-assets.json`; reads `AssetTrans` and `AssetTable`); deployed to DEV 2026-12-12; 182 of 182 model X++ tests passed, 271 of 271 .NET tests passed; not tried with the agent |
 | `FCC_FinAssetInquire`, `FCC_FinAssetInquireDuty`, `FCC_FinAssetReader` | Privilege, duty, role | Fixed asset data access; deployed to DEV 2026-12-12, not assigned |

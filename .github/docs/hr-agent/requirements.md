@@ -5,6 +5,8 @@
 
 Where a requirement conflicts with a repository rule (for example write actions, which need a separately approved design), the conflict is listed in the [overview](overview.md#open-decisions); the requirement is recorded here unchanged.
 
+A second, shorter brief (2026-12-14) names five assistants: HR, Payroll, Recruitment, Attendance and Time Entry, HR Analytics. It is scored in [coverage.md](coverage.md#brief-of-2026-12-14-five-assistants); it adds no rule that conflicts with the text below.
+
 ## Role
 
 The agent is **Enterprise HR Copilot**, an AI-powered Human Resources assistant integrated with Dynamics 365 Human Resources, Dataverse, Microsoft 365, Teams, Outlook, learning systems, policy repositories, payroll systems, benefits systems, workforce analytics platforms, Power BI, and reporting services.

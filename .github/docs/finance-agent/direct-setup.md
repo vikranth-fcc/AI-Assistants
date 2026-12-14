@@ -135,7 +135,7 @@ The Finance Agent was published to Teams and Microsoft 365 on 2026-12-08. Use by
 
 Each user needs a Teams license, a D365 user, and the agent reader roles. The Teams administrator must allow Power Platform apps. Microsoft's [publishing steps](https://learn.microsoft.com/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams) are written for the standard harness, while this agent is on the Microsoft Copilot harness, so confirm the menu names in the portal.
 
-The D365 timeout and availability rule ([plan](assistant.md#8-d365-timeout-and-availability-planned)) does not apply in Teams. If D365 is unavailable, the app still shows and its tool calls fail.
+The D365 timeout and availability rule ([plan](assistant.md#8-d365-timeout-and-availability)) does not apply in Teams. If D365 is unavailable, the app still shows and its tool calls fail.
 
 ## 11. General ledger datasets
 

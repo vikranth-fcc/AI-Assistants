@@ -138,6 +138,128 @@ def frame(page):
     return page.get_attribute(".fcc-fa-stage", "data-frame")
 
 
+def session_page(browser):
+    """A page with a fake clock, so that minutes pass at once. Scripts load after the clock."""
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    page.errors = []
+    page.on("pageerror", lambda error: page.errors.append(str(error)))
+    page.route(SITE + "/**", serve)
+    page.goto(SITE + "/")
+    page.evaluate("code => localStorage.setItem('fcc-fa-ui-language', code)", "en")
+    page.clock.install()
+    page.add_script_tag(content=FAKE_TRANSPORT)
+    load(page, (SHARED,))
+    return page
+
+
+def session_tests(browser):
+    """The assistants end and hide with the D365 session."""
+    sel = "#fcc-finance-assistant"
+
+    # Idle timeout of 5 minutes: activity (also typing in the assistant) restarts it.
+    page = session_page(browser)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", dict(CONFIG, idleTimeoutMinutes=5))
+    page.clock.fast_forward("04:00")
+    check("shown before the idle timeout", page.locator(sel).count() == 1)
+    page.mouse.click(10, 10)
+    page.clock.fast_forward("04:00")
+    check("a click in D365 restarts the idle time", page.locator(sel).count() == 1)
+    page.click(".fcc-fa-launcher", force=True)
+    page.clock.fast_forward("03:00")
+    page.dispatch_event("textarea", "keydown", {"key": "a"})
+    page.clock.fast_forward("03:00")
+    check("typing in the assistant restarts the idle time", page.locator(sel).count() == 1)
+    page.clock.fast_forward("05:30")
+    check("removed at the idle timeout", page.locator(sel).count() == 0)
+    check("conversation and token cleared at the timeout", page.evaluate("fake.resets") >= 1)
+    check("no script error at the timeout", not page.errors, page.errors)
+    page.context.close()
+
+    # Without a timeout value no timer runs.
+    page = session_page(browser)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", CONFIG)
+    page.clock.fast_forward("02:00:00")
+    check("no idle timer without a timeout value", page.locator(sel).count() == 1)
+    page.context.close()
+
+    # A value outside 5 to 60 minutes is ignored.
+    page = session_page(browser)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", dict(CONFIG, idleTimeoutMinutes=2))
+    page.clock.fast_forward("10:00")
+    check("a timeout outside 5 to 60 minutes is ignored", page.locator(sel).count() == 1)
+    page.context.close()
+
+    # Another D365 tab reached the timeout.
+    page = session_page(browser)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", dict(CONFIG, idleTimeoutMinutes=30))
+    other = page.context.new_page()
+    other.route(SITE + "/**", serve)
+    other.goto(SITE + "/")
+    other.evaluate("localStorage.setItem('fcc-fa-session-ended', String(Date.now() + 60000))")
+    page.wait_for_function("() => document.querySelectorAll('#fcc-finance-assistant').length === 0")
+    check("removed when another tab reaches the timeout", True)
+    page.context.close()
+
+    # Offline: hidden, and shown again when D365 answers.
+    page = session_page(browser)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", CONFIG)
+    page.context.set_offline(True)
+    page.wait_for_function("() => document.querySelector('#fcc-finance-assistant').hidden")
+    check("hidden while the browser is offline", True)
+    page.context.set_offline(False)
+    page.wait_for_function("() => !document.querySelector('#fcc-finance-assistant').hidden")
+    check("shown again when the browser is online", True)
+    page.context.close()
+
+    # D365 does not answer, then answers again.
+    page = session_page(browser)
+    state = {"down": False}
+
+    def probe(route):
+        if state["down"]:
+            return route.fulfill(status=503, body="")
+        serve(route)
+
+    page.route(SITE + "/resources/images/*", probe)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", CONFIG)
+    state["down"] = True
+    page.clock.fast_forward("00:31")
+    page.wait_for_function("() => document.querySelector('#fcc-finance-assistant').hidden")
+    check("hidden while D365 does not answer", True)
+    state["down"] = False
+    page.clock.fast_forward("00:31")
+    page.wait_for_function("() => !document.querySelector('#fcc-finance-assistant').hidden")
+    check("shown again when D365 answers", True)
+    page.context.close()
+
+    # D365 sends the request to sign-in: the session is gone.
+    page = session_page(browser)
+    state = {"signedOut": False}
+
+    def probe_signin(route):
+        if state["signedOut"]:
+            return route.fulfill(status=302, headers={"Location": "https://login.example.test/"}, body="")
+        serve(route)
+
+    page.route(SITE + "/resources/images/*", probe_signin)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", CONFIG)
+    state["signedOut"] = True
+    page.clock.fast_forward("00:31")
+    page.wait_for_function("() => document.querySelectorAll('#fcc-finance-assistant').length === 0")
+    check("removed when D365 sends the request to sign-in", True)
+    page.context.close()
+
+    # A new D365 session shows the assistant again.
+    page = session_page(browser)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", dict(CONFIG, idleTimeoutMinutes=5))
+    page.clock.fast_forward("06:00")
+    check("gone after the timeout", page.locator(sel).count() == 0)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, transport)", dict(CONFIG, idleTimeoutMinutes=5))
+    check("shown again when D365 loads with a new session", page.locator(sel).count() == 1)
+    page.context.close()
+
+
 def widget_tests(browser, shots):
     # D365 may serve the script without a character set, so the file itself must be plain ASCII.
     check("script is plain ASCII", (RESOURCES / "Scripts/FCC_FinanceAssistantControl.js").read_bytes().isascii())
@@ -1141,6 +1263,7 @@ def main():
         coexistence_tests(browser, shots)
         hr_agent_tests(browser)
         language_tests(browser, shots)
+        session_tests(browser)
         browser.close()
     print("%d passed, %d failed" % (passed, len(failures)))
     sys.exit(1 if failures else 0)

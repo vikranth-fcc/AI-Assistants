@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-11. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-14. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -219,7 +219,7 @@ General ledger (FIN-23), **deployed to DEV 2026-12-11; 172 of 172 model X++ test
 | `department` | One department dimension value |
 | `increasesOnly` | `GL.Expenses` only |
 | `minimumOutstandingAmount` | `GL.Transactions`: line amount without its sign. `GL.Expenses`: smallest increase to list |
-| `currencyCode` | Empty or the company's accounting currency |
+| `currencyCode` | Empty (the ledger accounting currency) or any currency code: amounts are converted at the exchange rate of each fiscal period end, balances at the as-of date. The total carries `CurrencyConverted`, or `RateMissing` when a rate is not set up: the amounts then stay in the accounting currency and the total's `description` names the pair and date |
 
 The totals row carries `accountingAmount`, `previousAmount`, `changeAmount`, `changePercent`, `periodFrom`, `periodTo`, `previousFrom`, `previousTo`, and flags; it covers every matching account, also those `increasesOnly` or a minimum leaves out of the rows. Flags: `PartialPeriod`, `PartialPreviousPeriod`, `NoCurrentData`, `NoPreviousData`, `NoPreviousAmount`, `NoDepartment`. Error code `PERIOD_NOT_AVAILABLE`: the company has no operating fiscal period for one of the dates.
 

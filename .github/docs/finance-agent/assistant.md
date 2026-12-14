@@ -1,8 +1,8 @@
 # Finance Assistant: the agent inside D365
 
-> Status: **Deployed to DEV, live test in progress**, 2026-12-10. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
+> Status: **Deployed to DEV, live test in progress**, 2026-12-14. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
 
-**Contents:** [What users see](#1-what-users-see) · [Dictation](#dictation) · [Who sees it](#2-who-sees-it) · [How it works](#3-how-it-works) · [Setup](#4-setup) · [Security](#5-security) · [Testing](#6-testing) · [Limitations](#7-limitations-and-open-items) · [Timeout and availability](#8-d365-timeout-and-availability-planned)
+**Contents:** [What users see](#1-what-users-see) · [Dictation](#dictation) · [Who sees it](#2-who-sees-it) · [How it works](#3-how-it-works) · [Setup](#4-setup) · [Security](#5-security) · [Testing](#6-testing) · [Limitations](#7-limitations-and-open-items) · [Timeout and availability](#8-d365-timeout-and-availability)
 
 > **Shared control** (2026-12-01): this control and script now also serve the [HR Assistant](../hr-agent/overview.md#hr-assistant-inside-d365). Finance object names, settings, and wording are unchanged, but the shared script, style sheet, and page file changed, so **repeat the Finance live tests after the next deployment**. The page file loads HR files, so deploy all assistant objects together. An open window sits above both buttons; the HR button moves aside if they would overlap.
 
@@ -226,22 +226,26 @@ python finance-agent/assistant-tests/test_widget.py
 - The window languages are deployed to DEV (2026-12-03) and not yet checked in a D365 browser session.
 - The use of Microsoft and Dynamics 365 logos in the artwork was approved by the author (2026-12-02). **Author review:** approve the name "Finance Assistant".
 
-## 8. D365 timeout and availability (planned)
+## 8. D365 timeout and availability
 
-Requested by the author on 2026-12-10 for both assistants (shared script). **Not built.**
+Requested by the author on 2026-12-10 for both assistants (shared script). **Built 2026-12-14 in the script; not deployed, not tried in D365.** The assistants and their buttons are embedded D365 features: they live and end with the D365 session.
 
-**Wanted:** an assistant shows only while the user's D365 session is alive and D365 is reachable.
+**Behavior** (`FCC_FinanceAssistantControl.js`, section "D365 session"):
 
-**Today:** the widget is attached to the page, keeps its own sign-in token, and has no D365 session or connection check. From the code, an open page would keep a usable assistant after D365 times out or goes down; not observed. Keys typed in the assistant do not reach D365.
-
-D365's inactivity timeout is set in **System parameters** (5 to 60 minutes, default 30) and users get a countdown before it ends ([Microsoft guidance](https://learn.microsoft.com/dynamics365/fin-ops-core/dev-itpro/sysadmin/session-idle-timeout)). No documented client event for extensible controls was found.
-
-| Step | Work |
+| Event | Result |
 |---|---|
-| 1 | In DEV with a 5-minute timeout, record what happens to the page and the assistant at timeout, sign-out, and lost connection, with several tabs |
-| 2 | Pass the D365 timeout value to the control |
-| 3 | Track activity across tabs; at timeout or sign-out, close the window, clear the conversation and token, and hide the button |
-| 4 | Hide while the browser is offline or D365 does not answer. The check must not renew the D365 session |
-| 5 | Show again when D365 loads with a new session; add browser tests |
+| No activity in any D365 tab for the idle timeout | Every window closes, the conversation and the cached token are cleared, the buttons are removed |
+| Click, key, scroll, or touch anywhere in D365, **including typing in an assistant** | Restarts the idle time in all tabs (author decision 2026-12-14). Typing is also passed to D365 as a mouse movement, because the assistant keeps keys from D365's shortcuts |
+| Another D365 tab reached the timeout | This tab ends too (the tabs share one session) |
+| The browser goes offline, or D365 answers with a server error or not at all | Buttons and windows are hidden; they show again when D365 answers |
+| D365 answers the check with a sign-in redirect, 401, or 403 | Treated as signed out: same as the timeout |
+| D365 loads a page with the control again (a new session) | The assistant is shown again |
 
-**Author review:** should typing in the assistant count as D365 activity? Proposed: no, so the D365 timeout stays unchanged. This does not apply to the agent in Teams, which runs outside D365.
+The availability check asks for one of the assistant's own image files every 30 seconds while the tab is visible; it is not a D365 data request and is not meant to renew the D365 session (not yet confirmed in DEV). The idle timeout comes from the control property `IdleTimeoutMinutes` (5 to 60, as in **System parameters**). **Without a value no idle timer runs**; the other rows still apply.
+
+**Open:**
+- **Author review:** the value is not passed yet. The X++ control has no `IdleTimeoutMinutes` property, and no source for the value was found: the System parameters field is not in a table that this model can read. Choose: a field in the assistant setup that administrators keep equal to System parameters, or a platform read once one is identified.
+- Observe in DEV with a 5-minute timeout (several tabs): what D365 does to the page at timeout and sign-out, whether the redirect check sees it, and whether typing in the assistant renews D365's own timer. The mouse-movement pass-through is a guess until then.
+- Browser tests: 16 checks in `session_tests` of `assistant-tests/test_widget.py` pass with a simulated clock; three older HR checks (`FCC_HrAssistantProfile.js` is not plain ASCII, HR suggestions) fail and are not caused by this change.
+
+This does not apply to the agent in Teams, which runs outside D365.

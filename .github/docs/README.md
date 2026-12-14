@@ -30,7 +30,7 @@ testapp/
 │   ├── api/                        .NET 10: core library, Azure Functions app, tests
 │   ├── contracts/                  Schema of the catalogued query
 │   ├── semantic-model/             Draft payables, receivables, and review metric definitions
-│   ├── assets/                     Source artwork of the Finance Assistant and the Finance agent app icons
+│   ├── assets/                     Source artwork of the Finance Assistant and the Finance agent app icons; `logo/fcc-logo.png`, the company logo for reports and printouts
 │   ├── assistant-text/             Draft window translations (Arabic, Hindi, Telugu, Malayalam, English)
 │   └── assistant-tests/            Browser tests of the Finance Assistant
 ├── hr-agent/

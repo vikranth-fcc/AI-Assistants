@@ -672,6 +672,20 @@ internal abstract class FCC_FinReportEngine
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>resetResult</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Drops the groups and totals collected so far, so that a dataset can be read again.
+    /// </summary>
+    protected void resetResult()
+    {
+        groups.empty();
+        totalsByCurrency.empty();
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

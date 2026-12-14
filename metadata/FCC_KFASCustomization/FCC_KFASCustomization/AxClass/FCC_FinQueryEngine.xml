@@ -40,6 +40,19 @@ internal abstract class FCC_FinQueryEngine
 				<Source><![CDATA[
     public static void run(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
     {
+        FCC_FinQueryEngine::runDataset(_request, _response);
+
+        // A reporting currency applies to every dataset; the ledger datasets convert themselves.
+        FCC_FinCurrencyConverter::convert(_request, _response);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>runDataset</Name>
+				<Source><![CDATA[
+    private static void runDataset(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
         FCC_FinQueryEngine engine;
 
         if (FCC_FinReportEngine::handles(_response.parmDatasetId()))

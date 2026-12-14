@@ -14,6 +14,7 @@ public final class FCC_FinQueryRequest
     str dataAreaId;
     str asOfDate;
     str currencyCode;
+    str reportingCurrencyCode;
     boolean overdueOnly;
     str disputeScope;
     str fromDate;
@@ -106,6 +107,22 @@ public final class FCC_FinQueryRequest
     {
         asOfDate = _asOfDate;
         return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReportingCurrencyCode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The currency the user wants the amounts in. Empty keeps each amount in its own currency (the
+    /// accounting currency for the ledger). D365 converts with its exchange rates.
+    /// </summary>
+    [DataMember('reportingCurrencyCode')]
+    public str parmReportingCurrencyCode(str _reportingCurrencyCode = reportingCurrencyCode)
+    {
+        reportingCurrencyCode = _reportingCurrencyCode;
+        return reportingCurrencyCode;
     }
 
 ]]></Source>

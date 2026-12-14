@@ -1,0 +1,262 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinCurrencyTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Conversion of query results to the currency the user asks for: rows, totals added across currencies,
+/// the same currency, a missing exchange rate (nothing converted, the notice is given), and the request check.
+/// </summary>
+/// <remarks>
+/// The converter is called on built responses, so no data is posted. Run in USMF, whose accounting currency is USD.
+/// </remarks>
+[SysTestCaseDataDependencyAttribute('USMF')]
+internal final class FCC_FinCurrencyTest extends SysTestCase
+{
+    private const str Company = 'USMF';
+    private const str MissingCurrency = 'ZZZ';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _reportingCurrency)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDataAreaId(Company);
+        request.parmAsOfDate(FCC_FinanceAgentGuard::toIsoDate(DateTimeUtil::getToday(DateTimeUtil::getUserPreferredTimeZone())));
+        request.parmReportingCurrencyCode(_reportingCurrency);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>first</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow first(List _list)
+    {
+        ListEnumerator items = _list.getEnumerator();
+
+        items.moveNext();
+
+        return items.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(str _currency, real _amount)
+    {
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+        row.parmCurrencyCode(_currency);
+        row.parmOutstandingAmount(_amount);
+        row.parmInvoiceLineCount(2);
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>response</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse response(FCC_FinQueryRow _row, FCC_FinQueryRow _total)
+    {
+        FCC_FinQueryResponse response = new FCC_FinQueryResponse();
+
+        response.parmDatasetId('AP.VendorAging');
+        response.parmCalculationBasis('Basis.');
+        response.parmRows().addEnd(_row);
+        response.parmTotals().addEnd(_total);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>expected</Name>
+				<Source><![CDATA[
+    // The amount that D365 itself gives, or -1 when the company has no rate for the pair today.
+    private real expected(real _amount, str _from, str _to, FCC_FinQueryRequest _request)
+    {
+        real result = -1;
+
+        changecompany (Company)
+        {
+            try
+            {
+                result = CurrencyExchangeHelper::amount(
+                    CurrencyExchangeHelper::curAmount2CurAmount(
+                        _amount, _from, _to, FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate())),
+                    _to);
+            }
+            catch (Exception::Error)
+            {
+                result = -1;
+            }
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testNoReportingCurrencyChangesNothing</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testNoReportingCurrencyChangesNothing()
+    {
+        FCC_FinQueryResponse response = this.response(this.row('USD', 100), this.row('USD', 100));
+
+        FCC_FinCurrencyConverter::convert(this.request(''), response);
+
+        FCC_FinQueryRow row = this.first(response.parmRows());
+
+        this.assertEquals(100, row.parmOutstandingAmount());
+        this.assertEquals('Basis.', response.parmCalculationBasis());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testSameCurrencyKeepsAmounts</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testSameCurrencyKeepsAmounts()
+    {
+        FCC_FinQueryResponse response = this.response(this.row('USD', 100), this.row('USD', 100));
+
+        FCC_FinCurrencyConverter::convert(this.request('USD'), response);
+
+        FCC_FinQueryRow row = this.first(response.parmRows());
+
+        this.assertEquals(100, row.parmOutstandingAmount());
+        this.assertEquals('USD', row.parmCurrencyCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRowAndTotalAreConvertedWithTheD365Rate</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testRowAndTotalAreConvertedWithTheD365Rate()
+    {
+        FCC_FinQueryRequest request = this.request('EUR');
+        real expectedAmount = this.expected(100, 'USD', 'EUR', request);
+        FCC_FinQueryResponse response = this.response(this.row('USD', 100), this.row('USD', 100));
+
+        FCC_FinCurrencyConverter::convert(request, response);
+
+        FCC_FinQueryRow row = this.first(response.parmRows());
+        FCC_FinQueryRow total = this.first(response.parmTotals());
+
+        if (expectedAmount < 0)
+        {
+            // No USD to EUR rate in this company today: nothing may be converted, and the notice is given.
+            this.assertEquals(100, row.parmOutstandingAmount());
+            this.assertTrue(strScan(total.parmFlags(), 'RateMissing', 1, 200) > 0);
+            return;
+        }
+
+        this.assertEquals(expectedAmount, row.parmOutstandingAmount());
+        this.assertEquals('EUR', row.parmCurrencyCode());
+        this.assertEquals(expectedAmount, total.parmOutstandingAmount());
+        this.assertEquals('EUR', total.parmCurrencyCode());
+        this.assertTrue(strScan(total.parmFlags(), 'CurrencyConverted', 1, 200) > 0);
+        this.assertTrue(strScan(response.parmCalculationBasis(), 'converted from USD to EUR', 1, 500) > 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testTotalsOfTwoCurrenciesAreAddedInTheTarget</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testTotalsOfTwoCurrenciesAreAddedInTheTarget()
+    {
+        FCC_FinQueryRequest request = this.request('USD');
+        FCC_FinQueryResponse response = this.response(this.row('USD', 100), this.row('USD', 100));
+
+        // A second total in the target currency adds without any rate.
+        response.parmTotals().addEnd(this.row('USD', 50));
+        FCC_FinCurrencyConverter::convert(request, response);
+
+        this.assertEquals(1, response.parmTotals().elements());
+
+        FCC_FinQueryRow total = this.first(response.parmTotals());
+
+        this.assertEquals(150, total.parmOutstandingAmount());
+        this.assertEquals(4, total.parmInvoiceLineCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testMissingRateConvertsNothingAndSaysSo</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testMissingRateConvertsNothingAndSaysSo()
+    {
+        FCC_FinQueryResponse response = this.response(this.row('USD', 100), this.row('USD', 100));
+
+        FCC_FinCurrencyConverter::convert(this.request(MissingCurrency), response);
+
+        FCC_FinQueryRow row = this.first(response.parmRows());
+        FCC_FinQueryRow total = this.first(response.parmTotals());
+
+        this.assertEquals(100, row.parmOutstandingAmount());
+        this.assertEquals('USD', row.parmCurrencyCode());
+        this.assertTrue(strScan(total.parmFlags(), 'RateMissing', 1, 200) > 0);
+        this.assertTrue(strScan(response.parmCalculationBasis(), 'No exchange rate is set up', 1, 500) > 0);
+        this.assertTrue(strScan(response.parmCalculationBasis(), 'USD to ZZZ', 1, 500) > 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testAnErrorResponseIsLeftAlone</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testAnErrorResponseIsLeftAlone()
+    {
+        FCC_FinQueryResponse response = this.response(this.row('USD', 100), this.row('USD', 100));
+
+        response.parmErrorCode('INVALID_PARAMETER');
+        FCC_FinCurrencyConverter::convert(this.request('EUR'), response);
+
+        this.assertEquals(100, this.first(response.parmTotals()).parmOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRequestRejectsAMalformedReportingCurrency</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testRequestRejectsAMalformedReportingCurrency()
+    {
+        FCC_FinQueryRequest request = this.request('kwd');
+
+        request.parmDatasetId('AP.OpenVendorInvoices');
+        request.parmGroupBy('Vendor');
+        request.parmCurrencyCode('USD');
+        request.parmTop(10);
+
+        this.assertEquals('INVALID_PARAMETER', FCC_FinQueryValidator::validate(request));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

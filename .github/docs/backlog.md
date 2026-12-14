@@ -1,6 +1,6 @@
 # Agent backlog
 
-> Status: **Current**, 2026-12-11. Compiled from the handoff, release notes, and agent documents; **not checked against D365 or the Copilot Studio tenant**. This is the one list of open agent work. The linked documents hold the detail.
+> Status: **Current**, 2026-12-12. Compiled from the handoff, release notes, and agent documents; **not checked against D365 or the Copilot Studio tenant**. This is the one list of open agent work. The linked documents hold the detail.
 
 **Contents:** [How to use](#how-to-use) · [All agents](#all-agents) · [Finance Agent](#finance-agent) · [HR Agent](#hr-agent) · [Assistant windows](#assistant-windows) · [Closed or out of scope](#closed-or-out-of-scope)
 
@@ -33,7 +33,7 @@
 | FIN-25 | Period comparison calculated in D365: vendor payments by month and year, largest increases, customer outstanding increases (FA-002, 012, 013, 014, 022, 023) | Top | Testing | Author: test | [Test cases](finance-agent/capabilities.md#6-consultant-test-cases-of-2026-12-10) |
 | FIN-26 | Bank reconciliation ageing (FA-016): age, oldest first, age buckets, and minimum age in days, deployed to DEV 2026-12-11 | Top | Testing | Author: connector, `bank-reports` text, test | [Test cases](finance-agent/capabilities.md#6-consultant-test-cases-of-2026-12-10) |
 | FIN-27 | Duplicate invoices: check `Pending` and `Posted`, remove the "not available" conflict in the main text, test with the agent (FA-003) | Top | Testing | Author: test | [Test cases](finance-agent/capabilities.md#6-consultant-test-cases-of-2026-12-10) |
-| FIN-28 | Spike and unusual-transaction rules and thresholds, then review flags (FA-001, 004, 007, 008, 013, 018, 021). Part of FIN-14 | Top | Waiting | Finance owner, consultant: U-1 to U-7 | [Decisions](finance-agent/capabilities.md#4-unusual-transaction-patterns-decisions-needed) |
+| FIN-28 | Spike and unusual-transaction rules and thresholds, then review flags (FA-001, 004, 007, 008, 013, 018, 021). Part of FIN-14 | Top | Waiting | Finance owner, consultant: U-1 to U-7. Consultant answered 2026-12-12: journal entries first; limits, baseline, and dates still open ([capabilities](finance-agent/capabilities.md#4-unusual-transaction-patterns-decisions-needed)) | [Decisions](finance-agent/capabilities.md#4-unusual-transaction-patterns-decisions-needed) |
 | FIN-29 | Fixed asset acquisitions (FA-010): data part deployed to DEV 2026-12-12 with role `FCC_FinAssetReader`. The deviation check is not built | Top | Open | Author: connector re-import, role assignment, Skill, test; the deviation check waits for FIN-28 rules | [Contract](finance-agent/tool-contracts.md#runfinancialquery-balances-and-fixed-asset-acquisitions) |
 | FIN-30 | Petty cash expenses (FA-017): expenses paid from a named account, deployed to DEV 2026-12-11 | Top | Testing | Author: connector, `ledger-reports` text and description, test | [Contract](finance-agent/tool-contracts.md#runfinancialquery-general-ledger-datasets) |
 | FIN-01 | Test the report datasets for the 12 tester findings and compare figures with D365 reports | — | Testing | Author with the finance coordinator | [Tester findings](finance-agent/tester-findings.md) |
@@ -46,7 +46,7 @@
 | FIN-09 | Bank reconciliation exceptions and match suggestions (step E, BANK-01) | 2 (consultant) | Waiting | Reconciliation feature decision (P-6) | [Decisions](finance-agent/priority-agents.md#5-decisions) |
 | FIN-10 | Financial close status: add the action and set up the close child agent | — | Open | Author | [Child agent](finance-agent/instructions.md#2d-financial-close-child-agent-draft-not-tried) |
 | FIN-11 | Foundation: reconcile the catalogued query with the three operations; paging, timeout, and failure tests with a second user | — | Open | Signed-in test users | [Step 0](finance-agent/review-feedback.md#step-0-foundation) |
-| FIN-12 | Ledger balances and trial balance deployed to DEV 2026-12-12. Open: connector, `ledger-reports` text, test; finance owner confirms E-1 to E-8 | Top | Open | Author: tenant steps; finance owner | [Contract](finance-agent/tool-contracts.md#runfinancialquery-balances-and-fixed-asset-acquisitions) |
+| FIN-12 | Ledger balances and trial balance deployed to DEV 2026-12-12. Open: connector, `ledger-reports` text, test; finance owner confirms E-1 to E-8 (consultant 2026-12-12: E-2, E-4, E-5 confirmed; E-3 and E-7 differ; E-6 and E-8 open) | Top | Open | Author: tenant steps; finance owner | [Contract](finance-agent/tool-contracts.md#runfinancialquery-balances-and-fixed-asset-acquisitions) |
 | FIN-13 | Variance, trends, KPIs, cash (review step 4) | — | Not started | FIN-12, history, definitions | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
 | FIN-14 | Anomalies, vendor risk, forecasting, scheduled insights (review step 5) | — | Not started | History, thresholds, owners | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
 | FIN-15 | Excel file export built by D365 (then CSV, PDF) | — | Waiting | Data protection approval | [File export](finance-agent/instructions.md#file-export-fin-15) |
@@ -83,7 +83,7 @@
 | UI-05 | Suggestion buttons for receivables questions | — | Waiting | Which users see them | [Step 1](finance-agent/review-feedback.md#step-1-receivables) |
 | UI-06 | Make the assistant control shared before a further assistant is built | — | Not started | — | [Blueprint](standards/agent-blueprint.md) |
 | UI-07 | Org catalog submission so other users find the agents in Teams | — | Open | Author | [Handoff](handoff.md#how-to-verify-and-deploy) |
-| UI-08 | Hide the assistants when the D365 session times out or D365 is unreachable | — | Not started | DEV observation | [Plan](finance-agent/assistant.md#8-d365-timeout-and-availability-planned) |
+| UI-08 | Hide the assistants when the D365 session times out or D365 is unreachable. Built in the script 2026-12-14 (typing counts as activity); the timeout value is not passed from D365 yet | — | Testing | Author: choose the source of the timeout value (X++ property), then DEV observation with a 5-minute timeout | [Behavior](finance-agent/assistant.md#8-d365-timeout-and-availability) |
 | UI-09 | Verify the Finance Agent in Teams with a second user and upload its icons | — | Open | Author | [Teams](finance-agent/direct-setup.md#10-use-the-agent-in-microsoft-teams) |
 
 ## Closed or out of scope

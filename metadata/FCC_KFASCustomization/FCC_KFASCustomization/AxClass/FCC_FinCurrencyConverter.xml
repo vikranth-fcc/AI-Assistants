@@ -1,0 +1,502 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinCurrencyConverter</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Converts the amounts of a finished query response to the currency the user asks for
+/// (<c>reportingCurrencyCode</c>), at the exchange rate of the as-of date, with the D365 currency module.
+/// Without a rate for a currency, nothing is converted: the amounts stay in their own currency and the
+/// calculation basis and the totals say which rate is missing. The ledger datasets convert themselves,
+/// with the rate of each fiscal period; here only their notice is copied to the calculation basis.
+/// </summary>
+/// <remarks>
+/// Totals of different source currencies are converted and added into one total. It changes no business data.
+/// </remarks>
+internal final class FCC_FinCurrencyConverter
+{
+    private const real RateProbe = 1000000;
+
+    private FCC_FinQueryRequest     request;
+    private FCC_FinQueryResponse    response;
+    private CurrencyCode            target;
+    private CurrencyCode            accounting;
+    private TransDate               rateDate;
+    private Map                     factors;
+    private str                     missing;
+    private DictClass               rowClass;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>convert</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts a response in place when the request names a reporting currency.
+    /// </summary>
+    public static void convert(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        if (_response.parmErrorCode())
+        {
+            return;
+        }
+
+        if (FCC_FinLedgerReportEngine::handles(_response.parmDatasetId()))
+        {
+            FCC_FinCurrencyConverter::copyLedgerNotice(_response);
+            return;
+        }
+
+        if (!_request.parmReportingCurrencyCode())
+        {
+            return;
+        }
+
+        FCC_FinCurrencyConverter converter = new FCC_FinCurrencyConverter();
+
+        converter.setUp(_request, _response);
+
+        changecompany (_request.parmDataAreaId())
+        {
+            converter.accounting = Ledger::accountingCurrency(CompanyInfo::current());
+            converter.run();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    private void setUp(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        request = _request;
+        response = _response;
+        target = _request.parmReportingCurrencyCode();
+        rateDate = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        factors = new Map(Types::String, Types::Real);
+        rowClass = new DictClass(classNum(FCC_FinQueryRow));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>copyLedgerNotice</Name>
+				<Source><![CDATA[
+    // The ledger engine puts its currency notice on the total; the agent reads the calculation basis.
+    private static void copyLedgerNotice(FCC_FinQueryResponse _response)
+    {
+        ListEnumerator totals = _response.parmTotals().getEnumerator();
+
+        while (totals.moveNext())
+        {
+            FCC_FinQueryRow total = totals.current();
+
+            if (strScan(total.parmFlags(), 'RateMissing', 1, strLen(total.parmFlags())) > 0
+                || strScan(total.parmFlags(), 'CurrencyConverted', 1, strLen(total.parmFlags())) > 0)
+            {
+                _response.parmCalculationBasis(_response.parmCalculationBasis() + ' ' + total.parmDescription());
+                return;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    private void run()
+    {
+        Set currencies = new Set(Types::String);
+
+        this.collect(currencies, response.parmRows());
+        this.collect(currencies, response.parmTotals());
+
+        if (response.parmCurrencyCode())
+        {
+            currencies.add(response.parmCurrencyCode());
+        }
+
+        SetEnumerator currency = currencies.getEnumerator();
+
+        while (currency.moveNext())
+        {
+            this.factorOf(currency.current());
+        }
+
+        if (missing)
+        {
+            this.noRate();
+            return;
+        }
+
+        ListEnumerator rows = response.parmRows().getEnumerator();
+
+        while (rows.moveNext())
+        {
+            this.scale(rows.current());
+        }
+
+        this.convertTotals();
+
+        CurrencyCode responseCurrency = response.parmCurrencyCode() ? response.parmCurrencyCode() : accounting;
+        real factor = this.factorOf(responseCurrency);
+
+        response.parmTotalOutstandingAmount(this.rounded(response.parmTotalOutstandingAmount() * factor));
+        response.parmTotalPaymentAmount(this.rounded(response.parmTotalPaymentAmount() * factor));
+
+        if (response.parmAccountingCurrencyCode())
+        {
+            response.parmAccountingCurrencyCode(target);
+        }
+
+        response.parmCalculationBasis(response.parmCalculationBasis() + ' ' + this.convertedText(currencies));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>convertedText</Name>
+				<Source><![CDATA[
+    private str convertedText(Set _currencies)
+    {
+        str from;
+        SetEnumerator currency = _currencies.getEnumerator();
+
+        while (currency.moveNext())
+        {
+            if (currency.current() != target)
+            {
+                from += (from ? ', ' : '') + currency.current();
+            }
+        }
+
+        if (!from)
+        {
+            return strFmt('Amounts are in %1, the requested currency.', target);
+        }
+
+        return strFmt('Amounts converted from %1 to %2 at the D365 exchange rate of %3 (the as-of date).',
+            from, target, FCC_FinanceAgentGuard::toIsoDate(rateDate));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>noRate</Name>
+				<Source><![CDATA[
+    // Nothing is converted. The notice is on every total and in the calculation basis.
+    private void noRate()
+    {
+        str notice = strFmt('No exchange rate is set up (%1). The amounts are NOT converted to %2: they stay in their own currency.',
+            missing, target);
+        ListEnumerator totals = response.parmTotals().getEnumerator();
+
+        while (totals.moveNext())
+        {
+            FCC_FinQueryRow total = totals.current();
+
+            total.parmFlags(FCC_FinApReviewRules::append(total.parmFlags(), 'RateMissing'));
+            total.parmDescription(notice);
+        }
+
+        response.parmCalculationBasis(response.parmCalculationBasis() + ' ' + notice);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>collect</Name>
+				<Source><![CDATA[
+    private void collect(Set _currencies, List _rows)
+    {
+        ListEnumerator rows = _rows.getEnumerator();
+
+        while (rows.moveNext())
+        {
+            FCC_FinQueryRow row = rows.current();
+
+            _currencies.add(this.rowCurrency(row));
+
+            if (row.parmAccountingAmount())
+            {
+                _currencies.add(this.accountingOf(row));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rowCurrency</Name>
+				<Source><![CDATA[
+    private CurrencyCode rowCurrency(FCC_FinQueryRow _row)
+    {
+        return _row.parmCurrencyCode() ? _row.parmCurrencyCode()
+            : response.parmCurrencyCode() ? response.parmCurrencyCode() : accounting;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountingOf</Name>
+				<Source><![CDATA[
+    private CurrencyCode accountingOf(FCC_FinQueryRow _row)
+    {
+        return _row.parmAccountingCurrencyCode() ? _row.parmAccountingCurrencyCode()
+            : response.parmAccountingCurrencyCode() ? response.parmAccountingCurrencyCode() : accounting;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>factorOf</Name>
+				<Source><![CDATA[
+    // Target amount of one unit of a currency at the rate of the as-of date; 0 when no rate exists.
+    private real factorOf(CurrencyCode _from)
+    {
+        real converted;
+
+        if (_from == target)
+        {
+            return 1;
+        }
+
+        if (factors.exists(_from))
+        {
+            return factors.lookup(_from);
+        }
+
+        try
+        {
+            converted = CurrencyExchangeHelper::curAmount2CurAmount(RateProbe, _from, target, rateDate);
+        }
+        catch (Exception::Error)
+        {
+            converted = 0;
+        }
+
+        factors.insert(_from, converted / RateProbe);
+
+        if (!converted && !missing)
+        {
+            missing = strFmt('%1 to %2 on %3', _from, target, FCC_FinanceAgentGuard::toIsoDate(rateDate));
+        }
+
+        return converted / RateProbe;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rounded</Name>
+				<Source><![CDATA[
+    private real rounded(real _amount)
+    {
+        return _amount ? CurrencyExchangeHelper::amount(_amount, target) : 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>amountFields</Name>
+				<Source><![CDATA[
+    // The amounts of a row that are in the currency of the row.
+    private container amountFields()
+    {
+        container names;
+
+        names += 'parmOutstandingAmount';
+        names += 'parmUnitPrice';
+        names += 'parmInvoiceUnitPrice';
+        names += 'parmLineAmount';
+        names += 'parmPaymentAmount';
+        names += 'parmInvoiceAmount';
+        names += 'parmSettledAmount';
+        names += 'parmDebitAmount';
+        names += 'parmCreditAmount';
+        names += 'parmBalanceAmount';
+        names += 'parmAppliedAmount';
+        names += 'parmOriginalCashDiscount';
+        names += 'parmCashDiscountTaken';
+        names += 'parmRemainingCashDiscount';
+        names += 'parmOverdueAmount';
+        names += 'parmNotDueAmount';
+        names += 'parmDays0To30';
+        names += 'parmDays31To60';
+        names += 'parmDays61To90';
+        names += 'parmDaysOver90';
+        names += 'parmNetAmount';
+        names += 'parmOpenInvoiceAmount';
+        names += 'parmUnappliedAmount';
+        names += 'parmOpeningBalance';
+        names += 'parmReceiptsAmount';
+        names += 'parmPaymentsAmount';
+        names += 'parmNetMovement';
+        names += 'parmUnreconciledAmount';
+        names += 'parmReconciliationDifference';
+        names += 'parmPreviousAmount';
+        names += 'parmChangeAmount';
+
+        return names;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countFields</Name>
+				<Source><![CDATA[
+    private container countFields()
+    {
+        container names;
+
+        names += 'parmInvoiceLineCount';
+        names += 'parmOpenInvoiceCount';
+        names += 'parmUnappliedPaymentCount';
+        names += 'parmPartialCount';
+        names += 'parmTransactionCount';
+        names += 'parmPendingCount';
+        names += 'parmReconciledCount';
+        names += 'parmUnreconciledCount';
+        names += 'parmMarkedTransactionCount';
+
+        return names;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>scale</Name>
+				<Source><![CDATA[
+    // One row, in place. The accounting amount follows the accounting currency of the row.
+    private void scale(FCC_FinQueryRow _row)
+    {
+        real factor = this.factorOf(this.rowCurrency(_row));
+        real accountingFactor = this.factorOf(this.accountingOf(_row));
+        container names = this.amountFields();
+        boolean hasAccounting = _row.parmAccountingAmount() != 0 || _row.parmAccountingCurrencyCode() != '';
+
+        for (int position = 1; position <= conLen(names); position++)
+        {
+            str name = conPeek(names, position);
+            real value = rowClass.callObject(name, _row);
+
+            if (value)
+            {
+                rowClass.callObject(name, _row, this.rounded(value * factor));
+            }
+        }
+
+        _row.parmAccountingAmount(this.rounded(_row.parmAccountingAmount() * accountingFactor));
+        _row.parmCurrencyCode(target);
+
+        if (hasAccounting)
+        {
+            _row.parmAccountingCurrencyCode(target);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>convertTotals</Name>
+				<Source><![CDATA[
+    // Totals of every source currency are converted and added into one total of the target currency.
+    private void convertTotals()
+    {
+        List converted = new List(Types::Class);
+        FCC_FinQueryRow merged;
+        str sources;
+        ListEnumerator totals = response.parmTotals().getEnumerator();
+
+        while (totals.moveNext())
+        {
+            FCC_FinQueryRow total = totals.current();
+            CurrencyCode source = this.rowCurrency(total);
+
+            sources += (sources ? ', ' : '') + source;
+            this.scale(total);
+
+            if (!merged)
+            {
+                merged = total;
+            }
+            else
+            {
+                this.addInto(merged, total);
+            }
+        }
+
+        if (!merged)
+        {
+            return;
+        }
+
+        if (merged.parmPreviousAmount())
+        {
+            merged.parmChangePercent(decRound(merged.parmChangeAmount() / abs(merged.parmPreviousAmount()) * 100, 1));
+        }
+
+        merged.parmFlags(FCC_FinApReviewRules::append(merged.parmFlags(), 'CurrencyConverted'));
+        merged.parmDescription(strFmt('Converted from %1 to %2 at the D365 exchange rate of %3 (the as-of date).',
+            sources, target, FCC_FinanceAgentGuard::toIsoDate(rateDate)));
+        converted.addEnd(merged);
+        response.parmTotals(converted);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addInto</Name>
+				<Source><![CDATA[
+    private void addInto(FCC_FinQueryRow _into, FCC_FinQueryRow _from)
+    {
+        container amounts = this.amountFields();
+        container counts = this.countFields();
+        container flags = str2con(_from.parmFlags(), ',');
+
+        for (int position = 1; position <= conLen(amounts); position++)
+        {
+            str name = conPeek(amounts, position);
+            real value = rowClass.callObject(name, _from);
+
+            if (value)
+            {
+                real sum = rowClass.callObject(name, _into);
+
+                rowClass.callObject(name, _into, this.rounded(sum + value));
+            }
+        }
+
+        for (int position = 1; position <= conLen(counts); position++)
+        {
+            str name = conPeek(counts, position);
+            int value = rowClass.callObject(name, _from);
+
+            if (value)
+            {
+                int sum = rowClass.callObject(name, _into);
+
+                rowClass.callObject(name, _into, sum + value);
+            }
+        }
+
+        _into.parmAccountingAmount(_into.parmAccountingAmount() + _from.parmAccountingAmount());
+
+        for (int position = 1; position <= conLen(flags); position++)
+        {
+            str flag = conPeek(flags, position);
+
+            if (flag && strScan(_into.parmFlags(), flag, 1, strLen(_into.parmFlags())) == 0)
+            {
+                _into.parmFlags(FCC_FinApReviewRules::append(_into.parmFlags(), flag));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
