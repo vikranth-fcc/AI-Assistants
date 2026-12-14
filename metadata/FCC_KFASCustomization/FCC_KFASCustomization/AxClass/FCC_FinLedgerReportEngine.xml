@@ -1,0 +1,1345 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinLedgerReportEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// General ledger datasets: expense by main account and fiscal period, period and department
+/// comparisons, posted voucher lines, the expenses of vouchers that post to a named account, and
+/// balances of main accounts at a date or as a trial balance over a window.
+/// It changes no business data.
+/// </summary>
+/// <remarks>
+/// Current posting layer and operating fiscal periods only, so opening and closing entries are left
+/// out. Amounts are in the accounting currency, or in the currency the user asks for, converted at the
+/// rate of the end of each fiscal period (balances at the as-of date); without a rate they stay in the
+/// accounting currency and the total says so. Debit positive. Expense accounts are the main accounts
+/// of type Expense. No amount is called unusual: no threshold is approved.
+/// </remarks>
+internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
+{
+    private const int MaxLedgerWindowDays = 366;
+    private const int MaxMainAccounts = 100;
+
+    private DimensionAttribute  departmentDimension;
+    private Map                 departments;
+    private Map                 departmentNames;
+    private Map                 amounts;
+    private Set                 periodAccounts;
+    private List                accountList;
+    private str                 departmentFilter;
+    private CurrencyCode        accountingCurrency;
+    private CurrencyCode        reportingCurrency;
+    private boolean             rateFailed;
+    private str                 missingRate;
+    private RefRecId            ledgerId;
+    private RefRecId            fiscalCalendar;
+    private boolean             hasCurrentData;
+    private boolean             hasPreviousData;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        return _datasetId == 'GL.Expenses' || _datasetId == 'GL.Transactions' || _datasetId == 'GL.Balances';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasLedgerValues</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether a request carries a value that only the ledger datasets take.
+    /// </summary>
+    public static boolean hasLedgerValues(FCC_FinQueryRequest _request)
+    {
+        return (_request.parmMainAccounts() && _request.parmMainAccounts().elements() > 0)
+            || _request.parmDepartment() != ''
+            || _request.parmCompareTo() != ''
+            || _request.parmIncreasesOnly();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit a ledger dataset. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _datasetId, str _groupBy)
+    {
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        TransDate start = FCC_FinanceAgentGuard::parseIsoDate(_request.parmFromDate());
+        TransDate otherFrom = FCC_FinanceAgentGuard::parseIsoDate(_request.parmCompareFromDate());
+        TransDate otherAsOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmCompareAsOfDate());
+        str compareTo = _request.parmCompareTo();
+        int top = _request.parmTop();
+        boolean change = _groupBy == 'AccountChange' || _groupBy == 'DepartmentChange';
+        boolean balances = _datasetId == 'GL.Balances';
+        boolean explicitPeriod = _request.parmCompareFromDate() != '' || _request.parmCompareAsOfDate() != '';
+
+        if (!_groupBy
+            || asOf == dateNull()
+            || top < 1 || top > MaxTop
+            || _request.parmAfterRecId() < 0 || _request.parmAfterRecId() > MaxOffset
+            || _request.parmMinimumOutstandingAmount() < 0
+            || (_request.parmVendorAccounts() && _request.parmVendorAccounts().elements() > 0)
+            || (_request.parmCustomerAccounts() && _request.parmCustomerAccounts().elements() > 0)
+            || (_request.parmBucketDays() && _request.parmBucketDays().elements() > 0)
+            || _request.parmMinimumAgeDays() != 0
+            || _request.parmOverdueOnly()
+            || _request.parmNotDueOnly()
+            || (_request.parmDisputeScope() != '' && _request.parmDisputeScope() != 'All')
+            || _request.parmInvoiceStatus() != ''
+            || _request.parmPurchaseOrder() != ''
+            || _request.parmDuplicateWindowDays() != 0
+            || _request.parmBalanceType() != ''
+            || _request.parmSettlementStatus() != ''
+            || _request.parmBankAccount() != ''
+            || _request.parmPaymentMethod() != ''
+            || _request.parmStatus() != ''
+            || _request.parmAgingBasis() != ''
+            || _request.parmInvoiceNumber() != ''
+            || FCC_FinPaymentReviewEngine::hasPaymentValues(_request)
+            || (_datasetId == 'GL.Transactions' && _request.parmIncreasesOnly())
+            || (balances && (_request.parmIncreasesOnly() || _request.parmDepartment() != ''))
+            || FCC_FinAssetReportEngine::hasAssetValues(_request))
+        {
+            return false;
+        }
+
+        // The expenses paid from an account are read for accounts that the user names, never guessed.
+        if (_groupBy == 'PaidFromAccount'
+            && (!_request.parmMainAccounts() || _request.parmMainAccounts().elements() == 0))
+        {
+            return false;
+        }
+
+        // A balance is read at a date. A trial balance, a month by month list, and a voucher list state their window.
+        if (balances && _groupBy == 'MainAccount')
+        {
+            if (_request.parmFromDate() != '')
+            {
+                return false;
+            }
+        }
+        else if (_request.parmFromDate() != '')
+        {
+            if (start == dateNull() || start > asOf || asOf - start >= MaxLedgerWindowDays)
+            {
+                return false;
+            }
+        }
+        else if (!change)
+        {
+            return false;
+        }
+
+        if (compareTo != ''
+            && (!change || explicitPeriod || (compareTo != 'PreviousPeriod' && compareTo != 'SamePeriodLastYear')))
+        {
+            return false;
+        }
+
+        if (explicitPeriod
+            && (!change
+                || _request.parmFromDate() == ''
+                || otherFrom == dateNull() || otherAsOf == dateNull()
+                || otherFrom > otherAsOf || otherAsOf >= start
+                || otherAsOf - otherFrom >= MaxLedgerWindowDays))
+        {
+            return false;
+        }
+
+        if (_request.parmMainAccounts())
+        {
+            if (_request.parmMainAccounts().elements() > MaxMainAccounts)
+            {
+                return false;
+            }
+
+            ListEnumerator accounts = _request.parmMainAccounts().getEnumerator();
+
+            while (accounts.moveNext())
+            {
+                str account = accounts.current();
+
+                if (!account || !FCC_FinanceAgentGuard::isVendorAccountInput(account))
+                {
+                    return false;
+                }
+            }
+        }
+
+        // Any currency code is accepted: a missing rate falls back to the accounting currency.
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected container metricIds()
+    {
+        if (datasetId == 'GL.Transactions')
+        {
+            return ['GL.PostedLineAmount'];
+        }
+
+        if (datasetId == 'GL.Balances')
+        {
+            return ['GL.AccountBalance'];
+        }
+
+        return ['GL.ExpenseAmount', 'GL.ExpenseChange'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    protected void read()
+    {
+        ledgerId = Ledger::current();
+        accountingCurrency = Ledger::accountingCurrencyByLedger(ledgerId);
+        CurrencyCode requestedCurrency = request.parmReportingCurrencyCode() ? request.parmReportingCurrencyCode() : currencyCode;
+
+        reportingCurrency = requestedCurrency && requestedCurrency != accountingCurrency ? requestedCurrency : accountingCurrency;
+        rateFailed = false;
+        missingRate = '';
+
+        this.readAmounts();
+
+        if (rateFailed)
+        {
+            // No rate for the requested currency: read again in the accounting currency and say so.
+            CurrencyCode requested = reportingCurrency;
+            str          missing = missingRate;
+
+            this.resetResult();
+            reportingCurrency = accountingCurrency;
+            hasCurrentData = false;
+            hasPreviousData = false;
+            this.readAmounts();
+
+            FCC_FinQueryRow fallback = this.total(reportingCurrency);
+
+            this.addFlag(fallback, 'RateMissing');
+            fallback.parmDescription(strFmt(
+                'No exchange rate %1 to %2 (%3); amounts are in the ledger reporting currency %2.',
+                accountingCurrency, requested, missing));
+        }
+        else if (reportingCurrency != accountingCurrency)
+        {
+            FCC_FinQueryRow converted = this.total(reportingCurrency);
+
+            this.addFlag(converted, 'CurrencyConverted');
+            converted.parmDescription(strFmt(
+                'Converted from %1 to %2 at the exchange rate of the end of each fiscal period; balances at the as-of date.',
+                accountingCurrency, reportingCurrency));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readAmounts</Name>
+				<Source><![CDATA[
+    private void readAmounts()
+    {
+        DimensionAttribute attribute;
+
+        fiscalCalendar = Ledger::fiscalCalendar();
+        departments = new Map(Types::Int64, Types::String);
+        departmentNames = new Map(Types::String, Types::String);
+        amounts = new Map(Types::String, Types::Real);
+        periodAccounts = new Set(Types::String);
+        departmentFilter = request.parmDepartment();
+
+        select firstonly attribute
+            where attribute.BackingEntityType == tableNum(DimAttributeOMDepartment);
+
+        departmentDimension = attribute;
+        accountList = new List(Types::String);
+
+        if (request.parmMainAccounts() && request.parmMainAccounts().elements() > 0)
+        {
+            Set requested = new Set(Types::String);
+            ListEnumerator accounts = request.parmMainAccounts().getEnumerator();
+
+            while (accounts.moveNext())
+            {
+                str account = accounts.current();
+
+                // A repeated account counts once.
+                if (!requested.in(strUpr(account)))
+                {
+                    requested.add(strUpr(account));
+                    accountList.addEnd(account);
+                }
+            }
+        }
+        else
+        {
+            accountList.addEnd('');
+        }
+
+        switch (groupBy)
+        {
+            case 'Transaction':
+                this.readTransactions();
+                break;
+            case 'PaidFromAccount':
+                this.readPaidFromAccount();
+                break;
+            case 'MainAccount':
+                this.readBalances(false);
+                break;
+            case 'TrialBalance':
+                this.readBalances(true);
+                break;
+            case 'AccountPeriod':
+                this.readByPeriod();
+                break;
+            default:
+                this.readChange();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>periodOf</Name>
+				<Source><![CDATA[
+    // The operating fiscal period that holds a date, or an empty record.
+    private FiscalCalendarPeriod periodOf(TransDate _date)
+    {
+        FiscalCalendarPeriod period;
+
+        select firstonly period
+            where period.FiscalCalendar == fiscalCalendar
+               && period.Type == FiscalPeriodType::Operating
+               && period.StartDate <= _date
+               && period.EndDate >= _date;
+
+        return period;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>noPeriod</Name>
+				<Source><![CDATA[
+    private void noPeriod()
+    {
+        response.parmErrorCode('PERIOD_NOT_AVAILABLE');
+        response.parmErrorMessage('The company has no fiscal period for one of the dates.');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readChange</Name>
+				<Source><![CDATA[
+    private void readChange()
+    {
+        TransDate previousFrom;
+        TransDate previousTo;
+        FiscalCalendarPeriod current = this.periodOf(asOfDate);
+
+        if (!current.RecId)
+        {
+            this.noPeriod();
+            return;
+        }
+
+        if (!fromDate)
+        {
+            fromDate = current.StartDate;
+        }
+
+        FiscalCalendarPeriod first = this.periodOf(fromDate);
+
+        if (!first.RecId)
+        {
+            this.noPeriod();
+            return;
+        }
+
+        if (compareFrom)
+        {
+            previousFrom = compareFrom;
+            previousTo = compareAsOf;
+        }
+        else if (request.parmCompareTo() == 'SamePeriodLastYear')
+        {
+            FiscalCalendarPeriod yearBeforeFirst = this.periodOf(prevYr(first.StartDate));
+            FiscalCalendarPeriod yearBeforeLast = this.periodOf(prevYr(current.StartDate));
+
+            if (!yearBeforeFirst.RecId || !yearBeforeLast.RecId)
+            {
+                this.noPeriod();
+                return;
+            }
+
+            previousFrom = yearBeforeFirst.StartDate;
+            previousTo = yearBeforeLast.EndDate;
+        }
+        else
+        {
+            // As many fiscal periods as the window touches, directly before it.
+            int periodCount = 1;
+            FiscalCalendarPeriod step = current;
+
+            while (step.RecId && step.StartDate > first.StartDate)
+            {
+                step = this.periodOf(step.StartDate - 1);
+                periodCount++;
+            }
+
+            step = this.periodOf(first.StartDate - 1);
+
+            if (!step.RecId)
+            {
+                this.noPeriod();
+                return;
+            }
+
+            previousTo = step.EndDate;
+            previousFrom = step.StartDate;
+
+            for (int position = 2; position <= periodCount; position++)
+            {
+                step = this.periodOf(previousFrom - 1);
+
+                if (!step.RecId)
+                {
+                    this.noPeriod();
+                    return;
+                }
+
+                previousFrom = step.StartDate;
+            }
+        }
+
+        this.addAmounts(previousFrom, previousTo, true);
+        this.addAmounts(fromDate, asOfDate, false);
+
+        Set items = new Set(Types::String);
+        MapEnumerator keys = amounts.getEnumerator();
+
+        while (keys.moveNext())
+        {
+            str mapKey = keys.currentKey();
+            items.add(subStr(mapKey, 3, strLen(mapKey) - 2));
+        }
+
+        SetEnumerator item = items.getEnumerator();
+        FCC_FinQueryRow total = this.total(reportingCurrency);
+
+        total.parmAccountingCurrencyCode(reportingCurrency);
+
+        while (item.moveNext())
+        {
+            str key = item.current();
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            if (groupBy == 'DepartmentChange')
+            {
+                this.setDepartment(row, key);
+            }
+            else
+            {
+                this.setMainAccount(row, key);
+            }
+
+            row.parmAccountingAmount(this.amountOf('C|' + key));
+            row.parmPreviousAmount(this.amountOf('P|' + key));
+            row.parmTransactionCount(real2int(this.amountOf('N|' + key)));
+            total.parmAccountingAmount(total.parmAccountingAmount() + row.parmAccountingAmount());
+            total.parmPreviousAmount(total.parmPreviousAmount() + row.parmPreviousAmount());
+            total.parmTransactionCount(total.parmTransactionCount() + row.parmTransactionCount());
+            this.setChange(row);
+            this.flagMissingData(row, hasCurrentData, hasPreviousData);
+
+            if (this.isListed(row.parmChangeAmount()))
+            {
+                row.parmCurrencyCode(reportingCurrency);
+                row.parmAccountingCurrencyCode(reportingCurrency);
+                this.addGroup(key, row);
+            }
+        }
+
+        this.setChange(total);
+        total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+        total.parmPreviousFrom(FCC_FinanceAgentGuard::toIsoDate(previousFrom));
+        total.parmPreviousTo(FCC_FinanceAgentGuard::toIsoDate(previousTo));
+
+        if (!this.isWholePeriods(fromDate, asOfDate))
+        {
+            this.addFlag(total, 'PartialPeriod');
+        }
+
+        if (!this.isWholePeriods(previousFrom, previousTo))
+        {
+            this.addFlag(total, 'PartialPreviousPeriod');
+        }
+
+        this.flagMissingData(total, hasCurrentData, hasPreviousData);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readByPeriod</Name>
+				<Source><![CDATA[
+    // Each fiscal period of the window against the period before it, per main account.
+    private void readByPeriod()
+    {
+        FiscalCalendarPeriod first = this.periodOf(fromDate);
+        FiscalCalendarPeriod last = this.periodOf(asOfDate);
+
+        if (!first.RecId || !last.RecId)
+        {
+            this.noPeriod();
+            return;
+        }
+
+        // The period before the window is read whole, so that the first period has something to compare with.
+        FiscalCalendarPeriod period = this.periodOf(first.StartDate - 1);
+        boolean hasBaseline = period.RecId != 0;
+        List periods = new List(Types::Record);
+        Set periodsWithData = new Set(Types::Integer);
+
+        if (!hasBaseline)
+        {
+            period = first;
+        }
+
+        while (period.RecId && period.StartDate <= last.StartDate)
+        {
+            periods.addEnd(period);
+            period = this.periodOf(period.EndDate + 1);
+        }
+
+        ListEnumerator enumerator = periods.getEnumerator();
+        int position;
+
+        while (enumerator.moveNext())
+        {
+            period = enumerator.current();
+            position++;
+
+            boolean isBaseline = hasBaseline && position == 1;
+
+            hasCurrentData = false;
+            this.addAmounts(
+                isBaseline ? period.StartDate : max(period.StartDate, fromDate),
+                isBaseline ? period.EndDate : min(period.EndDate, asOfDate),
+                false,
+                int2str(position));
+
+            if (hasCurrentData)
+            {
+                periodsWithData.add(position);
+            }
+        }
+
+        FCC_FinQueryRow total = this.total(reportingCurrency);
+
+        total.parmAccountingCurrencyCode(reportingCurrency);
+        total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        enumerator = periods.getEnumerator();
+        position = 0;
+
+        while (enumerator.moveNext())
+        {
+            period = enumerator.current();
+            position++;
+
+            if (period.StartDate < first.StartDate)
+            {
+                continue;
+            }
+
+            SetEnumerator account = periodAccounts.getEnumerator();
+
+            while (account.moveNext())
+            {
+                str item = account.current();
+                str currentKey = strFmt('C|%1|%2', item, position);
+                str previousKey = strFmt('C|%1|%2', item, position - 1);
+
+                if (!amounts.exists(currentKey) && !amounts.exists(previousKey))
+                {
+                    continue;
+                }
+
+                FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+                this.setMainAccount(row, item);
+                row.parmPeriodName(period.Name);
+                row.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(max(period.StartDate, fromDate)));
+                row.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(min(period.EndDate, asOfDate)));
+                row.parmAccountingAmount(this.amountOf(currentKey));
+                row.parmPreviousAmount(this.amountOf(previousKey));
+                row.parmTransactionCount(real2int(this.amountOf(strFmt('N|%1|%2', item, position))));
+                total.parmAccountingAmount(total.parmAccountingAmount() + row.parmAccountingAmount());
+                total.parmTransactionCount(total.parmTransactionCount() + row.parmTransactionCount());
+                this.setChange(row);
+
+                if (fromDate > period.StartDate || asOfDate < period.EndDate)
+                {
+                    this.addFlag(row, 'PartialPeriod');
+                }
+
+                // Only the first period of the window can start late; the period before the window is whole.
+                if (fromDate > first.StartDate && period.StartDate == this.periodOf(first.EndDate + 1).StartDate)
+                {
+                    this.addFlag(row, 'PartialPreviousPeriod');
+                }
+
+                this.flagMissingData(row, periodsWithData.in(position), position > 1 && periodsWithData.in(position - 1));
+
+                if (this.isListed(row.parmChangeAmount()))
+                {
+                    row.parmCurrencyCode(reportingCurrency);
+                    row.parmAccountingCurrencyCode(reportingCurrency);
+                    this.addGroup(strFmt('%1|%2', item, position), row);
+                }
+            }
+        }
+
+        if (!this.isWholePeriods(fromDate, asOfDate))
+        {
+            this.addFlag(total, 'PartialPeriod');
+        }
+
+        if (total.parmTransactionCount() == 0)
+        {
+            this.addFlag(total, 'NoCurrentData');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addAmounts</Name>
+				<Source><![CDATA[
+    // Adds the expense lines of one date range: C amount, P earlier amount, N number of lines.
+    private void addAmounts(TransDate _from, TransDate _to, boolean _isPrevious, str _period = '')
+    {
+        if (reportingCurrency == accountingCurrency)
+        {
+            this.addAmountsOfRange(_from, _to, _isPrevious, _period);
+            return;
+        }
+
+        // Another currency: one fiscal period at a time, each converted at the rate of its last day in the range.
+        TransDate start = _from;
+
+        while (start <= _to)
+        {
+            FiscalCalendarPeriod periodOfStart = this.periodOf(start);
+            TransDate end = periodOfStart.RecId ? min(periodOfStart.EndDate, _to) : _to;
+
+            this.addAmountsOfRange(start, end, _isPrevious, _period);
+            start = end + 1;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addAmountsOfRange</Name>
+				<Source><![CDATA[
+    private void addAmountsOfRange(TransDate _from, TransDate _to, boolean _isPrevious, str _period)
+    {
+        GeneralJournalAccountEntry  line;
+        GeneralJournalEntry         entry;
+        FiscalCalendarPeriod        period;
+        MainAccount                 mainAccount;
+        ListEnumerator              accounts = accountList.getEnumerator();
+
+        while (accounts.moveNext())
+        {
+            str requested = accounts.current();
+            MainAccountNum account = requested;
+
+            // A value longer than the field matches no account.
+            if (strLen(account) != strLen(requested))
+            {
+                continue;
+            }
+
+            while select sum(AccountingCurrencyAmount), count(RecId) from line
+                group by MainAccount, LedgerDimension
+                exists join entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate >= _from
+                       && entry.AccountingDate <= _to
+                exists join period
+                    where period.RecId == entry.FiscalCalendarPeriod
+                       && period.Type == FiscalPeriodType::Operating
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && mainAccount.Type == DimensionLedgerAccountType::Expense
+                       && (!account || mainAccount.MainAccountId == account)
+            {
+                // Whether the period holds any expense posting at all, whatever the department filter.
+                if (_isPrevious)
+                {
+                    hasPreviousData = true;
+                }
+                else
+                {
+                    hasCurrentData = true;
+                }
+
+                str department = this.departmentOf(line.LedgerDimension);
+
+                if (departmentFilter && strUpr(department) != strUpr(departmentFilter))
+                {
+                    continue;
+                }
+
+                str item = groupBy == 'DepartmentChange' ? department : int642Str(line.MainAccount);
+
+                if (_period)
+                {
+                    periodAccounts.add(item);
+                    item += '|' + _period;
+                }
+
+                this.addTo((_isPrevious ? 'P|' : 'C|') + item, this.convert(line.AccountingCurrencyAmount, _to));
+
+                if (!_isPrevious)
+                {
+                    this.addTo('N|' + item, line.RecId);
+                }
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addTo</Name>
+				<Source><![CDATA[
+    private void addTo(str _key, real _amount)
+    {
+        amounts.insert(_key, this.amountOf(_key) + _amount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>amountOf</Name>
+				<Source><![CDATA[
+    private real amountOf(str _key)
+    {
+        return amounts.exists(_key) ? amounts.lookup(_key) : 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>convert</Name>
+				<Source><![CDATA[
+    // An amount of the accounting currency in the reporting currency at the rate of a date. A missing
+    // rate is remembered; read() then reads everything again in the accounting currency.
+    private real convert(real _amount, TransDate _date)
+    {
+        real result = _amount;
+
+        if (reportingCurrency == accountingCurrency || !_amount)
+        {
+            return _amount;
+        }
+
+        try
+        {
+            result = CurrencyExchangeHelper::curAmount2CurAmount(_amount, accountingCurrency, reportingCurrency, _date);
+        }
+        catch (Exception::Error)
+        {
+            result = 0;
+        }
+
+        if (!result)
+        {
+            rateFailed = true;
+
+            if (!missingRate)
+            {
+                missingRate = FCC_FinanceAgentGuard::toIsoDate(_date);
+            }
+
+            return _amount;
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>convertAtPeriodEnd</Name>
+				<Source><![CDATA[
+    // A voucher line at the rate of the end of its fiscal period, not later than the as-of date.
+    private real convertAtPeriodEnd(real _amount, TransDate _accountingDate)
+    {
+        FiscalCalendarPeriod period = this.periodOf(_accountingDate);
+
+        return this.convert(_amount, period.RecId ? min(period.EndDate, asOfDate) : _accountingDate);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readTransactions</Name>
+				<Source><![CDATA[
+    // Posted voucher lines. Named accounts may be of any type; without names, expense accounts.
+    private void readTransactions()
+    {
+        GeneralJournalAccountEntry  line;
+        GeneralJournalEntry         entry;
+        FiscalCalendarPeriod        period;
+        MainAccount                 mainAccount;
+        ListEnumerator              accounts = accountList.getEnumerator();
+        FCC_FinQueryRow             total = this.total(reportingCurrency);
+
+        total.parmAccountingCurrencyCode(reportingCurrency);
+        total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        while (accounts.moveNext())
+        {
+            str requested = accounts.current();
+            MainAccountNum account = requested;
+
+            if (strLen(account) != strLen(requested))
+            {
+                continue;
+            }
+
+            while select RecId, LedgerDimension, AccountingCurrencyAmount, Text, PostingType from line
+                join AccountingDate, SubledgerVoucher, JournalNumber from entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate >= fromDate
+                       && entry.AccountingDate <= asOfDate
+                join MainAccountId, Name from mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && ((account && mainAccount.MainAccountId == account)
+                           || (!account && mainAccount.Type == DimensionLedgerAccountType::Expense))
+                exists join period
+                    where period.RecId == entry.FiscalCalendarPeriod
+                       && period.Type == FiscalPeriodType::Operating
+            {
+                str department = this.departmentOf(line.LedgerDimension);
+
+                if ((departmentFilter && strUpr(department) != strUpr(departmentFilter))
+                    || !this.meetsMinimum(this.convertAtPeriodEnd(line.AccountingCurrencyAmount, entry.AccountingDate)))
+                {
+                    continue;
+                }
+
+                this.addVoucherLine(line, entry, mainAccount, department);
+            }
+        }
+
+        if (!this.isWholePeriods(fromDate, asOfDate))
+        {
+            this.addFlag(total, 'PartialPeriod');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addVoucherLine</Name>
+				<Source><![CDATA[
+    // One posted line as a result row, counted in the total.
+    private void addVoucherLine(
+        GeneralJournalAccountEntry  _line,
+        GeneralJournalEntry         _entry,
+        MainAccount                 _mainAccount,
+        str                         _department)
+    {
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+        FCC_FinQueryRow total = this.total(reportingCurrency);
+
+        this.setDepartment(row, _department);
+        row.parmMainAccountId(_mainAccount.MainAccountId);
+        row.parmMainAccountName(_mainAccount.Name);
+        row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(_entry.AccountingDate));
+        row.parmVoucher(_entry.SubledgerVoucher);
+        row.parmJournalNumber(_entry.JournalNumber);
+        row.parmPostingType(enum2Symbol(enumNum(LedgerPostingType), enum2int(_line.PostingType)));
+        row.parmDescription(_line.Text);
+        real amount = this.convertAtPeriodEnd(_line.AccountingCurrencyAmount, _entry.AccountingDate);
+
+        row.parmAccountingAmount(amount);
+        row.parmCurrencyCode(reportingCurrency);
+        row.parmAccountingCurrencyCode(reportingCurrency);
+        row.parmTransactionCount(1);
+
+        total.parmAccountingAmount(total.parmAccountingAmount() + amount);
+        total.parmTransactionCount(total.parmTransactionCount() + 1);
+        this.addGroup(int642Str(_line.RecId), row);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readPaidFromAccount</Name>
+				<Source><![CDATA[
+    // Expense lines of the vouchers that also post to a named account, for example petty cash. A
+    // voucher without an expense line, such as a transfer, adds nothing.
+    private void readPaidFromAccount()
+    {
+        GeneralJournalAccountEntry  line;
+        GeneralJournalEntry         entry;
+        FiscalCalendarPeriod        period;
+        MainAccount                 mainAccount;
+        Set                         named = new Set(Types::Int64);
+        Map                         vouchers = new Map(Types::String, Types::Container);
+        ListEnumerator              accounts = accountList.getEnumerator();
+        FCC_FinQueryRow             total = this.total(reportingCurrency);
+
+        total.parmAccountingCurrencyCode(reportingCurrency);
+        total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        while (accounts.moveNext())
+        {
+            str requested = accounts.current();
+            MainAccountNum account = requested;
+
+            if (strLen(account) != strLen(requested))
+            {
+                continue;
+            }
+
+            while select RecId, MainAccount from line
+                join AccountingDate, SubledgerVoucher from entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate >= fromDate
+                       && entry.AccountingDate <= asOfDate
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && mainAccount.MainAccountId == account
+                exists join period
+                    where period.RecId == entry.FiscalCalendarPeriod
+                       && period.Type == FiscalPeriodType::Operating
+            {
+                named.add(line.MainAccount);
+                vouchers.insert(
+                    strFmt('%1|%2', entry.SubledgerVoucher, FCC_FinanceAgentGuard::toIsoDate(entry.AccountingDate)),
+                    [entry.SubledgerVoucher, entry.AccountingDate]);
+            }
+        }
+
+        MapEnumerator voucher = vouchers.getEnumerator();
+
+        while (voucher.moveNext())
+        {
+            Voucher number;
+            TransDate postingDate;
+
+            [number, postingDate] = voucher.currentValue();
+
+            while select RecId, MainAccount, LedgerDimension, AccountingCurrencyAmount, Text, PostingType from line
+                join AccountingDate, SubledgerVoucher, JournalNumber from entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.SubledgerVoucher == number
+                       && entry.AccountingDate == postingDate
+                join MainAccountId, Name from mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && mainAccount.Type == DimensionLedgerAccountType::Expense
+                exists join period
+                    where period.RecId == entry.FiscalCalendarPeriod
+                       && period.Type == FiscalPeriodType::Operating
+            {
+                str department = this.departmentOf(line.LedgerDimension);
+
+                if (named.in(line.MainAccount)
+                    || (departmentFilter && strUpr(department) != strUpr(departmentFilter))
+                    || !this.meetsMinimum(this.convertAtPeriodEnd(line.AccountingCurrencyAmount, entry.AccountingDate)))
+                {
+                    continue;
+                }
+
+                this.addVoucherLine(line, entry, mainAccount, department);
+            }
+        }
+
+        if (!this.isWholePeriods(fromDate, asOfDate))
+        {
+            this.addFlag(total, 'PartialPeriod');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readBalances</Name>
+				<Source><![CDATA[
+    // Balance of each main account at the as-of date, or the opening balance, the debits and credits
+    // of the window, and the closing balance. All posting types count, so that year-end closing
+    // entries and opening balances are in the balance; the total says when the window holds closing
+    // entries. Debit positive. The minimum only limits the rows; the total covers every account.
+    private void readBalances(boolean _trial)
+    {
+        GeneralJournalAccountEntry  line;
+        GeneralJournalEntry         entry;
+        FiscalCalendarPeriod        period;
+        MainAccount                 mainAccount;
+        Set                         recIds = new Set(Types::Int64);
+        ListEnumerator              accounts = accountList.getEnumerator();
+        FCC_FinQueryRow             total = this.total(reportingCurrency);
+        TransDate                   openingEnd = _trial ? fromDate - 1 : asOfDate;
+        boolean                     allAccounts;
+
+        total.parmAccountingCurrencyCode(reportingCurrency);
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        if (_trial)
+        {
+            total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        }
+
+        while (accounts.moveNext())
+        {
+            str requested = accounts.current();
+            MainAccountNum account = requested;
+
+            if (strLen(account) != strLen(requested))
+            {
+                continue;
+            }
+
+            allAccounts = allAccounts || !account;
+
+            while select sum(AccountingCurrencyAmount) from line
+                group by MainAccount
+                exists join entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate <= openingEnd
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && (!account || mainAccount.MainAccountId == account)
+            {
+                recIds.add(line.MainAccount);
+                this.addTo('B|' + int642Str(line.MainAccount), this.convert(line.AccountingCurrencyAmount, asOfDate));
+            }
+
+            if (!_trial)
+            {
+                continue;
+            }
+
+            while select sum(AccountingCurrencyAmount) from line
+                group by MainAccount
+                where line.AccountingCurrencyAmount > 0
+                exists join entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate >= fromDate
+                       && entry.AccountingDate <= asOfDate
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && (!account || mainAccount.MainAccountId == account)
+            {
+                recIds.add(line.MainAccount);
+                this.addTo('D|' + int642Str(line.MainAccount), this.convert(line.AccountingCurrencyAmount, asOfDate));
+            }
+
+            while select sum(AccountingCurrencyAmount) from line
+                group by MainAccount
+                where line.AccountingCurrencyAmount < 0
+                exists join entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate >= fromDate
+                       && entry.AccountingDate <= asOfDate
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && (!account || mainAccount.MainAccountId == account)
+            {
+                recIds.add(line.MainAccount);
+                this.addTo('K|' + int642Str(line.MainAccount), this.convert(-line.AccountingCurrencyAmount, asOfDate));
+            }
+        }
+
+        SetEnumerator item = recIds.getEnumerator();
+
+        while (item.moveNext())
+        {
+            str key = int642Str(item.current());
+            real opening = this.amountOf('B|' + key);
+            real debit = this.amountOf('D|' + key);
+            real credit = this.amountOf('K|' + key);
+            real closing = opening + debit - credit;
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            this.setMainAccount(row, key);
+            row.parmTransactionType(this.accountType(item.current()));
+            row.parmBalanceAmount(closing);
+
+            if (_trial)
+            {
+                row.parmOpeningBalance(opening);
+                row.parmDebitAmount(debit);
+                row.parmCreditAmount(credit);
+                total.parmOpeningBalance(total.parmOpeningBalance() + opening);
+                total.parmDebitAmount(total.parmDebitAmount() + debit);
+                total.parmCreditAmount(total.parmCreditAmount() + credit);
+            }
+
+            total.parmBalanceAmount(total.parmBalanceAmount() + closing);
+
+            if (this.meetsMinimum(closing))
+            {
+                row.parmCurrencyCode(reportingCurrency);
+                row.parmAccountingCurrencyCode(reportingCurrency);
+                this.addGroup(key, row);
+            }
+        }
+
+        if (recIds.elements() == 0)
+        {
+            this.addFlag(total, 'NoPostings');
+        }
+
+        // Every account of the ledger together always nets to zero; a named account does not.
+        if (allAccounts && abs(total.parmBalanceAmount()) > 0.005)
+        {
+            this.addFlag(total, 'NotBalanced');
+        }
+
+        if (_trial)
+        {
+            if (!this.isWholePeriods(fromDate, asOfDate))
+            {
+                this.addFlag(total, 'PartialPeriod');
+            }
+
+            select firstonly RecId from entry
+                where entry.Ledger == ledgerId
+                   && entry.PostingLayer == CurrentOperationsTax::Current
+                   && entry.AccountingDate >= fromDate
+                   && entry.AccountingDate <= asOfDate
+                exists join period
+                    where period.RecId == entry.FiscalCalendarPeriod
+                       && period.Type == FiscalPeriodType::Closing;
+
+            if (entry.RecId)
+            {
+                this.addFlag(total, 'IncludesClosingEntries');
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountType</Name>
+				<Source><![CDATA[
+    private str accountType(RecId _mainAccount)
+    {
+        MainAccount mainAccount;
+
+        select firstonly Type from mainAccount
+            where mainAccount.RecId == _mainAccount;
+
+        return enum2Symbol(enumNum(DimensionLedgerAccountType), enum2int(mainAccount.Type));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>departmentOf</Name>
+				<Source><![CDATA[
+    private str departmentOf(RecId _ledgerDimension)
+    {
+        DimensionAttributeLevelValueAllView value;
+
+        if (!departmentDimension.RecId)
+        {
+            return '';
+        }
+
+        if (!departments.exists(_ledgerDimension))
+        {
+            select firstonly DisplayValue from value
+                where value.ValueCombinationRecId == _ledgerDimension
+                   && value.DimensionAttribute == departmentDimension.RecId;
+
+            departments.insert(_ledgerDimension, value.DisplayValue);
+        }
+
+        return departments.lookup(_ledgerDimension);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setDepartment</Name>
+				<Source><![CDATA[
+    private void setDepartment(FCC_FinQueryRow _row, str _department)
+    {
+        _row.parmDepartmentId(_department);
+
+        if (!_department)
+        {
+            this.addFlag(_row, 'NoDepartment');
+            return;
+        }
+
+        if (!departmentNames.exists(_department))
+        {
+            departmentNames.insert(_department,
+                DimensionAttributeValue::findByDimensionAttributeAndValueNoError(departmentDimension, _department).getName());
+        }
+
+        _row.parmDepartmentName(departmentNames.lookup(_department));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setMainAccount</Name>
+				<Source><![CDATA[
+    private void setMainAccount(FCC_FinQueryRow _row, str _recId)
+    {
+        MainAccount mainAccount;
+
+        select firstonly MainAccountId, Name from mainAccount
+            where mainAccount.RecId == str2Int64(_recId);
+
+        _row.parmMainAccountId(mainAccount.MainAccountId);
+        _row.parmMainAccountName(mainAccount.Name);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setChange</Name>
+				<Source><![CDATA[
+    private void setChange(FCC_FinQueryRow _row)
+    {
+        real previous = _row.parmPreviousAmount();
+
+        _row.parmChangeAmount(_row.parmAccountingAmount() - previous);
+
+        // A percentage of nothing has no meaning.
+        if (previous)
+        {
+            _row.parmChangePercent(decRound(_row.parmChangeAmount() / abs(previous) * 100, 1));
+        }
+        else
+        {
+            this.addFlag(_row, 'NoPreviousAmount');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>flagMissingData</Name>
+				<Source><![CDATA[
+    // A period without any expense posting is reported as such, not as zero.
+    private void flagMissingData(FCC_FinQueryRow _row, boolean _hasCurrent, boolean _hasPrevious)
+    {
+        if (!_hasCurrent)
+        {
+            this.addFlag(_row, 'NoCurrentData');
+        }
+
+        if (!_hasPrevious)
+        {
+            this.addFlag(_row, 'NoPreviousData');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addFlag</Name>
+				<Source><![CDATA[
+    private void addFlag(FCC_FinQueryRow _row, str _flag)
+    {
+        _row.parmFlags(FCC_FinApReviewRules::append(_row.parmFlags(), _flag));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isListed</Name>
+				<Source><![CDATA[
+    // With a minimum or increasesOnly, a row is listed only when it increased by that much.
+    private boolean isListed(real _change)
+    {
+        if (minimumAmount)
+        {
+            return _change >= minimumAmount;
+        }
+
+        return !request.parmIncreasesOnly() || _change > 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isWholePeriods</Name>
+				<Source><![CDATA[
+    private boolean isWholePeriods(TransDate _from, TransDate _to)
+    {
+        return this.periodOf(_from).StartDate == _from && this.periodOf(_to).EndDate == _to;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankKey</Name>
+				<Source><![CDATA[
+    // Largest increase first; voucher lines by size of the amount.
+    protected str rankKey(FCC_FinQueryRow _row)
+    {
+        // Balances follow the account number, as a trial balance does.
+        if (datasetId == 'GL.Balances')
+        {
+            return strLFix(_row.parmMainAccountId(), 40);
+        }
+
+        return this.descendingKey(datasetId == 'GL.Transactions' ? abs(_row.parmAccountingAmount()) : _row.parmChangeAmount());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

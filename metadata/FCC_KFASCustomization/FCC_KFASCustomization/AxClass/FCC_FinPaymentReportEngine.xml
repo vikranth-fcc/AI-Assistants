@@ -1,0 +1,393 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinPaymentReportEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Posted vendor payments and customer receipts in a date window, by bank account, party, and method of
+/// payment.
+/// </summary>
+/// <remarks>
+/// Each vendor or customer payment transaction is counted once, whatever it settles. The bank account
+/// is the one of the bank transaction with the same voucher and date. Reversed and cancelled payments
+/// are left out and counted in <c>excludedLineCount</c>. Positive is money paid to a vendor or received
+/// from a customer; a refund is negative.
+/// </remarks>
+internal final class FCC_FinPaymentReportEngine extends FCC_FinReportEngine
+{
+    private boolean isVendor;
+    private int     excluded;
+    private boolean earlierPeriod;
+    private Set     currencies;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected container metricIds()
+    {
+        return datasetId == 'AP.VendorPayments' ? ['AP.VendorPaymentAmount'] : ['AR.ReceiptAmount'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    protected void read()
+    {
+        isVendor = datasetId == 'AP.VendorPayments';
+
+        currencies = new Set(Types::String);
+
+        if (isVendor && groupBy == 'VendorChange')
+        {
+            earlierPeriod = true;
+            this.readVendor(compareFrom, compareAsOf);
+            earlierPeriod = false;
+        }
+
+        if (isVendor)
+        {
+            this.readVendor(fromDate, asOfDate);
+        }
+        else
+        {
+            this.readCustomer();
+        }
+
+        response.parmExcludedLineCount(excluded);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readVendor</Name>
+				<Source><![CDATA[
+    private void readVendor(TransDate _from, TransDate _to)
+    {
+        VendTrans   vendTrans;
+        VendAccount account = vendorFilter;
+
+        while select vendTrans
+            order by TransDate, RecId
+            where vendTrans.TransDate >= _from
+               && vendTrans.TransDate <= _to
+               && vendTrans.TransType == LedgerTransType::Payment
+               && (!account || vendTrans.AccountNum == account)
+               && (!currencyCode || vendTrans.CurrencyCode == currencyCode)
+               && (!methodFilter || vendTrans.PaymMode == methodFilter)
+        {
+            // VendTrans.Cancel is not read: it is Yes on ordinary transactions, so it does not mark a cancelled payment.
+            if (this.isReversed(vendTrans.TableId, vendTrans.RecId))
+            {
+                excluded++;
+                continue;
+            }
+
+            this.payment(vendTrans.AccountNum, vendTrans.Voucher, vendTrans.TransDate, vendTrans.PaymMode,
+                vendTrans.PaymReference, vendTrans.AmountCur, vendTrans.CurrencyCode);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readCustomer</Name>
+				<Source><![CDATA[
+    private void readCustomer()
+    {
+        CustTrans   custTrans;
+        CustAccount account = customerFilter;
+
+        while select custTrans
+            order by TransDate, RecId
+            where custTrans.TransDate >= fromDate
+               && custTrans.TransDate <= asOfDate
+               && custTrans.TransType == LedgerTransType::Payment
+               && (!account || custTrans.AccountNum == account)
+               && (!currencyCode || custTrans.CurrencyCode == currencyCode)
+               && (!methodFilter || custTrans.PaymMode == methodFilter)
+        {
+            if (custTrans.CancelledPayment || this.isReversed(custTrans.TableId, custTrans.RecId))
+            {
+                excluded++;
+                continue;
+            }
+
+            this.payment(custTrans.AccountNum, custTrans.Voucher, custTrans.TransDate, custTrans.PaymMode,
+                custTrans.PaymReference, -custTrans.AmountCur, custTrans.CurrencyCode);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bankOfVoucher</Name>
+				<Source><![CDATA[
+    // One bank account, or an empty account with the reason why it cannot be named.
+    private container bankOfVoucher(Voucher _voucher, TransDate _date)
+    {
+        BankAccountTrans    bankTrans;
+        CompanyBankAccountId account;
+        int                 accounts;
+
+        while select AccountId from bankTrans
+            group by AccountId
+            where bankTrans.Voucher   == _voucher
+               && bankTrans.TransDate == _date
+        {
+            accounts++;
+            account = bankTrans.AccountId;
+        }
+
+        if (accounts == 1)
+        {
+            return [account, ''];
+        }
+
+        return ['', accounts ? 'SeveralBankAccounts' : 'NoBankTransaction'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>payment</Name>
+				<Source><![CDATA[
+    private void payment(
+        str             _account,
+        Voucher         _voucher,
+        TransDate       _date,
+        str             _method,
+        str             _reference,
+        real            _amount,
+        CurrencyCode    _currency)
+    {
+        str bank;
+        str reason;
+
+        [bank, reason] = this.bankOfVoucher(_voucher, _date);
+
+        if (bankFilter && bank != bankFilter)
+        {
+            return;
+        }
+
+        if (groupBy == 'Payment' && !this.meetsMinimum(_amount))
+        {
+            return;
+        }
+
+        FCC_FinQueryRow total = this.total(_currency);
+
+        if (groupBy == 'VendorChange')
+        {
+            FCC_FinQueryRow party = this.groupRow(_account + '|' + _currency);
+
+            this.setParty(party, _account);
+            party.parmCurrencyCode(_currency);
+            this.compare(party, _amount);
+            this.compare(total, _amount);
+            return;
+        }
+
+        currencies.add(_currency);
+        total.parmPaymentAmount(total.parmPaymentAmount() + _amount);
+        total.parmTransactionCount(total.parmTransactionCount() + 1);
+
+        if (groupBy == 'Payment')
+        {
+            if (this.takeRow())
+            {
+                FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+                this.setParty(row, _account);
+                this.setBank(row, bank);
+                row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(_date));
+                row.parmVoucher(_voucher);
+                row.parmPaymentReference(_reference);
+                row.parmPaymentMethod(_method);
+                row.parmPaymentAmount(_amount);
+                row.parmCurrencyCode(_currency);
+                row.parmFlags(reason);
+                row.parmTransactionCount(1);
+                this.addRow(row);
+            }
+
+            return;
+        }
+
+        if (groupBy == 'Month')
+        {
+            FCC_FinQueryRow month = this.groupRow(this.monthKey(_currency, _date));
+
+            month.parmPaymentAmount(month.parmPaymentAmount() + _amount);
+            month.parmTransactionCount(month.parmTransactionCount() + 1);
+            return;
+        }
+
+        boolean byBank   = groupBy == 'BankAccount' || strStartsWith(groupBy, 'Bank');
+        boolean byParty  = strEndsWith(groupBy, 'Vendor') || strEndsWith(groupBy, 'Customer');
+        boolean byMethod = groupBy == 'PaymentMethod' || strStartsWith(groupBy, 'BankMethod');
+        str key = strFmt('%1|%2|%3|%4', byBank ? bank : '', byParty ? _account : '', byMethod ? _method : '', _currency);
+        FCC_FinQueryRow grouped = this.groupRow(key);
+
+        if (byBank)
+        {
+            this.setBank(grouped, bank);
+        }
+
+        if (byParty)
+        {
+            this.setParty(grouped, _account);
+        }
+
+        if (byMethod)
+        {
+            grouped.parmPaymentMethod(_method);
+        }
+
+        grouped.parmCurrencyCode(_currency);
+        grouped.parmPaymentAmount(grouped.parmPaymentAmount() + _amount);
+        grouped.parmTransactionCount(grouped.parmTransactionCount() + 1);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setParty</Name>
+				<Source><![CDATA[
+    private void setParty(FCC_FinQueryRow _row, str _account)
+    {
+        if (isVendor)
+        {
+            _row.parmVendorAccount(_account);
+            _row.parmVendorName(this.vendorName(_account));
+        }
+        else
+        {
+            _row.parmCustomerAccount(_account);
+            _row.parmCustomerName(this.customerName(_account));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setBank</Name>
+				<Source><![CDATA[
+    private void setBank(FCC_FinQueryRow _row, str _bank)
+    {
+        if (_bank)
+        {
+            _row.parmBankAccountId(_bank);
+            _row.parmBankAccountName(this.bankAccountName(_bank));
+            _row.parmBankName(this.bankName(_bank));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>compare</Name>
+				<Source><![CDATA[
+    // Adds a payment to the period that is being read and keeps the change current.
+    private void compare(FCC_FinQueryRow _row, real _amount)
+    {
+        if (earlierPeriod)
+        {
+            _row.parmPreviousAmount(_row.parmPreviousAmount() + _amount);
+        }
+        else
+        {
+            _row.parmPaymentAmount(_row.parmPaymentAmount() + _amount);
+            _row.parmTransactionCount(_row.parmTransactionCount() + 1);
+        }
+
+        _row.parmChangeAmount(_row.parmPaymentAmount() - _row.parmPreviousAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>monthKey</Name>
+				<Source><![CDATA[
+    private str monthKey(CurrencyCode _currency, TransDate _date)
+    {
+        return strFmt('%1|%2', _currency, year(_date) * 100 + mthOfYr(_date));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>finish</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Months are listed in date order, also the ones without a payment, each against the month before.
+    /// A month that the window covers only in part is flagged.
+    /// </summary>
+    protected void finish()
+    {
+        if (groupBy != 'Month')
+        {
+            super();
+            return;
+        }
+
+        SetEnumerator currency = currencies.getEnumerator();
+
+        while (currency.moveNext())
+        {
+            TransDate month = mkDate(1, mthOfYr(fromDate), year(fromDate));
+            real previous;
+            boolean first = true;
+
+            while (month <= asOfDate)
+            {
+                FCC_FinQueryRow row = this.groupRow(this.monthKey(currency.current(), month));
+
+                row.parmCurrencyCode(currency.current());
+                row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(month));
+
+                if (!first)
+                {
+                    row.parmPreviousAmount(previous);
+                    row.parmChangeAmount(row.parmPaymentAmount() - previous);
+                }
+
+                if (month < fromDate || endmth(month) > asOfDate)
+                {
+                    row.parmFlags('PartialMonth');
+                }
+
+                previous = row.parmPaymentAmount();
+                first = false;
+                month = nextmth(month);
+
+                if (this.takeRow())
+                {
+                    this.addRow(row);
+                }
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankKey</Name>
+				<Source><![CDATA[
+    // Highest amounts first, within a currency; for a comparison, the largest increase first.
+    protected str rankKey(FCC_FinQueryRow _row)
+    {
+        return _row.parmCurrencyCode() + this.descendingKey(groupBy == 'VendorChange'
+            ? _row.parmChangeAmount()
+            : _row.parmPaymentAmount());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

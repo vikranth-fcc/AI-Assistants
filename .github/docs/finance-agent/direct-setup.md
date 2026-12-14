@@ -1,6 +1,6 @@
 # Finance Agent: direct setup (no Azure API)
 
-> Status: **In use in development**, 2026-12-04. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
+> Status: **In use in development**, 2026-12-12. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
 
 ## What differs from the API design
 
@@ -60,8 +60,8 @@ Needs an administrator who can register applications and grant consent. No Azure
 
 The instructions are kept in one place: [agent instructions](instructions.md). Paste into the agent, in this order:
 
-1. The [shared block](instructions.md#1-shared-block).
-2. The [direct path block](instructions.md#2b-direct-path-block).
+1. The [common block](../standards/agent-common-instructions.md#the-common-block).
+2. The [main instructions](agent-texts/main.md).
 
 An agent configured before 2026-12-01 still holds the earlier text. Paste the blocks again and rerun the tests in section 6.
 
@@ -90,6 +90,10 @@ The action `getUserContext` lets the agent use the user's company, accounting cu
 3. Paste the current [instructions](instructions.md) again and run the [trial steps](instructions.md#trial-steps).
 4. Give each user's role assignments organization conditions for their companies; an assignment without conditions covers every company, so the agent then has to ask which one.
 
+## 8. Vendor ledger and sales order datasets
+
+Deployed to DEV 2026-12-09 (build and tests passed); the author confirmed on 2026-12-11 that tenant steps (1) to (3) are done. The eight checks in step (4) are pending. (1) re-import `finance-agent-d365-direct.swagger.json` into the connector (the request has `notDueOnly`, `balanceType`, `settlementStatus`, five more `datasetId` and `groupBy` values, including `AR.CustomerInvoices`, deployed to DEV 2026-12-10, and new row fields) and check that all actions still show; (2) assign **Finance Agent sales order reader** to the Finance test user for `USMF` (the vendor ledger datasets need no new role); (3) create the Skills [vendor-ledger](instructions.md#2g-vendor-ledger-skill-draft-not-tried) and [sales-orders](instructions.md#2h-sales-orders-skill-draft-not-tried), attach `runFinancialQuery` and `getUserContext` to them, and paste the changed main text (7,993 characters); (4) ask the eight questions of the test round, then compare each answer with D365: vendor balance report, vendor settlement history, vendor accounts of the other companies, the sales order list.
+
 ## 7. New actions in the same connector: close status and the catalogued query
 
 The connector definition in Git now holds **five** actions: the three vendor actions, `getFinancialCloseStatus`, and `runFinancialQuery` (payables and receivables; the receivables dispute filter of 2026-12-02 needs a re-import after the build). D365 has had all of them since 2026-12-01. The connector and agent in the tenant know only what was imported, so the steps below are what the author does in the tenant (Power Apps and Copilot Studio). No Entra change is needed: it is the same connector, app registration, and credential.
@@ -101,5 +105,79 @@ Changes since then: the action `getFinancialCloseStatus` stays, and its rules mo
 1. **D365, not the tenant:** assign **Finance Agent receivables reader** to a test user for the test company. It is separate from **Finance Agent reader**, so each user sees only the domains assigned.
 2. **Power Apps → Custom connectors → Finance Agent D365 Direct → Edit.** Import the updated [`finance-agent-d365-direct.swagger.json`](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json) (update the existing connector; do not create a new one, because a new connector is a new identity). The file holds placeholders for the host and tenant: afterwards, on **General** set the **Host** to the D365 host name (no `https://`), and on **Security** check that the sign-in type, client ID, tenant ID, and resource URL are as before. **Update connector**, then on **Test** call `getFinancialCloseStatus` for `USMF`.
 3. **Copilot Studio → the agent → Tools:** add the two new actions, `getFinancialCloseStatus` and `runFinancialQuery`. Adding the connector earlier does not add actions that came later. Set both to **User authentication**.
-4. **Instructions:** replace them with the [common block](../standards/agent-common-instructions.md#the-common-block), the [shared block](instructions.md#1-shared-block), the [direct path block](instructions.md#2b-direct-path-block), and the optional [receivables](instructions.md#2c-receivables-block-optional) block, with one line for each child agent. Create the [financial close](instructions.md#2d-financial-close-child-agent-draft-not-tried) child agent. Publish after the [trial](instructions.md#trial-steps).
+4. **Instructions:** replace them with the [common block](../standards/agent-common-instructions.md#the-common-block), then the [main instructions](agent-texts/main.md). Create the [financial close](instructions.md#2d-financial-close-child-agent-draft-not-tried) child agent. Publish after the [trial](instructions.md#trial-steps).
 5. **Test with the test user:** the next close tasks for `USMF`; customers by open amount; overdue customer invoices; aging with day limits; a user without the receivables role (expect a refusal); a long result (expect 10 rows and an offer to narrow). The definitions are Draft, and the answers must say so. Compare figures with the D365 **Financial period close** workspace and the customer inquiries.
+
+## 9. Finance report datasets
+
+The author confirmed on 2026-12-11 that the tenant steps, including publishing and the later updates below, are done. The report checks in step 5 are pending.
+
+1. Model and security are deployed to DEV (2026-12-10, X++ tests passed). This includes the vendor payments filter fix.
+2. Assign **Finance Agent bank reader** (`FCC_FinBankReader`) for the test company, with the other reader roles the questions need.
+3. Re-import `finance-agent-d365-direct.swagger.json` (new datasets, request values, and `totals`).
+4. Create the Skills `vendor-reports`, `customer-reports`, `bank-reports`, and paste the main text ([instructions](instructions.md#2i-vendor-reports-skill-draft-not-tried)).
+5. Publish, then run the [report checks](testing-and-release.md#finance-report-tests-not-run).
+
+**Again after 2026-12-10 (vendor balance routing):** paste the main text and the `vendor-reports` text and description, then publish.
+
+**Amounts, comparisons, and ageing** (deployed to DEV 2026-12-10): update the connector as in section 7, step 2, from the filled-in file in `Documents\FinanceAgent`; check that `runFinancialQuery` shows the inputs **Compare from date** and **Compare as-of date** (otherwise remove the tool and add it again); paste the main text and the Skills `vendor-reports`, `customer-reports`, `bank-reports`, and `purchase-review` with their [descriptions](instructions.md#2i-vendor-reports-skill-draft-not-tried); publish.
+
+## 10. Use the agent in Microsoft Teams
+
+The Finance Agent was published to Teams and Microsoft 365 on 2026-12-08. Use by a second user in Teams is **not verified**. Teams uses the same agent, tools, and D365 security; nothing new is built.
+
+1. **Copilot Studio:** publish the agent, then **Channels → Microsoft 365 and Microsoft Teams → Add channel**.
+2. **Icons:** upload `finance-agent/assets/app-icons/` in the channel details (not yet done).
+3. **Pilot users:** share the agent with them, and share the **connector** (Power Apps → Custom connectors → Share, **Can use**). They install it from the Teams link or **Built with Power Platform**.
+4. **Whole organization:** in **Availability options**, choose **Show to everyone in my org → Submit to org catalog**. A Teams administrator approves it under **Manage apps**.
+5. **First use:** each user creates the D365 connection with their own account.
+6. **Test:** a user with a finance role gets figures; one without is refused; compare totals with D365.
+
+Each user needs a Teams license, a D365 user, and the agent reader roles. The Teams administrator must allow Power Platform apps. Microsoft's [publishing steps](https://learn.microsoft.com/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams) are written for the standard harness, while this agent is on the Microsoft Copilot harness, so confirm the menu names in the portal.
+
+The D365 timeout and availability rule ([plan](assistant.md#8-d365-timeout-and-availability)) does not apply in Teams. If D365 is unavailable, the app still shows and its tool calls fail.
+
+## 11. General ledger datasets
+
+For consultant cases FA-005, FA-006, FA-009, FA-011, and FA-020. The author confirmed on 2026-12-11 that steps 2 to 4 are done. Testing (step 5) is in progress.
+
+1. Model and security are deployed to DEV (2026-12-11, [deployment guide](../deployment-guide.md#47-finance-intelligence-query)).
+2. Assign **Finance Agent ledger reader** (`FCC_FinLedgerReader`) to the test user for `USMF`.
+3. Update the connector as in section 7, step 2; check that `runFinancialQuery` shows **Main accounts**, **Department**, **Compare to**, and **Increases only**.
+4. Create the Skill `ledger-reports` with its [description and text](instructions.md#2l-ledger-reports-skill-draft-not-tried), paste the main text, and publish.
+5. Test in a new chat. The demo data ends mostly in 2023, so name the month:
+
+| Case | Question |
+|---|---|
+| FA-005 | Which expense accounts in USMF increased a lot month by month from January to June 2017? |
+| FA-006 | Show journal transactions above 100,000 on main account 510500 in March 2017, with voucher details |
+| FA-009 | Compare USMF expenses by department for March 2017 with February 2017 |
+| FA-011 | Compare March 2017 expenses with February 2017, with variances |
+| FA-020 | Which expense accounts increased in March 2017? |
+| No data | Which expense accounts have increased this month? (must say no expense is posted, not zero) |
+| Refused | Remove the ledger role and ask FA-011 again |
+
+## 12. Balances, fixed asset acquisitions, and page links (deployed to DEV 2026-12-12)
+
+For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side is deployed. Steps 1 to 6 are yours, in this order; the file `finance-agent-d365-direct.FCC-DEVDemo.20261212-assets.swagger.json` in `Documents\FinanceAgent` already holds the host and tenant, so nothing in it needs editing.
+
+1. **D365:** System administration → Security → Assign users to roles. Pick the test user, then **Assign roles** and add **Finance Agent fixed asset reader** for company `USMF`. Balances also need **Finance Agent ledger reader**, which is already assigned.
+2. **Power Apps → Custom connectors → Finance Agent D365 Direct → Edit** (do not create a new connector). On **General**, choose **Import an OpenAPI file** and select the file named above. Check that **Host** and, on **Security**, the sign-in type, client ID, tenant ID, and resource URL are as before, then **Update connector**.
+3. **Copilot Studio → the agent → Tools.** Open **Query payables, receivables, bank, ledger and fixed asset data** and check that its inputs include **Depreciation book** and **Asset group**. If they are missing, remove the tool and add it again from the connector (set **User authentication**). The six tools you already have are enough; no other tool is added.
+4. **Skills:**
+   1. Create the Skill `fixed-asset-reports` the same way as `bank-reports`. Description: *Fixed asset acquisitions: assets acquired in a period, the largest acquisitions, and acquisition totals per asset group, for one depreciation book. Not for depreciation, disposals, or the general ledger.*
+   2. Select its two tools: **Query payables, receivables, bank, ledger and fixed asset data** and **Companies, currencies and today**.
+   3. Paste the text from [fixed-asset-reports.md](agent-texts/fixed-asset-reports.md) (the code block).
+   4. Replace the text of the Skill `ledger-reports` with [ledger-reports.md](agent-texts/ledger-reports.md), and the agent's main text with [main.md](agent-texts/main.md).
+5. **Publish** the agent.
+6. **Test in a new chat** as the test user:
+
+| Question | Expect |
+|---|---|
+| What is the balance of account 110110 in USMF at 31 December 2017? | 58,252,256.07 USD |
+| Show the USMF trial balance for March 2017 | Rows by account number; opening, debits, credits, closing; the flag `NotBalanced` is not set |
+| Which fixed assets were acquired in USMF in January 2015? | The agent asks for the depreciation book, as several books hold acquisitions |
+| The same, for book `200_SLLR` | Largest first; the first is BUIL-000001 at 3,000,000 |
+| Show overdue vendor payments (any report) | A link "Open in D365" for the page of the dataset |
+
+7. Open each link and compare the D365 page with the answer; tell me which pages show different data.

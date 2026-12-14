@@ -12,6 +12,7 @@
 /// </remarks>
 public final class FCC_HrAgentService
 {
+    private System.Diagnostics.Stopwatch watch;
     private const str AgentName = 'HR';
     private const int MaximumRows = 100;
     private const int MaximumNameLength = 100;
@@ -19,6 +20,26 @@ public final class FCC_HrAgentService
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        watch = System.Diagnostics.Stopwatch::StartNew();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>elapsedMs</Name>
+				<Source><![CDATA[
+    private int elapsedMs()
+    {
+        return System.Convert::ToInt32(watch.get_ElapsedMilliseconds());
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>getUserContext</Name>
 				<Source><![CDATA[
@@ -552,7 +573,7 @@ public final class FCC_HrAgentService
                 errorCode = 'INVALID_PARAMETER';
             }
 
-            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
             {
                 errorCode = 'AUTHORIZATION_DENIED';
             }
@@ -681,7 +702,7 @@ public final class FCC_HrAgentService
             str                             dataAreaId = _request.parmDataAreaId();
             str                             errorCode = this.checkCompany(dataAreaId);
 
-            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
             {
                 errorCode = 'AUTHORIZATION_DENIED';
             }
@@ -876,7 +897,7 @@ public final class FCC_HrAgentService
     private void writeLog(str _operation, str _dataAreaId, str _outcome, int _rows, str _correlationId)
     {
         FCC_AgentAuditLog::record(AgentName, _operation, _dataAreaId, _outcome, _rows, _correlationId,
-            FCC_HrAgentCatalog::rolesText(_dataAreaId), this.riskLevel(_operation));
+            FCC_HrAgentCatalog::rolesText(_dataAreaId), this.riskLevel(_operation), '', '', this.elapsedMs());
     }
 
 ]]></Source>
@@ -1157,7 +1178,7 @@ public final class FCC_HrAgentService
             str                         dataAreaId = _request.parmDataAreaId();
             str                         errorCode = this.checkCompany(dataAreaId);
 
-            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
             {
                 errorCode = 'AUTHORIZATION_DENIED';
             }
@@ -1376,7 +1397,7 @@ public final class FCC_HrAgentService
 				<Name>getOrganizationChart</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// People below a worker in the line hierarchy, up to three levels. Without a personnel number the root is the signed-in user; another root needs the HR reader role.
+    /// People below a worker in the line hierarchy, up to three levels for HR; others get their direct reports only. Without a personnel number the root is the signed-in user; another root needs the HR reader role.
     /// </summary>
     public FCC_HrAgentOrgResponse getOrganizationChart(FCC_HrAgentOrgRequest _request)
     {
@@ -1403,7 +1424,7 @@ public final class FCC_HrAgentService
             }
             else if (!errorCode)
             {
-                if (!FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+                if (!FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
                 {
                     errorCode = 'AUTHORIZATION_DENIED';
                 }
@@ -1421,13 +1442,15 @@ public final class FCC_HrAgentService
                     CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
 
                     response.parmIsComplete(true);
+                    // A manager without an HR role sees direct reports only.
+                    int     levels = FCC_HrAgentCatalog::mayRead('HR', dataAreaId) ? _request.parmDepth() : 1;
                     Set     visited = new Set(Types::Int64);
                     List    currentLevel = new List(Types::Container);
 
                     visited.add(root);
                     currentLevel.addEnd([root, '']);
 
-                    for (int depth = 0; depth <= _request.parmDepth() && currentLevel.elements() && response.parmIsComplete(); depth++)
+                    for (int depth = 0; depth <= levels && currentLevel.elements() && response.parmIsComplete(); depth++)
                     {
                         List            nextLevel = new List(Types::Container);
                         ListEnumerator  people = currentLevel.getEnumerator();
@@ -1462,7 +1485,7 @@ public final class FCC_HrAgentService
                             node.parmManagerPersonnelNumber(managerNumber);
                             response.parmItems().addEnd(node);
 
-                            if (depth < _request.parmDepth())
+                            if (depth < levels)
                             {
                                 SetEnumerator reports = FCC_HrAgentData::directReports(worker).getEnumerator();
 
@@ -1482,7 +1505,7 @@ public final class FCC_HrAgentService
                         currentLevel = nextLevel;
                     }
 
-                    response.parmCalculationBasis('Current line hierarchy of positions. Level 0 is the starting person. People not employed in this company, and everyone below them, are left out.');
+                    response.parmCalculationBasis('Current line hierarchy of positions. Level 0 is the starting person. People not employed in this company, and everyone below them, are left out. Without an HR role only direct reports are shown.');
                 }
                 catch (Exception::CLRError)
                 {
@@ -1537,7 +1560,7 @@ public final class FCC_HrAgentService
             str dataAreaId = _request.parmDataAreaId();
             str errorCode = this.checkCompany(dataAreaId);
 
-            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
             {
                 errorCode = 'AUTHORIZATION_DENIED';
             }
@@ -1669,7 +1692,7 @@ public final class FCC_HrAgentService
                 errorCode = 'INVALID_PARAMETER';
             }
 
-            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
             {
                 errorCode = 'AUTHORIZATION_DENIED';
             }
@@ -1779,7 +1802,7 @@ public final class FCC_HrAgentService
                 errorCode = 'INVALID_PARAMETER';
             }
 
-            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
             {
                 errorCode = 'AUTHORIZATION_DENIED';
             }
@@ -1878,7 +1901,7 @@ public final class FCC_HrAgentService
             str dataAreaId = _request.parmDataAreaId();
             str errorCode = this.checkCompany(dataAreaId);
 
-            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
             {
                 errorCode = 'AUTHORIZATION_DENIED';
             }

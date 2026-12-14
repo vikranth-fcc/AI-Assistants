@@ -21,6 +21,7 @@ public final class FCC_FinQueryResponse
     str retrievedAtUtc;
     str definitionStatus;
     str calculationBasis;
+    str d365Url;
     List metrics;
     List rows;
     real totalOutstandingAmount;
@@ -30,6 +31,8 @@ public final class FCC_FinQueryResponse
     int64 nextRecId;
     real totalPaymentAmount;
     int excludedLineCount;
+    List totals;
+    str accountingCurrencyCode;
 }
 ]]></Declaration>
 		<Methods>
@@ -40,6 +43,7 @@ public final class FCC_FinQueryResponse
     {
         metrics = new List(Types::Class);
         rows = new List(Types::Class);
+        totals = new List(Types::Class);
     }
 
 ]]></Source>
@@ -177,6 +181,18 @@ public final class FCC_FinQueryResponse
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>parmD365Url</Name>
+				<Source><![CDATA[
+    [DataMember('d365Url')]
+    public str parmD365Url(str _d365Url = d365Url)
+    {
+        d365Url = _d365Url;
+        return d365Url;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>parmCalculationBasis</Name>
 				<Source><![CDATA[
     [DataMember('calculationBasis')]
@@ -302,6 +318,35 @@ public final class FCC_FinQueryResponse
     {
         excludedLineCount = _excludedLineCount;
         return excludedLineCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAccountingCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('accountingCurrencyCode')]
+    public str parmAccountingCurrencyCode(str _accountingCurrencyCode = accountingCurrencyCode)
+    {
+        accountingCurrencyCode = _accountingCurrencyCode;
+        return accountingCurrencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTotals</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Finance report datasets: one total row per currency, over every matching record.
+    /// </summary>
+    [DataMember('totals'),
+        AifCollectionType('_totals', Types::Class, classStr(FCC_FinQueryRow)),
+        AifCollectionType('return', Types::Class, classStr(FCC_FinQueryRow))]
+    public List parmTotals(List _totals = totals)
+    {
+        totals = _totals;
+        return totals;
     }
 
 ]]></Source>

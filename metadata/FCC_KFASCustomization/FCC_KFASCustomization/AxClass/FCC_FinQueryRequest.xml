@@ -14,6 +14,7 @@ public final class FCC_FinQueryRequest
     str dataAreaId;
     str asOfDate;
     str currencyCode;
+    str reportingCurrencyCode;
     boolean overdueOnly;
     str disputeScope;
     str fromDate;
@@ -29,6 +30,23 @@ public final class FCC_FinQueryRequest
     str paymentJournal;
     real largeAmount;
     int earlyPaymentDays;
+    boolean notDueOnly;
+    str balanceType;
+    str settlementStatus;
+    str bankAccount;
+    str paymentMethod;
+    str status;
+    str agingBasis;
+    str invoiceNumber;
+    str compareFromDate;
+    str compareAsOfDate;
+    List mainAccounts;
+    str department;
+    str compareTo;
+    boolean increasesOnly;
+    int minimumAgeDays;
+    str bookId;
+    str assetGroup;
 }
 ]]></Declaration>
 		<Methods>
@@ -39,6 +57,7 @@ public final class FCC_FinQueryRequest
     {
         vendorAccounts = new List(Types::String);
         customerAccounts = new List(Types::String);
+        mainAccounts = new List(Types::String);
         bucketDays = new List(Types::Integer);
     }
 
@@ -88,6 +107,22 @@ public final class FCC_FinQueryRequest
     {
         asOfDate = _asOfDate;
         return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReportingCurrencyCode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The currency the user wants the amounts in. Empty keeps each amount in its own currency (the
+    /// accounting currency for the ledger). D365 converts with its exchange rates.
+    /// </summary>
+    [DataMember('reportingCurrencyCode')]
+    public str parmReportingCurrencyCode(str _reportingCurrencyCode = reportingCurrencyCode)
+    {
+        reportingCurrencyCode = _reportingCurrencyCode;
+        return reportingCurrencyCode;
     }
 
 ]]></Source>
@@ -310,6 +345,233 @@ public final class FCC_FinQueryRequest
     {
         earlyPaymentDays = _earlyPaymentDays;
         return earlyPaymentDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNotDueOnly</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Open vendor and customer invoices, invoice lines and vendor or customer ranking only: only lines due on or after the as-of date.
+    /// </summary>
+    [DataMember('notDueOnly')]
+    public boolean parmNotDueOnly(boolean _notDueOnly = notDueOnly)
+    {
+        notDueOnly = _notDueOnly;
+        return notDueOnly;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBalanceType</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// AP.VendorBalances only: All, Credit, Debit, or Zero.
+    /// </summary>
+    [DataMember('balanceType')]
+    public str parmBalanceType(str _balanceType = balanceType)
+    {
+        balanceType = _balanceType;
+        return balanceType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSettlementStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// AP.InvoiceSettlement only: PartiallySettled or FullySettled.
+    /// </summary>
+    [DataMember('settlementStatus')]
+    public str parmSettlementStatus(str _settlementStatus = settlementStatus)
+    {
+        settlementStatus = _settlementStatus;
+        return settlementStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBankAccount</Name>
+				<Source><![CDATA[
+    [DataMember('bankAccount')]
+    public str parmBankAccount(str _bankAccount = bankAccount)
+    {
+        bankAccount = _bankAccount;
+        return bankAccount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPaymentMethod</Name>
+				<Source><![CDATA[
+    [DataMember('paymentMethod')]
+    public str parmPaymentMethod(str _paymentMethod = paymentMethod)
+    {
+        paymentMethod = _paymentMethod;
+        return paymentMethod;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMember('status')]
+    public str parmStatus(str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAgingBasis</Name>
+				<Source><![CDATA[
+    [DataMember('agingBasis')]
+    public str parmAgingBasis(str _agingBasis = agingBasis)
+    {
+        agingBasis = _agingBasis;
+        return agingBasis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceNumber</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceNumber')]
+    public str parmInvoiceNumber(str _invoiceNumber = invoiceNumber)
+    {
+        invoiceNumber = _invoiceNumber;
+        return invoiceNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompareFromDate</Name>
+				<Source><![CDATA[
+    [DataMember('compareFromDate')]
+    public str parmCompareFromDate(str _compareFromDate = compareFromDate)
+    {
+        compareFromDate = _compareFromDate;
+        return compareFromDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompareAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('compareAsOfDate')]
+    public str parmCompareAsOfDate(str _compareAsOfDate = compareAsOfDate)
+    {
+        compareAsOfDate = _compareAsOfDate;
+        return compareAsOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMainAccounts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger datasets only: main accounts to read. Empty means every expense account.
+    /// </summary>
+    [DataMember('mainAccounts'),
+        AifCollectionType('_mainAccounts', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmMainAccounts(List _mainAccounts = mainAccounts)
+    {
+        mainAccounts = _mainAccounts;
+        return mainAccounts;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartment</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger datasets only: one department dimension value.
+    /// </summary>
+    [DataMember('department')]
+    public str parmDepartment(str _department = department)
+    {
+        department = _department;
+        return department;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompareTo</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger comparisons only: PreviousPeriod (default) or SamePeriodLastYear.
+    /// </summary>
+    [DataMember('compareTo')]
+    public str parmCompareTo(str _compareTo = compareTo)
+    {
+        compareTo = _compareTo;
+        return compareTo;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIncreasesOnly</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger expense datasets only: list only rows that increased.
+    /// </summary>
+    [DataMember('increasesOnly')]
+    public boolean parmIncreasesOnly(boolean _increasesOnly = increasesOnly)
+    {
+        increasesOnly = _increasesOnly;
+        return increasesOnly;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMinimumAgeDays</Name>
+				<Source><![CDATA[
+    [DataMember('minimumAgeDays')]
+    public int parmMinimumAgeDays(int _minimumAgeDays = minimumAgeDays)
+    {
+        minimumAgeDays = _minimumAgeDays;
+        return minimumAgeDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBookId</Name>
+				<Source><![CDATA[
+    [DataMember('bookId')]
+    public str parmBookId(str _bookId = bookId)
+    {
+        bookId = _bookId;
+        return bookId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAssetGroup</Name>
+				<Source><![CDATA[
+    [DataMember('assetGroup')]
+    public str parmAssetGroup(str _assetGroup = assetGroup)
+    {
+        assetGroup = _assetGroup;
+        return assetGroup;
     }
 
 ]]></Source>

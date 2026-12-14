@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-04.
+> Status: **Draft**, 2026-12-11.
 
 ## Model
 
@@ -36,7 +36,7 @@ Role chain: `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_
 | Identity flow | Delegated: calls run as the signed-in user | In use |
 | Tool surface | Three read-only actions, plus the close status once deployed. No write tools. Expense and ledger data are not exposed | In use |
 | Input restriction | Validated in X++. No arbitrary filters, entities, endpoints, or companies. Blank, padded, and over-long vendor or company values cannot widen or redirect a query | Deployed |
-| Data minimization | Only contract fields returned. Vendor bank and payment data never read | Implemented |
+| Data minimization | Only contract fields returned. Vendor bank details are never read. Posted payments and company bank transactions are read only by the [finance reports](#finance-report-datasets), under their own role (deployed to DEV 2026-12-10) | Implemented |
 | Paging integrity | `afterRecId` is unsigned: a changed value is not detected | **Gap** |
 | Audit | Every call to the three operations is logged in the shared `FCC_AgentAuditLog` without financial values; nothing is returned if logging fails (deployed to DEV 2026-12-01) | Real call not yet checked; retention and access **Author review** |
 | Data loss prevention | Power Platform data policy | To configure |
@@ -100,6 +100,38 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 **Payment review** (deployed to DEV 2026-12-04, X++ tests passed; not called over HTTP, not tried with the agent): `FCC_FinPaymentReviewReader` → `FCC_FinPaymentReviewInquireDuty` → `FCC_FinPaymentReviewInquire` (the same query operation, both entry points, and `getUserContext`). The security gate requires this role per company for `AP.PaymentJournalLines`; no other agent role opens it, and it opens no other dataset; system administrators pass. Rows return vendor accounts and names, payment amounts and dates, an invoice number, and due and discount dates; none of these are logged. No bank account, bank detail, or bank balance is read, and transactions of another company are not read. It checks nothing about a change of vendor bank details, so independent verification stays necessary. **Author review:** the role and who receives it.
 
+**Vendor ledger and sales orders** (deployed to DEV 2026-12-09; role assigned to no one): `AP.VendorBalances`, `AP.InvoiceSettlement`, and `AP.VendorsInMultipleCompanies` use the Finance Agent reader role, like the open vendor invoices; no new role. The cross-company dataset reads `VendTable` only in companies where the user holds that role (`FCC_FinanceAgentGuard::canReadCompany`), so a vendor that also exists in a company the user cannot read is shown without it, and nothing about that company is revealed. `SD.SalesOrders` needs the new role `FCC_FinSalesReader` → `FCC_FinSalesInquireDuty` → `FCC_FinSalesInquire` (the same query operation, both entry points) for the company, because sales data is wider than vendor inquiry. Assign it only to a test user first. Extensible data security policies still apply to the reads; financial dimension restrictions are not evaluated. 
+
+`AR.CustomerInvoices` (deployed to DEV 2026-12-10) uses the existing receivables role `FCC_FinReceivablesReader`; no new security object.
+
+**Test accounts (2026-12-08, author decision):** one non-administrator user for Finance agent tests and another for HR agent tests. The Finance test user's **Finance Agent reader** assignment was limited to `USMF`; its receivables and purchase review assignments still have no company limit, and it holds many other roles, so it does not prove refusals. A reader role added to the administrator account for a test was removed again.
+
+## Finance report datasets
+
+Deployed to DEV 2026-12-10; covered by X++ tests, not tried with the agent. Read only, one company per request, same gate and request log as the other catalogued datasets.
+
+| Datasets | Required role for the company |
+|---|---|
+| `AP.VendorAging`, `AP.VendorTransactions` | Finance Agent reader |
+| `AR.CustomerAging`, `AR.CustomerBalances`, `AR.PendingTransactions`, `AR.PaymentHistory` | Receivables reader (bank account shown only with the bank role) |
+| `BANK.*` (including `BANK.Transactions`) | `FCC_FinBankReader` |
+| `AP.VendorPayments` | Finance Agent reader **and** bank reader |
+| `AR.CustomerReceipts` | Receivables reader **and** bank reader |
+
+Company bank account IDs, names, balances, and transactions are returned; account numbers, IBAN, and vendor or customer bank details are not read. XDS applies to the queries. **Author review:** who may hold the bank role.
+
+## General ledger datasets
+
+Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is assigned to the test user. `GL.Expenses`, `GL.Transactions`, and `GL.Balances` (deployed 2026-12-12) need `FCC_FinLedgerReader` (**Finance Agent ledger reader**: duty `FCC_FinLedgerInquireDuty`, privilege `FCC_FinLedgerInquire`), checked per company. No other role includes ledger access. The role opens voucher lines of any main account that the user names, with the voucher line text, which can hold personal data. The `PaidFromAccount` grouping (deployed 2026-12-11) returns the expense lines, with their text, of vouchers that post to a named account; it needs the same role. Dimension restrictions are not evaluated; only main account and department are offered. Assign it only to test users until a security owner approves it (E-8).
+
+## Fixed asset data
+
+Deployed to DEV 2026-12-12. `FA.Acquisitions` needs `FCC_FinAssetReader` (**Finance Agent fixed asset reader**: duty `FCC_FinAssetInquireDuty`, privilege `FCC_FinAssetInquire`), checked per company; no other role includes it. It returns asset numbers, names, groups, books, dates, voucher numbers, texts, and acquisition amounts, and reads no depreciation, disposal, or location data. The role is not assigned to anyone. `GL.Balances` needs the ledger role and returns account balances without department or other dimensions. **Author review:** who may hold the fixed asset role, as with the ledger role.
+
+## Agent request log access
+
+Deployed to DEV 2026-12-08; the role is not assigned. Role **Agent request log reader** (`FCC_AgentLogReader` → `FCC_AgentLogViewDuty` → `FCC_AgentLogView`) opens the read-only log screen. The log is shared across companies, so the reader sees every company, user, and HR operation name; assign it to auditors and support only. The role does not grant the cleanup, which stays with system administrators. The cleanup deletes audit evidence: it requires a stated number of days, at least 30, and is not scheduled. **Author review:** retention period, who gets the role, and whether HR calls need a separate reader.
+
 ## Consultant workbook: human-control points
 
 **Desired, not built.** The consultant workbook ([stored](../finance-agent/consultant-workbook.md), 2026-12-02) names a human control for each of ten finance areas. They are requirements for any future agent; none is implemented, and today's Finance Agent has no write tool. The rule they share, which already matches this design: **the AI never approves, posts, or pays.** It prepares, flags, and explains; a person with the right D365 role decides, inside the standard workflow.
@@ -127,9 +159,9 @@ Points that touch this security design:
 
 ## HR Agent
 
-Compiled, **not deployed or tested**. Seven roles, assigned per legal entity ([what each gives](../hr-agent/overview.md#roles)): `FCC_HrAgentSelfService` → `…SelfDuty` → `…SelfInquire` and `…CatalogInquire`; `…HrReader` → `…DirectoryDuty` → `…DirectoryInquire` and `…CatalogInquire`; `…CaseOwner`, `…Recruiter`, `…Payroll`, `…Compensation`, `…Executive` → `…CatalogDuty` → `…CatalogInquire`.
+Eight roles are deployed to DEV, including `FCC_HrAgentHrManager` (2026-12-09, no user holds it yet). Eight roles, assigned per legal entity ([what each gives](../hr-agent/overview.md#roles)): `FCC_HrAgentSelfService` → `…SelfDuty` → `…SelfInquire` and `…CatalogInquire`; `…HrReader` and `…HrManager` → `…DirectoryDuty` → `…DirectoryInquire` and `…CatalogInquire`; `…CaseOwner`, `…Recruiter`, `…Payroll`, `…Compensation`, `…Executive` → `…CatalogDuty` → `…CatalogInquire`.
 
-The catalogue privilege lets any of these roles call the operations; X++ then authorizes each dataset, document, and decision. The role check follows direct assignments only and lets System administrator pass. The agent writes HR request records and its log, nothing else. Controls, data returned, and open risks: [HR Agent security](../hr-agent/overview.md#security-and-privacy).
+The catalogue privilege lets any of these roles call the operations; X++ then authorizes each dataset, document, and decision. The role check follows direct assignments only and lets System administrator pass. The agent writes nothing in D365 except its log (the request actions were removed from the connector on 2026-12-09; the X++ operations remain). Controls, data returned, and open risks: [HR Agent security](../hr-agent/overview.md#security-and-privacy).
 
 `…Executive` also holds `…ExecutiveDuty` → `…MovementInquire`. Segregation of duties: nobody decides their own request or one about themselves. System administrators pass every HR role check. **Author review:** whether payroll, compensation, and HR business partner roles may be combined. Do not give this agent organization-wide access without a separate privacy decision.
 

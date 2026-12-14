@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-04. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-14. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -127,21 +127,144 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 ## `getUserContext`
 
-**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when the user has access to it, else empty; it is always listed), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`, `paymentReview`). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
+**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when the user has access to it, else empty; it is always listed), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`, `paymentReview`, and `bank`, deployed to DEV 2026-12-10). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
 
 ## `getReconciliationExceptions`
 
 Return unresolved finance integration or reconciliation exceptions for a bounded company and date range. Include source reference, exception category, status, age, and remediation state where authorized.
 
+## runFinancialQuery: D365 link
+
+The response has `d365Url`: a link to the D365 open or past due invoice page, for `AP.OpenVendorInvoices` and `AR.OpenCustomerInvoices` only. Empty for other datasets, errors, or a user without access to the page. It carries the company and page, no other filter. Show it unchanged ([design](instructions.md#d365-links-for-full-detail-fin-20)).
+
 ## `runFinancialQuery`: purchase invoice review datasets
 
 **Direct connector only; deployed to DEV 2026-12-03, not yet called over HTTP.** Contract: [`run-financial-query.schema.json`](../../../finance-agent/contracts/run-financial-query.schema.json). It is not part of `tool-contracts.json`, which covers the three API tools.
 
-Input beyond the common query values: `fromDate` (required, at most 366 days before `asOfDate`), `invoiceStatus` (`Pending` or `Posted`; invoices, matching, duplicates), `purchaseOrder` (order lines, receipts, matching), `duplicateWindowDays` (duplicates; 0 means 7, at most 31), at most one vendor account, `top` 1 to 100, `afterRecId`. Output rows and the rules behind `flags`: [technical design](../technical-design.md#4-catalogued-query). `totalOutstandingAmount` is 0; for matching and duplicates `totalInvoiceLineCount` is the number checked and `matchedRowCount` the number flagged, and only flagged rows are returned. A pending invoice without an invoice date is included by the date it was entered and flagged `MissingInvoiceDate`. A duplicate row shows the related invoice's number, status (`PostedTransaction` for a posted entry such as a journal), date, amount, and currency. Definitions are Draft. A flag is a review item, never a conclusion.
+Input beyond the common query values: `fromDate` (required, at most 366 days before `asOfDate`), `invoiceStatus` (`Pending` or `Posted`; invoices, matching, duplicates), `purchaseOrder` (order lines, receipts, matching), `duplicateWindowDays` (duplicates; 0 means 7, at most 31), at most one vendor account, `top` 1 to 100, `afterRecId`. Output rows and the rules behind `flags`: [technical design](../technical-design.md#4-catalogued-query). `totalOutstandingAmount` is 0; for matching and duplicates `totalInvoiceLineCount` is the number checked and `matchedRowCount` the number flagged, and only flagged rows are returned. A pending invoice without an invoice date is included by the date it was entered and flagged `MissingInvoiceDate`. A pending invoice whose prices include sales tax is flagged `AmountIncludesSalesTax` (or `RelatedAmountIncludesSalesTax` when it is the related invoice), and its amount includes tax. A duplicate row shows the related invoice's number, status (`PostedTransaction` for a posted entry such as a journal), date, amount, and currency. Definitions are Draft. A flag is a review item, never a conclusion.
 
 ## `runFinancialQuery`: payment review dataset
 
 In the repository only (deployed to DEV 2026-12-04, X++ tests passed; not called over HTTP, not tried with the agent). `datasetId` `AP.PaymentJournalLines` with `groupBy` `PaymentLine`; `paymentJournal` and `top` required; `largeAmount` and `earlyPaymentDays` optional. Adds `totalPaymentAmount` and `excludedLineCount` to the response and `paymentDate`, `paymentAmount`, `cashDiscountDate`, and `markedTransactionCount` to a row. Error code `JOURNAL_NOT_AVAILABLE`: no unposted vendor payment journal with that number in the company. Definition: [run-financial-query.schema.json](../../../finance-agent/contracts/run-financial-query.schema.json).
+
+## `runFinancialQuery`: vendor ledger datasets and the not-due filter
+
+**Deployed to DEV 2026-12-09 (X++ tests passed); not called over HTTP, connector not re-imported, not tried with the agent.** Added after the test round of 2026-12-09, in which eight questions could not be answered ([troubleshooting](../troubleshooting.md#finance-agent-questions-that-had-no-data-2026-12-09)). Direct connector only. Contract: [`run-financial-query.schema.json`](../../../finance-agent/contracts/run-financial-query.schema.json). Definitions are Draft; the agent text is the Skills [vendor-ledger and sales-orders](instructions.md#2g-vendor-ledger-skill-draft-not-tried).
+
+| Question | Request | What comes back |
+|---|---|---|
+| Vendors with zero, credit, or debit balance | `AP.VendorBalances`, `groupBy` `VendorBalance`, `balanceType` `Zero`, `Credit`, `Debit`, or `All` (required), `top` 1 to 100, `afterRecId`, optional one vendor | One row per vendor of the company, ranked by size of the balance: `vendorAccount`, `vendorName`, `outstandingAmount` (net balance; **positive is a credit balance**, the company owes the vendor; negative is a debit balance), `invoiceLineCount` (open transactions), `rank`. Totals cover every vendor that matches: `matchedRowCount` vendors, `totalOutstandingAmount` net, `totalInvoiceLineCount` open transactions. Zero includes vendors that have no open transaction. `afterRecId` is the number of vendors that earlier pages returned (`nextRecId`), at most 100000 |
+| Vendors that exist in more than one company | `AP.VendorsInMultipleCompanies`, `groupBy` `VendorCompany`, `top` 1 to 100, `afterRecId`; no vendor filter; the currency is ignored | One row per vendor account: `partyNumber`, `vendorName` (the party name), `companyId`, `vendorAccount`, `companyCount`. Vendors are matched by global address book party and compared only across companies in which the user holds the Finance Agent reader role; the request company only anchors the permission check. A page holds whole vendors (`top` counts rows); `afterRecId` is the party record of the last vendor of the page. `matchedRowCount` vendors, `totalInvoiceLineCount` rows |
+| Partly or fully settled invoices | `AP.InvoiceSettlement`, `groupBy` `SettledInvoice`, `settlementStatus` `PartiallySettled` or `FullySettled` (required), optional `fromDate` (first settlement date, at most 3650 days before `asOfDate`), `top`, `afterRecId` (keyset), optional one vendor | One row per vendor invoice: `invoiceNumber`, `invoiceDate`, `dueDate`, `invoiceAmount`, `settledAmount`, `outstandingAmount` (still open; 0 when fully settled), `settlementStatus`, `settlementDate` (last settlement, or the closing date). Credit notes are not listed. `matchedRowCount` invoices; `totalOutstandingAmount` is the amount still open on the partly settled invoices |
+| Invoices with a future due date | `AP.OpenVendorInvoices` (or `AR.OpenCustomerInvoices`), `groupBy` `InvoiceLine`, `Vendor`, or `Customer`, `notDueOnly` `true` | Lines due on or after `asOfDate` (due today is not yet overdue); lines without a due date are not included. Totals cover all matching lines. Not with `overdueOnly`, `AgingBucket`, or any other dataset. Metrics `AP.NotDueInvoiceAmount`, `AR.NotDueInvoiceAmount` |
+| Sales orders created in the last 30 days | `SD.SalesOrders`, `groupBy` `SalesOrder`, optional `fromDate` (empty means all orders up to `asOfDate`; optional and without the 366-day limit since the DEV deployment of 2026-12-10), `top`, `afterRecId` (keyset), optional one `customerAccounts` | One row per order of type Sales created (UTC) in the window, oldest first: `salesOrderNumber`, `customerAccount`, `customerName`, `orderDate`, `salesStatus`, `currencyCode`, `lineAmount` (lines not cancelled, excluding tax), `invoiceLineCount` (lines). Orders of every currency are listed; `totalOutstandingAmount` adds only those in the requested currency, and `excludedLineCount` counts the orders in other currencies. Needs the role `FCC_FinSalesReader` for the company |
+| Invoices of a customer (deployed to DEV 2026-12-10) | `AR.CustomerInvoices`, `groupBy` `PostedInvoice`, exactly one `customerAccounts`, optional `fromDate`, `top`, `afterRecId` (keyset) | One row per posted sales order or free text invoice or credit note of that invoice account, oldest first: `invoiceNumber`, `invoiceDate`, `dueDate`, `salesOrderNumber`, `currencyCode`, `invoiceAmount` (includes tax), `outstandingAmount` (open now). `totalOutstandingAmount` is the **invoiced** amount in the requested currency; `excludedLineCount` counts invoices in other currencies. Journal entries posted to the customer are not listed. Needs `FCC_FinReceivablesReader` for the company |
+
+A value that belongs to one dataset is rejected on the others (`INVALID_PARAMETER`), not ignored. New row fields: `companyId`, `partyNumber`, `companyCount`, `settlementStatus`, `invoiceAmount`, `settledAmount`, `settlementDate`, `salesOrderNumber`, `salesStatus`, `orderDate`, `currencyCode`.
+
+## `runFinancialQuery`: finance report datasets
+
+**Deployed to DEV 2026-12-10; X++ tests passed; not tried with the agent, not compared with D365 reports.** Direct connector only. Contract: [`run-financial-query.schema.json`](../../../finance-agent/contracts/run-financial-query.schema.json). Features and roles: [implementation summary](tester-findings.md). All definitions are Draft.
+
+| Request value | Rule |
+|---|---|
+| `datasetId`, `groupBy`, `dataAreaId`, `asOfDate`, `top` | Required. `top` 1 to 100. `asOfDate` is also the last date of a window |
+| `currencyCode` | Optional; empty means every currency, never added together |
+| `fromDate` | Required for `AP.VendorPayments`, `AR.CustomerReceipts`, `BANK.PaymentMethodMovements`; optional for `AP.VendorTransactions`, `AR.PaymentHistory`; at most 3650 days before `asOfDate`; rejected elsewhere |
+| `vendorAccounts`, `customerAccounts` | At most one, on the matching side. `AR.PaymentHistory` needs exactly one customer |
+| `bankAccount` | `BANK.*`, `AP.VendorPayments`, `AR.CustomerReceipts` |
+| `paymentMethod` | The two payment datasets, `BANK.PaymentMethodMovements`, `BANK.UnreconciledTransactions` |
+| `status` | `Pending` or `Reconciled`; `BANK.Reconciliations` grouped by `Reconciliation` only |
+| `agingBasis` | `DueDate` (default) or `InvoiceDate`; the two aging datasets |
+| `settlementStatus`, `invoiceNumber` | `AR.PaymentHistory`: `Open`, `PartiallySettled`, `FullySettled`; one invoice |
+| `afterRecId` | Rows that earlier pages returned (`nextRecId`), at most 100000 |
+
+Response additions: `totals` (one row per currency over every matching record; `totalOutstandingAmount` stays 0 for these datasets), `accountingCurrencyCode` (`BANK.Balances`), and report fields on each row (amounts, aging buckets, cash discount, bank, method, reconciliation; names in the schema). `matchedRowCount` counts all rows before paging. Row flags: `Reversed`, `Cancelled`, `NoBankTransaction`, `SeveralBankAccounts`, `SettledInOtherCompany`, `NoExchangeRate`, `OtherCurrenciesInTotals`.
+
+## `runFinancialQuery`: amounts, comparisons, and ageing
+
+**Deployed to DEV 2026-12-10 (X++ tests passed); not called over HTTP, connector not re-imported.** Direct connector only; same [contract](../../../finance-agent/contracts/run-financial-query.schema.json) and roles as the finance report datasets.
+
+| Need | Request | Result |
+|---|---|---|
+| Largest vendor invoices | `AP.VendorTransactions`, `VendorInvoice`, `fromDate` required | Posted invoices by posting date, largest first, `invoiceAmount` including tax; credit notes and reversed left out |
+| Amount limit | `minimumOutstandingAmount` with `VendorInvoice`, `Payment`, `BANK.Transactions`, or `BANK.UnreconciledTransactions` | Inclusive, ignores the sign, in the transaction currency; send `currencyCode` with it |
+| Payments by month | `AP.VendorPayments`, `Month` | One row per currency and calendar month, with `previousAmount` and `changeAmount`; `PartialMonth` flag |
+| Payments against an earlier period | `AP.VendorPayments`, `VendorChange`, `compareFromDate`, `compareAsOfDate` (before `fromDate`) | Per vendor and currency, largest increase first |
+| Customer outstanding increase | `AR.CustomerBalances`, `CustomerChange`, `compareAsOfDate` (before `asOfDate`) | Open debit items now and then, largest increase first |
+| Age of unreconciled items | `BANK.UnreconciledTransactions` | Oldest first, `agingDays`; totals in 0-30, 31-60, 61-90, and over 90 days |
+| Only older unreconciled items | `BANK.UnreconciledTransactions`, `minimumAgeDays` (1 to 3650) | Items at least that many days old; totals cover only those. **Deployed to DEV 2026-12-11; not tried with the agent** |
+| All bank transactions | `BANK.Transactions`, `BankTransaction`, `fromDate` required | Largest first, signed `netMovement` |
+
+## `runFinancialQuery`: general ledger datasets
+
+General ledger (FIN-23), **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; not called over HTTP, not tried with the agent. Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json). Role: **Finance Agent ledger reader** for the company; no other role gives ledger access. Definitions are Draft (decisions [E-1 to E-8](capabilities.md#3-general-ledger-expenses-working-defaults)).
+
+| Test case | Request | Result |
+|---|---|---|
+| FA-005 | `GL.Expenses`, `AccountPeriod`, `fromDate`, `increasesOnly` | One row per expense account and fiscal period against the period before, largest increase first |
+| FA-006 | `GL.Transactions`, `Transaction`, `fromDate`, `mainAccounts`, `minimumOutstandingAmount` | Posted voucher lines, largest first: date, voucher, journal number, posting type, text, account, department |
+| FA-009 | `GL.Expenses`, `DepartmentChange` | One row per department: amount, previous, change, percent |
+| FA-011 | `GL.Expenses`, `AccountChange` | One row per expense account against the earlier period |
+| FA-020 | `GL.Expenses`, `AccountChange`, `increasesOnly` | Only the accounts that increased |
+| FA-017 | `GL.Transactions`, `PaidFromAccount`, `fromDate`, `mainAccounts` (required, for example the petty cash account) | Expense account lines of the vouchers that also post to a named account on the same date. Transfers add nothing; an expense invoiced in one voucher and paid in another is not included. **Deployed to DEV 2026-12-11; not tried with the agent** |
+
+| Request value | Rule |
+|---|---|
+| `asOfDate`, `top` | Required; `top` 1 to 100 |
+| `fromDate` | Required for `AccountPeriod` and `GL.Transactions`. Empty for the comparisons means the start of the fiscal period of `asOfDate`. At most 366 days |
+| `compareFromDate`, `compareAsOfDate` | Comparisons only: both, before `fromDate`, which is then required |
+| `compareTo` | Comparisons only, without compare dates: `PreviousPeriod` (default; as many fiscal periods as the window touches) or `SamePeriodLastYear` |
+| `mainAccounts` | Up to 100 account numbers. Empty means expense accounts. In `GL.Transactions` a named account may be of any type |
+| `department` | One department dimension value |
+| `increasesOnly` | `GL.Expenses` only |
+| `minimumOutstandingAmount` | `GL.Transactions`: line amount without its sign. `GL.Expenses`: smallest increase to list |
+| `currencyCode` | Empty (the ledger accounting currency) or any currency code: amounts are converted at the exchange rate of each fiscal period end, balances at the as-of date. The total carries `CurrencyConverted`, or `RateMissing` when a rate is not set up: the amounts then stay in the accounting currency and the total's `description` names the pair and date |
+
+The totals row carries `accountingAmount`, `previousAmount`, `changeAmount`, `changePercent`, `periodFrom`, `periodTo`, `previousFrom`, `previousTo`, and flags; it covers every matching account, also those `increasesOnly` or a minimum leaves out of the rows. Flags: `PartialPeriod`, `PartialPreviousPeriod`, `NoCurrentData`, `NoPreviousData`, `NoPreviousAmount`, `NoDepartment`. Error code `PERIOD_NOT_AVAILABLE`: the company has no operating fiscal period for one of the dates.
+
+## `runFinancialQuery`: balances and fixed asset acquisitions
+
+FIN-12 and FIN-29 (data part, consultant FA-010), deployed to DEV 2026-12-12; 182 of 182 model X++ tests passed, 271 of 271 .NET tests passed; not tried with the agent. Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json). Balances need **Finance Agent ledger reader**; acquisitions need the new role **Finance Agent fixed asset reader** (`FCC_FinAssetReader`), per company. Definitions are Draft.
+
+| Need | Request | Result |
+|---|---|---|
+| Balance of accounts at a date | `GL.Balances`, `MainAccount`, `asOfDate`, no `fromDate`; `mainAccounts` optional | One row per main account with postings up to the date, by account number: `balanceAmount` (debit positive), `transactionType` is the account type |
+| Trial balance of a period | `GL.Balances`, `TrialBalance`, `fromDate` required (at most 366 days) | Per account `openingBalance`, `debitAmount`, `creditAmount`, `balanceAmount` (closing) |
+| Acquisitions of a period | `FA.Acquisitions`, `Acquisition`, `fromDate` required, `bookId`, `assetGroup`, `minimumOutstandingAmount` optional | Acquisition and acquisition adjustment transactions, largest first: `assetId`, `assetName`, `assetGroupId`, `bookId`, date, voucher, `accountingAmount` |
+| Acquisitions per asset group | `FA.Acquisitions`, `AssetGroup` | One row per asset group: amount and number of transactions |
+
+Rules:
+
+- **Balances:** current posting layer, every fiscal period type, so opening balances and year-end closing entries are in the balance and a closed year's revenue and expense accounts show nothing; accounting currency, debit positive. A minimum amount (without its sign) lists fewer accounts and leaves the total unchanged. Total flags: `NotBalanced` (all accounts together do not net to zero), `IncludesClosingEntries` and `PartialPeriod` (trial balance), `NoPostings` (nothing posted up to the date, not a zero balance). `department` and `increasesOnly` are rejected: only main account is offered (E-7).
+- **Acquisitions:** an asset has one transaction for each depreciation book. When `bookId` is empty and several books hold acquisitions, the error `BOOK_REQUIRED` lists them; books are never added together. The total row names the book used. No acquisition is called unusual: the deviation check needs the FIN-28 rules.
+- `bookId` and `assetGroup` are rejected for other datasets; ledger and bank values are rejected for `FA.Acquisitions`.
+
+## `runFinancialQuery`: D365 page link
+
+Deployed to DEV 2026-12-10 for the two open invoice datasets; **extended 2026-12-11 to the other datasets (deployed to DEV 2026-12-12; 182 of 182 model X++ tests passed, 271 of 271 .NET tests passed; not tried with the agent)**. Response value `d365Url` (FIN-20): a link to the standard D365 page for the company, empty when there is no page or the user has no access to its menu item.
+
+| Dataset | Page (menu item) |
+|---|---|
+| `AP.OpenVendorInvoices` | Open vendor invoices; the past due list when `overdueOnly` and `asOfDate` is today |
+| `AR.OpenCustomerInvoices` | Open customer invoices; the past due list under the same condition |
+| `AP.VendorTransactions`, `AP.VendorPayments`, `AP.InvoiceSettlement` | Vendor transactions (`VendTrans`) |
+| `AP.VendorAging` | Open vendor transactions (`VendTransOpen`) |
+| `AP.VendorBalances`, `AP.VendorsInMultipleCompanies` | All vendors (`VendTableListPage`) |
+| `AP.PurchaseOrderLines`, `AP.VendorInvoices` | All purchase orders (`PurchTableListPage`), vendor invoice journal (`VendInvoiceJournal`) |
+| `AR.CustomerAging`, `AR.PendingTransactions` | Open customer transactions (`CustTransOpen`) |
+| `AR.CustomerBalances` | All customers (`CustTableListPage`) |
+| `AR.PaymentHistory`, `AR.CustomerReceipts` | Customer transactions (`CustTrans`) |
+| `AR.CustomerInvoices`, `SD.SalesOrders` | Customer invoice journal (`CustInvoiceJournal`), all sales orders (`SalesTableListPage`) |
+| `BANK.Balances` | Bank accounts (`BankAccountTable`) |
+| `BANK.PaymentMethodMovements`, `BANK.UnreconciledTransactions`, `BANK.Transactions` | Bank transactions (`BankAccountTrans`) |
+| `BANK.Reconciliations` | Bank reconciliation (`BankReconciliation`) |
+| `GL.Expenses`, `GL.Transactions` | Voucher transactions (`LedgerTransVoucher`) |
+| `GL.Balances` | Trial balance (`LedgerTrialBalanceListPage`) |
+| `FA.Acquisitions` | Fixed assets (`AssetTable`) |
+| Others (receipts, matching, duplicates, payment journals, sales not listed) | None |
+
+The link carries only the company and the menu item, not the other filters, so the page can show different figures. **Author review:** open each page from the link in DEV and say which ones show the same data as the chat answer; a page that does not gets its mapping removed. The agent shows the link unchanged.
 
 ## Error contract
 

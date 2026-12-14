@@ -14,6 +14,7 @@
 /// </remarks>
 public final class FCC_FinanceAgentService
 {
+    private System.Diagnostics.Stopwatch watch;
     private const int MaxPageSize = 100;
     private const int MaxVendorFilter = 100;
     private const int MaxTop = 100;
@@ -24,6 +25,26 @@ public final class FCC_FinanceAgentService
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        watch = System.Diagnostics.Stopwatch::StartNew();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>elapsedMs</Name>
+				<Source><![CDATA[
+    private int elapsedMs()
+    {
+        return System.Convert::ToInt32(watch.get_ElapsedMilliseconds());
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>getOverdueVendorInvoices</Name>
 				<Source><![CDATA[
@@ -386,8 +407,11 @@ public final class FCC_FinanceAgentService
             boolean receivables    = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), companyId);
             boolean purchaseReview = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinApReviewReader), companyId);
             boolean paymentReview  = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinPaymentReviewReader), companyId);
+            boolean bank           = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), companyId);
+            boolean ledger         = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinLedgerReader), companyId);
+            boolean fixedAssets    = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinAssetReader), companyId);
 
-            if (!vendorInvoices && !receivables && !purchaseReview && !paymentReview)
+            if (!vendorInvoices && !receivables && !purchaseReview && !paymentReview && !bank && !ledger && !fixedAssets)
             {
                 continue;
             }
@@ -425,6 +449,9 @@ public final class FCC_FinanceAgentService
                 item.parmReceivables(receivables);
                 item.parmPurchaseReview(purchaseReview);
                 item.parmPaymentReview(paymentReview);
+                item.parmBank(bank);
+                item.parmLedger(ledger);
+                item.parmFixedAssets(fixedAssets);
                 companies.addEnd(item);
             }
         }
@@ -453,7 +480,8 @@ public final class FCC_FinanceAgentService
 				<Source><![CDATA[
     private void logCall(str _operation, str _companyRequested, str _outcome, int _returnedRows)
     {
-        FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome, _returnedRows, guid2Str(newGuid()));
+        FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome, _returnedRows, guid2Str(newGuid()),
+            '', '', '', this.elapsedMs());
     }
 
 ]]></Source>

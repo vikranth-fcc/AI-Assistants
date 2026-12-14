@@ -239,6 +239,53 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>logTurn</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Called by the chat window after each question: one line in the shared request log. The answer is never
+    /// stored. The question text is kept for the Finance Assistant only (HR questions can name people).
+    /// A failure to write never reaches the user.
+    /// </summary>
+    [FormCommandAttribute('LogTurn')]
+    public void logTurn(str _profile, str _outcome, int _durationMs, int _answerChars, str _question)
+    {
+        Set outcomes = new Set(Types::String);
+
+        outcomes.add('Answered');
+        outcomes.add('Refused');
+        outcomes.add('NoReply');
+        outcomes.add('Timeout');
+        outcomes.add('Error');
+        outcomes.add('SignIn');
+
+        str agent = _profile == 'hr' ? 'HR' : 'Finance';
+        str question = agent == 'Finance' ? strReplace(subStr(_question, 1, 170), ';', ',') : '';
+
+        try
+        {
+            FCC_AgentAuditLog::record(
+                agent,
+                'ChatTurn',
+                curExt(),
+                outcomes.in(_outcome) ? _outcome : 'Other',
+                0,
+                '',
+                '',
+                '',
+                'Assistant',
+                subStr(strFmt('chars=%1;q=%2', _answerChars, question), 1, 250),
+                _durationMs);
+        }
+        catch (Exception::Error)
+        {
+            // The conversation goes on without a log line.
+
+        }
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

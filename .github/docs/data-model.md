@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-12-04. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
+> Status: **Draft**, 2026-12-14. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -52,6 +52,12 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinSemanticCatalog` | Generated class | Datasets and metrics |
 | `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, shared query logic (abstract engine) |
 | `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Classes | Table reads per domain: `VendTransOpen`/`VendTrans` and `CustTransOpen`/`CustTrans`, names from `VendTable` and `CustTable` (deployed to DEV 2026-12-01). Customer invoice lines also read the standard `CustDispute` (status of the dispute per customer transaction; read only; deployed to DEV 2026-12-02) |
+| `FCC_FinD365Link`, `FCC_FinD365LinkTest` | Classes | `d365Url` on query results: standard open and past due invoice pages, only when the user can open them. Reads no tables |
+| `FCC_FinVendorLedgerEngine`, `FCC_FinSalesEngine` | Classes | **Deployed to DEV 2026-12-09 (X++ tests passed; not tried with the agent).** Vendor ledger: net vendor balances (`VendTable`, `VendTransOpen`, `VendTrans`), vendors in several companies (`VendTable.Party` across readable companies), partly and fully settled invoices (`VendTrans`, `VendTransOpen`); datasets in `vendor-ledger.json`. Sales orders: `SalesTable` and `SalesLine`; dataset in `sales.json`. Read only |
+| `FCC_FinCustomerInvoiceEngine` | Class | **Deployed to DEV 2026-12-10.** Posted customer invoices of one customer (`CustInvoiceJour`, open amount from `CustTrans`); dataset `AR.CustomerInvoices` in `receivables.json`. Read only, receivables role |
+| `FCC_FinSalesInquire`, `FCC_FinSalesInquireDuty`, `FCC_FinSalesReader` | Privilege, duty, role | Sales order access for `SD.SalesOrders` (synchronized in DEV 2026-12-09; assigned to no one) |
+| `FCC_FinLedgerSalesTest` | SysTest class | 11 tests for the not-due filter, vendor balances, settled invoices, vendors in several companies (request checks), and sales orders (passed in DEV 2026-12-09) |
+| `FCC_FinQueryRequest`, `FCC_FinQueryRow` (changed) | Data contracts | New request values `notDueOnly`, `balanceType`, `settlementStatus`; new row values `companyId`, `partyNumber`, `companyCount`, `settlementStatus`, `invoiceAmount`, `settledAmount`, `settlementDate`, `salesOrderNumber`, `salesStatus`, `orderDate`, `currencyCode` |
 | `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, `FCC_FinReceivablesReader` | Privilege, duty, role | Receivables access (deployed to DEV 2026-12-01; assigned to no one by this solution) |
 | `FCC_FinReceivablesQueryTest` | SysTest class | 7 receivables tests, passed 2026-12-01 |
 | `FCC_FinApReviewEngine`, `FCC_FinApReviewRules` | Classes | Purchase review datasets (purchase order lines, product receipts, pending and posted vendor invoices) and the matching and duplicate review flags. Deployed to DEV 2026-12-03 |
@@ -61,6 +67,16 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinPaymentReviewInquire`, `FCC_FinPaymentReviewInquireDuty`, `FCC_FinPaymentReviewReader` | Privilege, duty, role | Payment review access (synchronized in DEV 2026-12-04; assigned to no one) |
 | `FCC_FinPaymentReviewTest` | SysTest class | 8 tests, passed in DEV 2026-12-04 |
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
+| `FCC_FinReportEngine` and `FCC_FinOpenItemReportEngine`, `FCC_FinStatementReportEngine`, `FCC_FinPaymentReportEngine`, `FCC_FinBankReportEngine` | Classes | **Deployed to DEV 2026-12-10**. The finance report datasets (`finance-reports.json`): base rules and paging, open items on a date, histories, payments and receipts, bank reports. New request values `bankAccount`, `paymentMethod`, `status`, `agingBasis`, `invoiceNumber`; response `totals`, `accountingCurrencyCode`; report row fields. **Deployed to DEV 2026-12-10**: request values `compareFromDate`, `compareAsOfDate`, row fields `previousAmount`, `changeAmount`, and dataset `BANK.Transactions` (`BankAccountTrans`); no new objects. Read only |
+| `FCC_FinBankInquire`, `FCC_FinBankInquireDuty`, `FCC_FinBankReader` | Privilege, duty, role | Bank data access (deployed to DEV 2026-12-10) |
+| `FCC_FinD365Link` | Class | Builds `d365Url` for the open invoice datasets. Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. |
+| `FCC_FinD365LinkTest` | SysTest class | 2 tests: page choice and link content (not confirmed as run) |
+| `FCC_FinReportTest` | SysTest class | 14 tests (compiled, not run) |
+| `FCC_FinLedgerReportEngine` | Class | General ledger datasets (`ledger.json`); since 2026-12-14 (source only) amounts convert to the requested `currencyCode` with period-end rates, falling back to the accounting currency with the `RateMissing` flag (BR-34); **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; with the `PaidFromAccount` grouping, 173 of 173 passed; `GL.Balances` (balance and trial balance of main accounts) is deployed to DEV 2026-12-12 |
+| `FCC_FinLedgerInquire`, `FCC_FinLedgerInquireDuty`, `FCC_FinLedgerReader` | Privilege, duty, role | Ledger data access (E-8); deployed to DEV 2026-12-11, not assigned |
+| `FCC_FinAssetReportEngine`, `FCC_FinAssetReportTest` | Classes | Fixed asset acquisitions (`FA.Acquisitions`, `fixed-assets.json`; reads `AssetTrans` and `AssetTable`); deployed to DEV 2026-12-12; 182 of 182 model X++ tests passed, 271 of 271 .NET tests passed; not tried with the agent |
+| `FCC_FinAssetInquire`, `FCC_FinAssetInquireDuty`, `FCC_FinAssetReader` | Privilege, duty, role | Fixed asset data access; deployed to DEV 2026-12-12, not assigned |
+| `FCC_FinLedgerReportTest` | SysTest class | 9 tests (passed in DEV 2026-12-11, on `USMF` data) |
 | `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
 | `FCC_FinQueryEngineTest` | SysTest class | Query, security, and log tests |
@@ -100,10 +116,11 @@ Source is under `metadata/FCC_KFASCustomization/`. These objects are not referen
 
 Both tables are not stored per company.
 
-- `FCC_AgentAuditLog` (one log for every agent): `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, `Roles`, `RiskLevel`, `Subject` (dataset or report), `Detail` (short `name=value;` list), created date, time, and user. No names or HR values.
+- `FCC_AgentAuditLog` (one log for every agent): `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, `Roles`, `RiskLevel`, `Subject` (dataset or report), `Detail` (short `name=value;` list), `DurationMs` (time in D365; deployed to DEV 2026-12-08), created date, time, and user. No names or HR values.
+- Request log tools (deployed to DEV 2026-12-08): form and display menu item `FCC_AgentAuditLog`; privilege `FCC_AgentLogView`, duty `FCC_AgentLogViewDuty`, role `FCC_AgentLogReader`; retention cleanup `FCC_AgentLogCleanupContract`, `…Service`, `…Controller` with action menu item `FCC_AgentLogCleanup`; tests `FCC_AgentAuditLogTest`.
 - `FCC_HrAgentCase`: `CaseId` (unique), `Company`, `Category`, `Subject`, `Details`, `Worker`, `RequestedBy`, `Status`, `RiskLevel`, `Owner`, `DecidedBy`, `DecisionNote`, created and modified. **May hold sensitive free text.** **Author review:** retention and who may read both tables.
 
-**Standard sources:** `DirPersonUser`, `DirPartyTable`, `DirPartyLocation`, `LogisticsPostalAddress`, `LogisticsElectronicAddress`; `HcmWorker`, `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPosition` with `Detail`, `Duration`, `WorkerAssignment`, `Hierarchy`; `HcmTitle`, `OMOperatingUnit`; `LeaveBankTransaction`, `LeaveRequest`, `LeaveRequestDetail`, `LeaveType`, `HRMParameters`; `HcmPersonSkill`, `HcmSkill`, `HcmRatingLevel`, `HcmPersonCertificate`, `HcmCertificateType`, `HcmPersonEducation` and lookups, `HcmPersonProfessionalExperience`, `HcmPersonPrivateDetails` (birth date for self and age aggregates, gender for aggregates), personal contact, payroll tax code and region, course type and job preference tables, `HcmWorkerBankAccount` (masked), `HcmPersonLoan`, `HcmLoanItem`; `HRMCompFixedEmpl`, `HcmWorkerEnrolledBenefit`, `HcmBenefit`, `HcmBenefitPlan`, `PayrollPayStatement`; `HRMCourseAttendee`, `HRMCourseTable`, `HcmGoal`, `HcmPerfJournal`; `HRMRecruitingTable`, `HRMApplication`, `HcmApplicant`. Rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).
+**Standard sources:** `DirPersonUser`, `DirPartyTable`, `DirPartyLocation`, `LogisticsPostalAddress`, `LogisticsElectronicAddress`; `HcmWorker`, `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPosition` with `Detail`, `Duration`, `WorkerAssignment`, `Hierarchy`; `HcmTitle`, `OMOperatingUnit`; `LeaveBankTransaction`, `LeaveRequest`, `LeaveRequestDetail`, `LeaveType`, `HRMParameters`; `HcmPersonSkill`, `HcmSkill`, `HcmRatingLevel`, `HcmPersonCertificate`, `HcmCertificateType`, `HcmPersonEducation` and lookups, `HcmPersonProfessionalExperience`, `HcmPersonPrivateDetails` (birth date for self and age aggregates, gender for aggregates), personal contact, payroll tax code and region, course type and job preference tables, `HcmWorkerBankAccount` (masked), `HcmPersonLoan`, `HcmLoanItem`; `HRMCompFixedEmpl`, `HcmWorkerEnrolledBenefit`, `HcmBenefit`, `HcmBenefitPlan`, `PayrollPayStatement`; `HRMCourseAttendee`, `HRMCourseTable`, `HcmGoal`, `HcmPerfJournal`, `HcmDiscussion` (reviews: finished date, final rating; the `status` field is obsolete and not read), `HcmPerfPraise` (feedback); `HRMRecruitingTable`, `HRMApplication`, `HcmApplicant`. Rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).
 
 ### 1.6 HR Assistant objects (in `testapp.rnrproj`)
 
@@ -138,7 +155,7 @@ Read only, by `FCC_FinApReviewEngine`. Quantities are in the purchase unit; an i
 | `PurchTable` | Purchase order header | `PurchId`, `OrderAccount`, `CurrencyCode`, created date and time (there is no order date) |
 | `PurchLine` | Order line | `PurchId`, `LineNumber`, `ItemId`, `PurchQty`, `PurchPrice`, `PriceUnit`, `LineAmount`, `CurrencyCode`, `PurchStatus`, `InventTransId`, `IsDeleted` |
 | `VendPackingSlipJour`, `VendPackingSlipTrans` | Product receipts | `PackingSlipId`, `OrderAccount`, `DeliveryDate`; `OrigPurchid`, `PurchaseLineLineNumber`, `ItemId`, `Qty`, `Ordered`, `InventTransId` |
-| `VendInvoiceInfoTable`, `VendInvoiceInfoLine` | Pending vendor invoices (`Ordering` = Invoice) | `Num`, `InvoiceAccount`, `PurchId`, `CurrencyCode`, `DocumentDate` (created date and time when it is empty), `ParmId`, `TableRefId`; `ReceiveNow`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. The header has no amount or due date: the amount is the sum of the lines |
+| `VendInvoiceInfoTable`, `VendInvoiceInfoLine` | Pending vendor invoices (`Ordering` = Invoice) | `Num`, `InvoiceAccount`, `PurchId`, `CurrencyCode`, `DocumentDate` (created date and time when it is empty), `ParmId`, `TableRefId`; `ReceiveNow`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. The header has no amount or due date: the amount is the sum of the lines. `InclTax` on the header: that sum includes sales tax (read by the duplicate and matching review) |
 | `VendInvoiceJour`, `VendInvoiceTrans` | Posted vendor invoices | `InvoiceId`, `InvoiceAccount`, `PurchId`, `InvoiceDate`, `DueDate`, `CurrencyCode`, `InvoiceAmount`, `SumTax`; `Qty`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. Amount excluding tax = `InvoiceAmount` − `SumTax`; `LedgerVoucher` links the vendor transaction |
 | `VendTrans` | Posted vendor transactions, for the same-number duplicate rule | Credits (`AmountCur` below zero) with the same `AccountNum` and `Invoice` that have no vendor invoice journal (standard `VendTrans.vendInvoiceJour()`): `TransDate`, `DocumentDate`, `Voucher`, `AmountCur` (includes tax), `CurrencyCode` |
 
@@ -157,6 +174,46 @@ Read only, by `FCC_FinPaymentReviewEngine`; deployed to DEV 2026-12-04, X++ test
 | `SpecTrans` | Transactions marked for settlement on a line; the cash discount marked to be taken |
 | `VendTransOpen`, `VendTrans` | Due date, cash discount date and possible discount, invoice number; same company only |
 | `VendTable` | Vendor name |
+
+### 2.3 Vendor ledger and sales order sources
+
+Read only, by `FCC_FinVendorLedgerEngine` and `FCC_FinSalesEngine`. **Deployed to DEV 2026-12-09.** The build confirmed the `VendTrans` field names. The sales order tables are read with dynamic queries, because a static select or join on `SalesTable` or `SalesLine` needs a reference to the Retail module, which the model does not have.
+
+| Table | Role | Fields used |
+|---|---|---|
+| `VendTable` | Every vendor of a company (zero balances); the party that links vendors across companies | `AccountNum`, `Party` (the address book party record); name through `VendTable::find` |
+| `DirPartyTable` | Name and number of the shared party | `RecId`, `PartyNumber`, `Name` |
+| `VendTransOpen`, `VendTrans` | Net balance: every open transaction in the currency. Settled invoices | `AmountCur`, `AccountNum`, `RefRecId`; `CurrencyCode`, `Invoice`, `TransDate`, `DueDate`, `AmountCur`, `Closed`, `SettleAmountCur`, `LastSettleDate` |
+| `CompanyInfo` | Companies to compare | `DataArea`, filtered by the user's Finance Agent reader role |
+| `SalesTable` | Sales order header | `SalesId`, `CustAccount`, `CurrencyCode`, `SalesType` (only Sales), `SalesStatus`, created date and time (UTC) |
+| `SalesLine` | Order amount | `SalesId`, `LineAmount`, `SalesStatus` (not Canceled) |
+| `CustInvoiceJour` | Posted customer invoices (deployed to DEV 2026-12-10) | `InvoiceAccount`, `InvoiceId`, `InvoiceDate`, `DueDate`, `SalesId`, `CurrencyCode`, `InvoiceAmount`, `LedgerVoucher` |
+
+Request values: `balanceType`, `settlementStatus`, `notDueOnly`, and for sales `fromDate`. The sign rule: a credit balance (owed to the vendor) is a negative open amount in D365 and is returned as a positive balance. Decision needed from the finance owner: whether a net balance across all open transactions is the definition to use for "balance" (the open invoice operations stay gross).
+
+### 2.4 Finance report sources (deployed to DEV 2026-12-10)
+
+| Report | Standard tables read | Key rule |
+|---|---|---|
+| Aging, customer balances, pending | `VendTrans`/`CustTrans`, `VendSettlement`/`CustSettlement` | Open on a date = `AmountCur` − settled amounts dated up to it |
+| Cash discount | `VendTransCashDisc` (on `VendTransOpen` while open, else on `VendTrans`), `VendSettlement.UtilizedCashDisc` | Tier valid on the date less discount taken, at most its share of the open amount |
+| Vendor transactions | `VendTrans`, `VendSettlement` | Balance = open amount; settlements are not amounts |
+| Payments and receipts | `VendTrans`/`CustTrans` of type Payment, `BankAccountTrans` (voucher and date), `TransactionReversalTrans` | One row per payment transaction; reversed ones and cancelled receipts (`CustTrans.CancelledPayment`) left out. `VendTrans.Cancel` is not used: it is Yes on ordinary transactions |
+| Bank balance and movements | `BankAccountTable`, `BankAccountTrans` (`AmountCur` + `AmountCorrect`), `BankGroup` | Per account and currency; method = `PaymentMode` |
+| Reconciliations | `BankAccountStatement`, `BankReconciliationHeader`, `BankStmtISOAccountStatement`, `BankAccountTrans.Reconciled` | Records and unreconciled transactions counted separately |
+| Reversals | `TransactionReversalTrans` | `Reversed` = Yes |
+
+### 2.5 General ledger sources (deployed to DEV 2026-12-11)
+
+| Table or view | Used for |
+|---|---|
+| `GeneralJournalEntry` | Ledger of the company, accounting date, posting layer, fiscal period, voucher, journal number |
+| `GeneralJournalAccountEntry` | Amount in accounting currency (debit positive), main account, ledger dimension, posting type, text |
+| `MainAccount` | Account number, name, type (`Expense` defines expense) |
+| `FiscalCalendarPeriod` | Operating periods of the company's calendar; opening and closing periods are left out |
+| `DimensionAttributeLevelValueAllView`, `DimensionAttribute`, `DimensionAttributeValue` | Department value and name |
+
+`USMF` has 172 main accounts of type Expense with the postings. Two intercompany cost accounts are typed Profit and loss (500640, 609400); they have no postings and are **not** counted (checked in DEV with a read-only query, 2026-12-10).
 
 ## 3. Contract mapping
 
@@ -198,7 +255,7 @@ Decided 2026-11-26 by the solution owner:
 | D-2 | Are credit notes included? | No. Invoices only; credit notes and payments are excluded and not netted |
 | D-3 | Multi-currency totals | Per transaction currency; each query takes one `currencyCode` |
 | D-4 | What does as-of mean? | Current open items. `asOfDate` only decides what is overdue; historical open balances are not reconstructed |
-| D-5 | What is a vendor balance? | All open invoice lines, due or not yet due |
+| D-5 | What is a vendor balance? | `summarizeVendorBalances`: all open invoice lines, due or not yet due. The agent answers vendor balance questions from all posted vendor transactions (`AP.VendorTransactions`, BR-10, Draft) |
 
 **Author review:** the finance owner should confirm that "invoice number present and negative open amount" identifies every invoice in scope (for example prepayment and retention invoices).
 

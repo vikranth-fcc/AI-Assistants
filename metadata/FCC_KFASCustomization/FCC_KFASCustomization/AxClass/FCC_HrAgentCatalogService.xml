@@ -9,6 +9,7 @@
 /// </summary>
 public final class FCC_HrAgentCatalogService
 {
+    private System.Diagnostics.Stopwatch watch;
     private const int PageRows = 100;
     private const str SensitiveCategories = '|EmployeeRelations|Compliance|CompensationDispute|Investigation|Termination|';
     private str loadError;
@@ -17,6 +18,26 @@ public final class FCC_HrAgentCatalogService
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        watch = System.Diagnostics.Stopwatch::StartNew();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>elapsedMs</Name>
+				<Source><![CDATA[
+    private int elapsedMs()
+    {
+        return System.Convert::ToInt32(watch.get_ElapsedMilliseconds());
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>getMyRoles</Name>
 				<Source><![CDATA[
@@ -82,6 +103,9 @@ public final class FCC_HrAgentCatalogService
                                 : (wholeMonths ? FCC_HrAgentData::lastMonthEnd(today) : today);
         TransDate           fromDate;
         FCC_HrAgentTable    table;
+        // Datasets about one named employee. Pay statements also accept no name, for everyone.
+        boolean             onePerson = datasetId == 'EMPLOYEE_PROFILE' || datasetId == 'EMPLOYEE_PERSONAL_DETAILS'
+                                || datasetId == 'EMPLOYEE_CONTACTS' || datasetId == 'EMPLOYEE_REVIEWS' || datasetId == 'EMPLOYEE_FEEDBACK';
 
         if (_request.parmFromDate())
         {
@@ -98,7 +122,7 @@ public final class FCC_HrAgentCatalogService
                 || !FCC_AgentGuard::isPlainText(filter, 100)
                 || (datasetId == 'WORKFORCE_MOVEMENT' && toDate > today)
                 || (wholeMonths && (dayOfMth(fromDate) != 1 || dayOfMth(toDate + 1) != 1 || toDate >= today))
-                || ((datasetId == 'CANDIDATE_SKILLS' || datasetId == 'EMPLOYEE_PROFILE') && !filter)))
+                || ((datasetId == 'CANDIDATE_SKILLS' || onePerson) && !filter)))
         {
             errorCode = 'INVALID_PARAMETER';
         }
@@ -121,7 +145,8 @@ public final class FCC_HrAgentCatalogService
                 table = FCC_HrAgentPersonalData::build(datasetId, worker, dataAreaId, filter);
             }
         }
-        else if (!errorCode && datasetId == 'EMPLOYEE_PROFILE' && !FCC_HrAgentData::employedWorker(filter, dataAreaId))
+        else if (!errorCode && (onePerson || (datasetId == 'EMPLOYEE_PAYSTATEMENTS' && filter))
+            && !FCC_HrAgentData::employedWorker(filter, dataAreaId))
         {
             // Checked only after authorization, so personnel numbers cannot be probed.
             errorCode = 'EMPLOYEE_NOT_FOUND';
@@ -429,9 +454,11 @@ public final class FCC_HrAgentCatalogService
                             paragraphs.addEnd('Employment verification');
                             paragraphs.addEnd('Date: ' + FCC_AgentGuard::toIsoDate(today));
                             paragraphs.addEnd('');
-                            paragraphs.addEnd(strFmt('This confirms that %1 (personnel number %2) is currently employed by %3 as %4.',
-                                row.parmName(), row.parmPersonnelNumber(), company.name(),
-                                row.parmPositionDescription() ? row.parmPositionDescription() : row.parmEmploymentType()));
+                            str jobTitle = row.parmTitle() ? row.parmTitle() : row.parmPositionDescription();
+
+                            paragraphs.addEnd(strFmt('This confirms that %1 (personnel number %2) is currently employed by %3.',
+                                row.parmName(), row.parmPersonnelNumber(), company.name()));
+                            paragraphs.addEnd('Job title: ' + (jobTitle ? jobTitle : '[HR to complete]'));
                             paragraphs.addEnd('Current employment started: ' + FCC_AgentGuard::toIsoDate(FCC_HrAgentData::employmentStart(employment)));
                             paragraphs.addEnd('Salary information is not included.');
                             paragraphs.addEnd('');
@@ -1057,7 +1084,8 @@ public final class FCC_HrAgentCatalogService
         str     correlationId = guid2Str(newGuid());
 
         FCC_AgentAuditLog::record('HR', _operation, _dataAreaId, _errorCode ? _errorCode : 'SUCCESS',
-            _errorCode ? 0 : _rows, correlationId, FCC_HrAgentCatalog::rolesText(_dataAreaId), _riskLevel);
+            _errorCode ? 0 : _rows, correlationId, FCC_HrAgentCatalog::rolesText(_dataAreaId), _riskLevel,
+            '', '', this.elapsedMs());
 
         _response.parmErrorCode(_errorCode);
         _response.parmErrorMessage(this.errorMessage(_errorCode));
@@ -1081,7 +1109,7 @@ public final class FCC_HrAgentCatalogService
         }
 
         FCC_AgentAuditLog::record('HR', _operation, _dataAreaId, 'FAILED', 0, guid2Str(newGuid()),
-            FCC_HrAgentCatalog::rolesText(_dataAreaId));
+            FCC_HrAgentCatalog::rolesText(_dataAreaId), '', '', '', this.elapsedMs());
     }
 
 ]]></Source>

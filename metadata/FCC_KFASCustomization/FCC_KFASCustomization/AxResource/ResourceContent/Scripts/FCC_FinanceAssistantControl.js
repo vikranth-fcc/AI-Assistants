@@ -19,6 +19,8 @@
     var AGENT_HOST_SUFFIX = '.environment.api.powerplatform.com';
     var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     var TURN_TIMEOUT_MS = 120000;
+    // An answer that declines the question; counted as Refused in the request log (a hint, not a judgment).
+    var REFUSAL = /(I can(?:'|’)?t|I cannot|I am unable|I'm unable|unable to|not able to|I only show|I don(?:'|’)t have access|isn(?:'|’)t available)/i;
     var DRAG_THRESHOLD_PX = 5;
     var LAUNCHER_GAP_PX = 12;
     // The smallest window the user can choose, and the height below which the picture shrinks.
@@ -1100,6 +1102,17 @@
             reset: function () {
                 epoch++;
                 conversationId = undefined;
+            },
+            // The D365 session ended: forget the conversation and the cached token.
+            signOut: async function () {
+                epoch++;
+                conversationId = undefined;
+                try {
+                    if (auth && account) {
+                        await auth.clearCache({ account: account });
+                    }
+                } catch (e) { /* nothing left to clear */ }
+                account = undefined;
             }
         };
     }
@@ -1830,6 +1843,173 @@
         });
     }
 
+    // ----- D365 session ----------------------------------------------------------------------
+    // The assistants are part of the D365 page, so they live and end with the D365 session. The
+    // client has no documented event for the idle timeout, so the guard follows three signals:
+    // the user's activity in any D365 tab (also typing in an assistant), the browser going offline
+    // or D365 not answering, and a request that D365 sends to sign-in. None of them renews the
+    // D365 session: the check asks for one of the assistant's own image files.
+
+    var ACTIVITY_KEY = 'fcc-fa-last-activity';
+    var ENDED_KEY = 'fcc-fa-session-ended';
+    var MIN_IDLE_MINUTES = 5;
+    var MAX_IDLE_MINUTES = 60;
+    var TICK_MS = 5000;
+    var PROBE_MS = 30000;
+    var WRITE_MS = 5000;
+    var PULSE_MS = 10000;
+
+    var guard = {
+        started: false, start: 0, last: 0, timeoutMs: 0, wrote: 0, pulsed: 0, reachable: true,
+        checking: false, probeUrl: '', ended: false
+    };
+
+    // Whole minutes from 5 to 60 (the D365 range), else no timer: the other signals still apply.
+    function idleMilliseconds(minutes) {
+        var value = Number(minutes);
+        return value >= MIN_IDLE_MINUTES && value <= MAX_IDLE_MINUTES && Math.floor(value) === value ?
+            value * 60000 : 0;
+    }
+
+    function store(key, value) {
+        try {
+            window.localStorage.setItem(key, String(value));
+        } catch (e) { /* storage blocked: only this tab is tracked */ }
+    }
+
+    function noteActivity() {
+        var now = Date.now();
+        guard.last = now;
+        if (now - guard.wrote > WRITE_MS) {
+            guard.wrote = now;
+            store(ACTIVITY_KEY, now);
+        }
+    }
+
+    // Typing in an assistant is D365 activity (author decision 2026-12-14). The assistant keeps
+    // keys from the D365 shortcuts, so D365 is told with a mouse movement instead. Not yet
+    // checked in DEV that this renews the D365 idle timer.
+    function forwardActivity() {
+        var now = Date.now();
+        noteActivity();
+        if (now - guard.pulsed > PULSE_MS) {
+            guard.pulsed = now;
+            document.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true }));
+        }
+    }
+
+    function guardedWidgets() {
+        return Object.keys(mounted).map(function (name) { return mounted[name].widget; });
+    }
+
+    // The session is over: close every window, clear the conversations and tokens, remove the buttons.
+    function endSession(reason) {
+        if (guard.ended) {
+            return;
+        }
+        guard.ended = true;
+        if (reason === 'timeout') {
+            store(ENDED_KEY, Date.now());
+        }
+        guardedWidgets().forEach(function (widget) {
+            widget.end();
+        });
+        mounted = {};
+        stopGuard();
+    }
+
+    function setReachable(value) {
+        if (guard.reachable === value) {
+            return;
+        }
+        guard.reachable = value;
+        guardedWidgets().forEach(function (widget) {
+            widget.setAvailable(value);
+        });
+    }
+
+    function checkIdle() {
+        if (guard.timeoutMs && Date.now() - guard.last >= guard.timeoutMs) {
+            endSession('timeout');
+        }
+    }
+
+    async function probe() {
+        if (guard.checking || guard.ended || !guard.probeUrl) {
+            return;
+        }
+        if (window.navigator.onLine === false) {
+            setReachable(false);
+            return;
+        }
+        guard.checking = true;
+        try {
+            var response = await window.fetch(guard.probeUrl, {
+                cache: 'no-store', credentials: 'same-origin', redirect: 'manual'
+            });
+            if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) {
+                // D365 sent the request to sign-in: the session is gone.
+                endSession('signed-out');
+            } else {
+                setReachable(response.status < 500);
+            }
+        } catch (e) {
+            setReachable(false);
+        } finally {
+            guard.checking = false;
+        }
+    }
+
+    var guardHandles = [];
+    function listen(target, type, handler, options) {
+        target.addEventListener(type, handler, options);
+        guardHandles.push(function () { target.removeEventListener(type, handler, options); });
+    }
+
+    function startGuard(config) {
+        guard.timeoutMs = idleMilliseconds(config.idleTimeoutMinutes);
+        guard.probeUrl = config.resourceRoot + 'images/' + (config.probeImage || 'FCC_FinanceAssistantLauncher.png');
+        guard.ended = false;
+        guard.start = guard.last = Date.now();
+        if (guard.started) {
+            return;
+        }
+        guard.started = true;
+        // Capture phase: the assistant stops keys from reaching D365, but they still count here.
+        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (type) {
+            listen(document, type, noteActivity, true);
+        });
+        listen(window, 'storage', function (event) {
+            if (event.key === ACTIVITY_KEY) {
+                guard.last = Math.max(guard.last, Number(event.newValue) || 0);
+            } else if (event.key === ENDED_KEY && Number(event.newValue) >= guard.start) {
+                // Another D365 tab reached the timeout: all tabs share the one session.
+                endSession('timeout');
+            }
+        });
+        listen(window, 'offline', function () { setReachable(false); });
+        listen(window, 'online', probe);
+        listen(document, 'visibilitychange', function () {
+            if (!document.hidden) {
+                checkIdle();
+                probe();
+            }
+        });
+        var tick = window.setInterval(checkIdle, TICK_MS);
+        var poll = window.setInterval(function () {
+            if (!document.hidden) {
+                probe();
+            }
+        }, PROBE_MS);
+        guardHandles.push(function () { window.clearInterval(tick); window.clearInterval(poll); });
+        store(ACTIVITY_KEY, guard.last);
+    }
+
+    function stopGuard() {
+        guardHandles.splice(0).forEach(function (undo) { undo(); });
+        guard.started = false;
+    }
+
     // ----- Widget ----------------------------------------------------------------------------
 
     function today() {
@@ -2257,6 +2437,8 @@
             var turn = ++generation;
             var streams = {};
             var answered = false;
+            var startedAt = Date.now();
+            var lastAnswer = '';
             busy = true;
             Array.prototype.forEach.call(log.querySelectorAll('.fcc-fa-suggestions'), function (row) { row.remove(); });
             panel.classList.add('fcc-fa-talking');
@@ -2300,6 +2482,9 @@
                     return;
                 }
                 answered = true;
+                if (activity.text) {
+                    lastAnswer = activity.text;
+                }
                 log.appendChild(waiting);
                 if (!partial && activity.suggestedActions && activity.suggestedActions.actions) {
                     suggestions(activity.suggestedActions.actions);
@@ -2316,6 +2501,8 @@
                 busy = false;
                 waiting.remove();
                 setStatus('ready');
+                reportTurn(error ? (error.kind === 'signin' ? 'SignIn' : error.kind === 'timeout' ? 'Timeout' : 'Error') :
+                    !answered ? 'NoReply' : REFUSAL.test(lastAnswer) ? 'Refused' : 'Answered');
                 if (error) {
                     avatar.set('idle');
                     if (error.kind === 'signin') {
@@ -2330,6 +2517,20 @@
                     avatar.set(answered ? 'happy' : 'idle');
                 }
                 ready();
+            }
+
+            // One line per question in the D365 request log: what was asked (Finance only; HR questions can
+            // name people), how it ended, and how long it took. The answer itself is never stored.
+            function reportTurn(outcome) {
+                if (typeof config.logTurn !== 'function') {
+                    return;
+                }
+                try {
+                    config.logTurn(config.profile || 'finance', outcome, Date.now() - startedAt,
+                        lastAnswer.length, (config.profile || 'finance') === 'hr' ? '' : String(text).slice(0, 170));
+                } catch (ignored) {
+                    // A log failure never disturbs the conversation.
+                }
             }
 
             // A request is never repeated automatically.
@@ -2508,8 +2709,34 @@
         ready();
         layout();
 
+        // The browser is offline or D365 does not answer: hide, and show again when it does.
+        var away = false;
+        function setAvailable(value) {
+            away = !value;
+            host.hidden = away;
+            if (away) {
+                stopDictation();
+            } else {
+                layout();
+            }
+        }
+
+        // Typing counts as D365 activity (see forwardActivity).
+        host.addEventListener('keydown', forwardActivity);
+
         return {
             node: host,
+            setAvailable: setAvailable,
+            // The D365 session ended: clear the conversation and the token, then remove the widget.
+            end: function () {
+                stopDictation();
+                generation++;
+                var finished = transport.signOut ? transport.signOut() : transport.reset();
+                if (finished && finished.catch) {
+                    finished.catch(function () { });
+                }
+                this.dispose();
+            },
             update: function (next) {
                 config.companyId = next.companyId;
                 config.currencyCode = next.currencyCode;
@@ -2555,6 +2782,10 @@
                 widget: createWidget(config, profile, transport || createAgentTransport(config, profile))
             };
         }
+        // Mounting means the user just opened a D365 page, so the session is alive.
+        config.probeImage = profile.imagePrefix + 'Launcher.png';
+        startGuard(config);
+        current.widget.setAvailable(guard.reachable);
         return current.widget;
     };
 
@@ -2568,6 +2799,7 @@
         }
         $dyn.controls.FCC_FinanceAssistantControl = function (data) {
             $dyn.ui.Control.apply(this, arguments);
+            var self = this;
             NS.mount({
                 profile: $dyn.value(data.Profile) || 'finance',
                 roles: $dyn.value(data.Roles) || '',
@@ -2579,10 +2811,18 @@
                 languages: data.Languages ? $dyn.value(data.Languages) : '',
                 userLanguage: data.UserLanguage ? $dyn.value(data.UserLanguage) : '',
                 companyId: $dyn.value(data.CompanyId),
-                currencyCode: $dyn.value(data.CurrencyCode)
+                currencyCode: $dyn.value(data.CurrencyCode),
+                logTurn: function (profile, outcome, durationMs, answerChars, question) {
+                    // The X++ command LogTurn of the control writes the request log.
+                    $dyn.callFunction(self.LogTurn, self, [profile, outcome, durationMs, answerChars, question]);
+                },
+                idleTimeoutMinutes: data.IdleTimeoutMinutes ? $dyn.value(data.IdleTimeoutMinutes) : 0
             });
         };
-        $dyn.controls.FCC_FinanceAssistantControl.prototype = $dyn.extendPrototype($dyn.ui.Control.prototype, {});
+        $dyn.controls.FCC_FinanceAssistantControl.prototype = $dyn.extendPrototype($dyn.ui.Control.prototype, {
+            // Placeholder of the X++ command with the same name (FormCommandAttribute).
+            LogTurn: function () { }
+        });
     }
 
     register();

@@ -16,6 +16,9 @@ public final class FCC_FinAgentContextCompany
     boolean receivables;
     boolean purchaseReview;
     boolean paymentReview;
+    boolean bank;
+    boolean ledger;
+    boolean fixedAssets;
 }
 ]]></Declaration>
 		<Methods>
@@ -99,6 +102,42 @@ public final class FCC_FinAgentContextCompany
     {
         paymentReview = _paymentReview;
         return paymentReview;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBank</Name>
+				<Source><![CDATA[
+    [DataMember('bank')]
+    public boolean parmBank(boolean _bank = bank)
+    {
+        bank = _bank;
+        return bank;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLedger</Name>
+				<Source><![CDATA[
+    [DataMember('ledger')]
+    public boolean parmLedger(boolean _ledger = ledger)
+    {
+        ledger = _ledger;
+        return ledger;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFixedAssets</Name>
+				<Source><![CDATA[
+    [DataMember('fixedAssets')]
+    public boolean parmFixedAssets(boolean _fixedAssets = fixedAssets)
+    {
+        fixedAssets = _fixedAssets;
+        return fixedAssets;
     }
 
 ]]></Source>

@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-08. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-11. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -25,14 +25,22 @@ Checked on 2026-12-05.
 |---|---|
 | `main` | Includes the work up to pull request 17 (payment review documentation), 2026-12-04 |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** (377 files) after the code review deployment of 2026-12-08; 122 of 122 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. Backups: `Documents\FinanceAgentackup-20261208-0748-review` (before the fixes) and `backup-20261208-0756-reviewfix` |
+| DEV compared with the repository | **Source identical** (411 files) after the minimum age and petty cash deployment of 2026-12-11; 173 of 173 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. One backup is kept (2026-12-11): `Documents\FinanceAgent\backup-20261211-1729-ledger`, taken before that deployment; backup names elsewhere in the documents are records of past runs |
 
 On another computer, clone the repository and check out `main`.
 
 ## Next work
 
+All open items are listed in the [backlog](backlog.md). This table adds deployment and test detail for the current workstreams.
+
 | Area | Next step | Waiting for |
 |---|---|---|
+| Finance reports for the 12 tester findings (2026-12-10) | **Deployed to DEV** (build 0 errors, 156 of 156 model X++ tests passed, 214 .NET tests passed, backup `backup-20261210-0106-reports`, script `deploy-20261210-reports.ps1`). Committed and pushed 2026-12-10. The vendor payments filter fix is deployed too (156 of 156 passed again, backup `backup-20261210-0218-vendorpay`). [Tester findings](finance-agent/tester-findings.md), [tenant steps](finance-agent/direct-setup.md#9-finance-report-datasets). Author confirmed 2026-12-11 that roles, connector, Skills, instructions, and publish are done; **testing is pending** | Author with the finance coordinator |
+| General ledger, consultant FA-005, 006, 009, 011, 020 | **Deployed to DEV** 2026-12-11 (build 0 errors, 172 of 172 model X++ and 249 .NET tests passed, backup `backup-20261211-0323-ledger`), committed and pushed. [Tenant steps](finance-agent/direct-setup.md#11-general-ledger-datasets) done (author, 2026-12-11). Calls for FA-005, 006, 009 and one for FA-011/020 succeeded as Admin; figures not checked. **Test**, including the ledger role without Admin | Author |
+| Minimum age (FA-016) and petty cash expenses (FA-017), 2026-12-11 | **Deployed to DEV** (build 0 errors, 173 of 173 model X++ and 255 of 255 .NET tests passed, backup `backup-20261211-1729-ledger`), not committed. Re-import the connector (`Documents\FinanceAgent`, suffix `fa016-017`), paste `bank-reports`, `ledger-reports`, and its description, publish, test | Author |
+| Ledger balances and trial balance (FIN-12), fixed asset acquisitions (FIN-29, data part of FA-010), page links for the other datasets (FIN-20), 2026-12-11 | Deployed to DEV 2026-12-12 (182 of 182 X++ tests, 271 of 271 .NET tests passed); not tried with the agent. Next: assign `FCC_FinAssetReader`, re-import the connector, create the Skill `fixed-asset-reports`, paste the texts ([steps](finance-agent/direct-setup.md#12-balances-fixed-asset-acquisitions-and-page-links-deployed-to-dev-2026-12-12)) | Author: tenant steps |
+| Customer invoice list and all-time sales orders (2026-12-10) | **Deployed to DEV** (build 0 errors, 142 of 142 model X++ tests passed, backup `backup-20261210-0034-custinvoice`, script `deploy-20261210-custinvoice.ps1`). Tenant steps done (author, 2026-12-11); not tested | Author |
+| Finance Agent test round 2026-12-09 | Eight questions had no data. The fix is **deployed to DEV** (build 0 errors, 140 of 140 model X++ tests passed, backup `backup-20261209-ledger`). Tenant steps done (author, 2026-12-11). Run the [eight checks](finance-agent/testing-and-release.md#vendor-ledger-and-sales-order-tests-2026-12-09-not-run). See [direct setup, section 8](finance-agent/direct-setup.md#8-vendor-ledger-and-sales-order-datasets) | Author |
 | Finance Assistant | [Live tests](finance-agent/assistant.md#live-tests-still-to-do): a second user, visibility without finance access, a real file download, dictation | Author |
 | Dictation | It was turned on in DEV on 2026-11-30. Turn it off if privacy approval is missing | Security owner |
 | Finance Agent | Paste the current instructions into the agent, publish, and retest | Author |
@@ -43,7 +51,7 @@ On another computer, clone the repository and check out `main`.
 | Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
-| HR Agent and HR Assistant | Everything buildable without the tenant is deployed to DEV (2026-12-04). Next: connector, agent, Entra apps, assistant settings from the package in `Documents\HrAgent` ([setup](hr-agent/agent-setup.md)); HR-11 and privacy decisions; file download flow | Author |
+| HR Agent and HR Assistant | Everything buildable without the tenant is deployed to DEV (2026-12-04). Next: connector, agent, Entra apps, assistant settings from the package in `Documents\HrAgent` ([setup](hr-agent/agent-setup.md)); HR-11 is resolved (read-only); privacy decisions; file download flow; then re-import the connector (20 actions) for the [business answer changes](hr-agent/overview.md#business-answers-2026-12-09), deployed to DEV 2026-12-09 | Author |
 | Window language and language switch | Deployed to DEV; [check it](#open-work-window-language-and-the-language-switch) | Author |
 | Conversation defaults (asked 2026-12-03) | Deployed to DEV 2026-12-04; tenant steps: [setup](finance-agent/direct-setup.md#conversation-defaults-2026-12-03). Paste-ready texts and connector are in `Documents\FinanceAgent` with the suffix `20261203-defaults` | Author |
 | Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |
@@ -60,9 +68,7 @@ Asked 2026-12-02 from the consultant workbook. Full analysis, decisions P-1 to P
 | D. PAY-01 payment journal review | [First version](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev) merged (pull request 15) and deployed to DEV 2026-12-04; author's tenant steps and a real journal comparison are open |
 | E. Bank reconciliation | Not started; needs a decision in priority-agents.md section 5 |
 
-**Local files for step A (not in Git, they hold environment details):** in `Documents\FinanceAgent` on the development VM: `finance-agent-d365-direct.<environment>.20261202.swagger.json` (connector, host and tenant filled in) and `agent-instructions-20261202.txt` (the text to paste, 7,974 characters; 8,095 if line breaks count twice; superseded by the [current instructions](finance-agent/instructions.md)).
-
-**Paste-ready agent texts, 2026-12-03 (not in Git, same folder):** `agent-main-20261203.txt`, `agent-child-financial-close-20261203.txt`, `agent-child-purchase-review-20261203.txt`, and the steps in `agent-setup-20261203.txt`. They are generated from the [instructions](finance-agent/instructions.md), which stay the source.
+**Local files (not in Git, they hold environment details):** `Documents\FinanceAgent` and `Documents\HrAgent` on the development VM. The top level holds only current files (filled-in connector, browser tasks, and the one latest deployment backup); `logs` holds deploy scripts and output; `archive` holds superseded versions. Agent texts are not kept there: paste them from the [Finance instructions](finance-agent/instructions.md) and [HR instructions](hr-agent/instructions.md) in the repository.
 
 **Lessons from step A:** a test caught that `enum2Str` returns the user-language label, so use `enum2Symbol` for values that leave D365; `CustDispute.ReasonTableRef` is a unique key, so test rows need distinct values; the instruction text is within about 30 characters of its budget, so a new rule needs a cut elsewhere. The compile and partial deploy procedure used is [4.8](deployment-guide.md#48-deploying-part-of-the-model) (script of the evening: back up, stop batch, copy named files, `xppc` into the package store, restart; test with `vstest.console.exe` and `/TestAdapterPath` set to the `jalba1yr.dr0` folder under the Visual Studio 2022 Professional extensions).
 
@@ -101,6 +107,8 @@ To keep the cost down, tell each window its task and let it read only [this hand
 Asked on 2026-12-01. **Nothing is designed or built.**
 
 **Requested:** for each agent, record the agent name, who uses it, their chat history, credits used, and the questions it refused or failed to answer, to improve the agent over time.
+
+**Since 2026-12-08:** cost, speed, and tracking are described in [agent operations](services/agent-operations.md). Call timing, a log screen, a reader role, a retention cleanup, and shorter-path instructions are committed on this branch (not pushed). The D365 part is **deployed to DEV** (126 of 126 X++ tests; backup `backup-20261208-1832-agentlog`); the instructions are **not pasted** (tasks in `Documents\FinanceAgent\browser-tasks-20261208-run.md`). Chat history, credits per question, and refused questions are still not captured.
 
 **What exists:** the request logs (the shared `FCC_AgentAuditLog` for every agent; `FCC_FinAuditLog` holds only earlier Finance rows) hold no conversation text. The three Finance Agent operations are logged in DEV since 2026-12-01. The assistant window keeps no history.
 
@@ -142,13 +150,7 @@ Standing instructions from the author:
 
 Learned the hard way: hand-written object XML with properties out of order is [silently ignored](troubleshooting.md).
 
-**Paste-ready Finance texts, 2026-12-04 (not in Git, `Documents\FinanceAgent`):** `agent-main-20261204.txt`, three `agent-child-*-20261204.txt` files, and the filled-in connector file ending `20261204.swagger.json`. The older `20261203` files are superseded.
-
 **Tenant, 2026-12-08 (done with Claude in Chrome):** `finance_agent` and `HR Agent` are both **published** to Teams and Microsoft 365. HR has 20 read, report, and draft actions, [read-only instructions](hr-agent/instructions.md), and [first tests](hr-agent/overview.md#preview-tests-2026-12-08) passed. The **HR Assistant window in D365 is turned on** (dictation off) and opens on the home page; sign-in and a first chat there are not done. The DEV test user was given the three Finance roles for `USMF` only; a later check found no company limit saved on any agent role (see [security](services/security.md#tenant-changes-2026-12-08)). The finance consultant is testing. Open browser tasks (author approved 2026-12-08) are in `Documents\FinanceAgent\browser-tasks-20261208.md`. **Left:** first sign-in in both HR places; org catalog submission so other users find the agents in Teams; HR-11, privacy, an ordinary HR test user, and the download flow; run the updated assistant browser tests (Playwright is not installed on this VM).
-
-**Added 2026-12-08:** the connector file ending `20261208.swagger.json` replaces the `20261204` one, which holds a reference that does not resolve.
-
-**Added 2026-12-05:** `agent-main-20261205-trial.txt` (for the current trial: without the payment review line; 7,816 characters, 7,902 if line breaks count twice) and `agent-main-20261205-with-payment.txt` (for the payment review step; 7,861 and 7,948). Both have the wording of the 20261204 text with wrapped lines joined. In `Documents\HrAgent`: `2-hr-agent-instructions-compact.txt` (same wording; 7,913 and 7,984) and the `icons` folder.
 
 ## What is not in Git
 
