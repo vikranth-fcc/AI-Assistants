@@ -38,11 +38,11 @@ Fewer tool calls and less text help both.
 | End-to-end response time | [Environment-level Application Insights](https://learn.microsoft.com/microsoft-copilot-studio/advanced-environment-level-agent-telemetry) (preview) | **Low-priority backlog** (author, 2026-12-08); not set up. Application Insights is an Azure service, so it needs a resource in an Azure subscription, billed by the data stored. Nothing else here depends on it |
 | Credits per agent | Copilot Studio **Monitor** page and Power Platform admin center | Available; not reviewed |
 | Questions and answers | Copilot Studio transcripts in Dataverse (30 days by default) | **Not confirmed** in this tenant |
-| Every chat question: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and for Finance the question text (first 170 characters) | `FCC_AgentAuditLog`, `Operation` = `ChatTurn`, written by the chat window | Deployed to DEV 2026-12-14; **not yet seen from the D365 page**. The answer is not stored. **Author review:** retention and who reads question text |
+| Every chat question: user, time, outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and for both agents the question (2,000 characters) and the last answer (8,000) | `FCC_AgentAuditLog`, `Operation` = `ChatTurn`, written by the chat window | Outcome and Finance question deployed to DEV 2026-12-14; the full question and answer text (fields `QuestionText`, `AnswerText`) is **deployed to DEV and synchronized 2026-12-14**; not yet seen from the D365 page. **Author review:** retention and who reads question and answer text |
 
 Log screen checked 2026-12-08: it opens, newest rows are first, nothing can be edited, and the quick filter works. Cosmetic: the Company and Duration headings are cut off at the default width, an Edit button is shown, and page search did not find the menu item.
 
-Questions the agent declines without calling D365 are in the `ChatTurn` rows as Refused (judged from the wording of the reply, so a hint only). Credits per question are not tracked.
+Questions the agent declines without calling D365 are in the `ChatTurn` rows as Refused (judged from the wording of the reply, so a hint only). Credits per question are not tracked and cannot be: the chat channel returns no credit value, and Microsoft reports consumption only by environment and agent (Power Platform admin center, Copilot Studio **Monitor**).
 
 `DurationMs` runs from the creation of the service object to the log write. It excludes sign-in, the connector, the model, and writing the log record itself. Rows written before the deployment of 2026-12-08 show 0.
 

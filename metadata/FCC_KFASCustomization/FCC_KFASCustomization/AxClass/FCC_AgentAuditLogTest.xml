@@ -27,6 +27,27 @@ class FCC_AgentAuditLogTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>chatTextIsStored</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void chatTextIsStored()
+    {
+        str correlationId = guid2Str(newGuid());
+        FCC_AgentAuditLog log;
+
+        FCC_AgentAuditLog::record('Finance', 'ChatTurn', '', 'Answered', 0, correlationId, '', '', 'Assistant', 'chars=18', 50,
+            'What is the bank balance?', 'It is shown below.');
+
+        log = this.logged(correlationId);
+
+        this.assertEquals('What is the bank balance?', log.QuestionText);
+        this.assertEquals('It is shown below.', log.AnswerText);
+        this.assertEquals(curUserId(), log.RequestedBy);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>serviceCallIsTimed</Name>
 				<Source><![CDATA[
     [SysTestMethod]

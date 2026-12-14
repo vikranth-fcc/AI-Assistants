@@ -15,7 +15,8 @@ public class FCC_AgentAuditLog extends common
 				<Name>record</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Stores who asked what and with which outcome. Names and other business values are never stored.
+    /// Stores who called what and with which outcome. Tool calls never store names or business values.
+    /// Only a chat turn (ChatTurn) stores the question and the answer text, as the user typed and read them.
     /// </summary>
     internal static void record(
         str _agent,
@@ -28,7 +29,9 @@ public class FCC_AgentAuditLog extends common
         str _riskLevel = '',
         str _subject = '',
         str _detail = '',
-        int _durationMs = 0)
+        int _durationMs = 0,
+        str _questionText = '',
+        str _answerText = '')
     {
         FCC_AgentAuditLog log;
 
@@ -46,6 +49,8 @@ public class FCC_AgentAuditLog extends common
         log.Subject          = _subject;
         log.Detail           = _detail;
         log.DurationMs       = _durationMs;
+        log.QuestionText     = _questionText;
+        log.AnswerText       = _answerText;
         log.insert();
         ttscommit;
     }
@@ -153,6 +158,20 @@ public class FCC_AgentAuditLog extends common
 			i:type="AxTableFieldInt">
 			<Name>DurationMs</Name>
 			<Label>Duration (ms)</Label>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>QuestionText</Name>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<Label>Question</Label>
+			<StringSize>-1</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>AnswerText</Name>
+			<ExtendedDataType>Notes</ExtendedDataType>
+			<Label>Answer</Label>
+			<StringSize>-1</StringSize>
 		</AxTableField>
 	</Fields>
 	<FullTextIndexes />

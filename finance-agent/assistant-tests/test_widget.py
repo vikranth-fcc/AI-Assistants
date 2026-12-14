@@ -1248,7 +1248,7 @@ def language_tests(browser, shots):
 
 
 def turn_log_tests(browser):
-    """Every question leaves one line for the D365 request log: outcome, time, and (Finance only) the question."""
+    """Every question leaves one line for the D365 request log: outcome, time, and the question and answer text."""
     def asked(profile, question, finish):
         page = open_page(browser, init=FAKE_TRANSPORT, scripts=(SHARED, HR_PROFILE))
         page.evaluate("""c => { fake.connected = true; window.logged = [];
@@ -1269,7 +1269,8 @@ def turn_log_tests(browser):
     entry = asked("finance", "Top vendors in 2016",
                   "() => { fake.reply({type: 'message', text: 'Here are the vendors.'}); fake.done(); }")
     check("an answered question is logged with its text", entry[0] == "finance" and entry[1] == "Answered"
-          and entry[4] == "Top vendors in 2016" and entry[3] == len("Here are the vendors."), entry)
+          and entry[4] == "Top vendors in 2016" and entry[5] == "Here are the vendors."
+          and entry[3] == len("Here are the vendors."), entry)
     entry = asked("finance", "Convert to KWD",
                   "() => { fake.reply({type: 'message', text: \"I can't convert these figures.\"}); fake.done(); }")
     check("a declined question is logged as Refused", entry[1] == "Refused", entry)
@@ -1279,7 +1280,8 @@ def turn_log_tests(browser):
     check("a failed turn is logged as Error", entry[1] == "Error", entry)
     entry = asked("hr", "How many days of leave does Asha have?",
                   "() => { fake.reply({type: 'message', text: 'Ten days.'}); fake.done(); }")
-    check("an HR question text is never logged", entry[0] == "hr" and entry[4] == "", entry)
+    check("an HR question and answer are logged like Finance", entry[0] == "hr"
+          and entry[4] == "How many days of leave does Asha have?" and entry[5] == "Ten days.", entry)
 
 
 def main():

@@ -2519,15 +2519,15 @@
                 ready();
             }
 
-            // One line per question in the D365 request log: what was asked (Finance only; HR questions can
-            // name people), how it ended, and how long it took. The answer itself is never stored.
+            // One line per question in the D365 request log: the question and the last answer text (both agents,
+            // capped by the D365 command), how it ended, and how long it took.
             function reportTurn(outcome) {
                 if (typeof config.logTurn !== 'function') {
                     return;
                 }
                 try {
                     config.logTurn(config.profile || 'finance', outcome, Date.now() - startedAt,
-                        lastAnswer.length, (config.profile || 'finance') === 'hr' ? '' : String(text).slice(0, 170));
+                        lastAnswer.length, String(text).slice(0, 2000), String(lastAnswer).slice(0, 8000));
                 } catch (ignored) {
                     // A log failure never disturbs the conversation.
                 }
@@ -2812,9 +2812,9 @@
                 userLanguage: data.UserLanguage ? $dyn.value(data.UserLanguage) : '',
                 companyId: $dyn.value(data.CompanyId),
                 currencyCode: $dyn.value(data.CurrencyCode),
-                logTurn: function (profile, outcome, durationMs, answerChars, question) {
+                logTurn: function (profile, outcome, durationMs, answerChars, question, answer) {
                     // The X++ command LogTurn of the control writes the request log.
-                    $dyn.callFunction(self.LogTurn, self, [profile, outcome, durationMs, answerChars, question]);
+                    $dyn.callFunction(self.LogTurn, self, [profile, outcome, durationMs, answerChars, question, answer]);
                 },
                 idleTimeoutMinutes: data.IdleTimeoutMinutes ? $dyn.value(data.IdleTimeoutMinutes) : 0
             });

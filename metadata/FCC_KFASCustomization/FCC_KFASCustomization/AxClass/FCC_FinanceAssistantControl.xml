@@ -243,12 +243,12 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
 				<Name>logTurn</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Called by the chat window after each question: one line in the shared request log. The answer is never
-    /// stored. The question text is kept for the Finance Assistant only (HR questions can name people).
+    /// Called by the chat window after each question: one line in the shared request log, with the question and
+    /// the last answer text as the user typed and read them (both agents; capped at 2,000 and 8,000 characters).
     /// A failure to write never reaches the user.
     /// </summary>
     [FormCommandAttribute('LogTurn')]
-    public void logTurn(str _profile, str _outcome, int _durationMs, int _answerChars, str _question)
+    public void logTurn(str _profile, str _outcome, int _durationMs, int _answerChars, str _question, str _answer)
     {
         Set outcomes = new Set(Types::String);
 
@@ -260,7 +260,6 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
         outcomes.add('SignIn');
 
         str agent = _profile == 'hr' ? 'HR' : 'Finance';
-        str question = agent == 'Finance' ? strReplace(subStr(_question, 1, 170), ';', ',') : '';
 
         try
         {
@@ -274,8 +273,10 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
                 '',
                 '',
                 'Assistant',
-                subStr(strFmt('chars=%1;q=%2', _answerChars, question), 1, 250),
-                _durationMs);
+                strFmt('chars=%1', _answerChars),
+                _durationMs,
+                subStr(_question, 1, 2000),
+                subStr(_answer, 1, 8000));
         }
         catch (Exception::Error)
         {

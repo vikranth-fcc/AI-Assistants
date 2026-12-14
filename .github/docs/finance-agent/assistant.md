@@ -90,7 +90,7 @@ All of these must be true:
 | Cash and bank | `BankAccountTable` |
 | Fixed assets | `AssetTable` |
 
-System administrators always qualify. Vendor and customer master pages are deliberately not in the list, because purchasing and sales users have them.
+System administrators always qualify, and so does a user with an enabled, currently valid **Finance Agent role** (AOT name starts with `FCC_Fin`, such as **Finance Agent reader**) in any company, so an agent test user needs no extra finance role to see the button (changed and built into DEV 2026-12-14; **not yet tried with a test user**). Vendor and customer master pages are deliberately not in the list, because purchasing and sales users have them.
 
 **Seeing the assistant grants no data access.** Questions about figures also need the **Finance Agent reader** role for the company; without it the agent answers that access is denied.
 
@@ -102,7 +102,7 @@ D365 finance access only shows the button. Getting answers needs every row.
 
 | Step | Needed | Where it is granted | If missing |
 |---|---|---|---|
-| See the button | A page from the list above | D365 security roles | No button |
+| See the button | A page from the list above, or any Finance Agent role | D365 security roles | No button |
 | Sign in | The D365 account; assignment to the app if the app requires it | Microsoft Entra ID | Sign-in error |
 | Talk to the agent | Organization-wide end user access (chosen 2026-11-30) and a published agent | Copilot Studio **Share** | "You don't have access to talk to this bot, contact the owner." |
 | Use the tools | The user's own D365 connection | Teams or Copilot Studio, once | A reply asking for a connection |
@@ -143,7 +143,7 @@ The browser connects to the agent with the Microsoft 365 Agents SDK Copilot Stud
 
 The assistant changes nothing in the agent or its tools: see [the overview](overview.md).
 
-**Turn log (2026-12-14).** After each question the widget calls the control's X++ command `LogTurn`, which writes one `ChatTurn` row to the request log: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and for the Finance Assistant the first 170 characters of the question. HR questions and all answers are never sent. A failure to log never disturbs the chat. Deployed to DEV; **not yet seen from the D365 page** (**Author review**). See [agent operations](../services/agent-operations.md#2-what-is-tracked).
+**Turn log (2026-12-14).** After each question the widget calls the control's X++ command `LogTurn`, which writes one `ChatTurn` row to the request log: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and, for both assistants, the question (up to 2,000 characters) and the last answer text (up to 8,000), as the user typed and read them. Changed 2026-12-14 (deployed to DEV; the log table gained two fields, synchronized). Credits are not sent; D365 cannot read them. A failure to log never disturbs the chat. Deployed to DEV; **not yet seen from the D365 page** (**Author review**). See [agent operations](../services/agent-operations.md#2-what-is-tracked).
 
 ## 4. Setup
 
