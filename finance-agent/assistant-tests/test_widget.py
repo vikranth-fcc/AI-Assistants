@@ -1247,6 +1247,40 @@ def language_tests(browser, shots):
     page.context.close()
 
 
+def turn_log_tests(browser):
+    """Every question leaves one line for the D365 request log: outcome, time, and (Finance only) the question."""
+    def asked(profile, question, finish):
+        page = open_page(browser, init=FAKE_TRANSPORT)
+        page.evaluate("""c => { fake.connected = true; window.logged = [];
+            FCC_FinanceAssistant.mount(Object.assign({logTurn: (...args) => logged.push(args)}, c), transport); }""",
+                      dict(CONFIG, profile=profile))
+        page.click(".fcc-fa-launcher", force=True)
+        page.wait_for_function("() => document.querySelector('textarea') && !document.querySelector('textarea').disabled")
+        page.fill("textarea", question)
+        page.keyboard.press("Enter")
+        page.wait_for_function("() => fake.sent.length === 1")
+        page.evaluate(finish)
+        page.wait_for_function("() => logged.length === 1")
+        entry = page.evaluate("logged[0]")
+        page.context.close()
+        return entry
+
+    entry = asked("finance", "Top vendors in 2016",
+                  "() => { fake.reply({type: 'message', text: 'Here are the vendors.'}); fake.done(); }")
+    check("an answered question is logged with its text", entry[0] == "finance" and entry[1] == "Answered"
+          and entry[4] == "Top vendors in 2016" and entry[3] == len("Here are the vendors."), entry)
+    entry = asked("finance", "Convert to KWD",
+                  "() => { fake.reply({type: 'message', text: \"I can't convert these figures.\"}); fake.done(); }")
+    check("a declined question is logged as Refused", entry[1] == "Refused", entry)
+    entry = asked("finance", "Anything", "() => fake.done()")
+    check("a turn without a reply is logged as NoReply", entry[1] == "NoReply", entry)
+    entry = asked("finance", "Anything", "() => fake.fail(new Error('boom'))")
+    check("a failed turn is logged as Error", entry[1] == "Error", entry)
+    entry = asked("hr", "How many days of leave does Asha have?",
+                  "() => { fake.reply({type: 'message', text: 'Ten days.'}); fake.done(); }")
+    check("an HR question text is never logged", entry[0] == "hr" and entry[4] == "", entry)
+
+
 def main():
     shots = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
     if shots:
@@ -1264,6 +1298,7 @@ def main():
         hr_agent_tests(browser)
         language_tests(browser, shots)
         session_tests(browser)
+        turn_log_tests(browser)
         browser.close()
     print("%d passed, %d failed" % (passed, len(failures)))
     sys.exit(1 if failures else 0)
