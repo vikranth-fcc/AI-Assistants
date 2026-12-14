@@ -1,0 +1,737 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinReportFile</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Builds the report file of a query response in one of four formats: PDF, XLSX, CSV, or DOCX. PDF, XLSX and DOCX
+/// carry the company logo (model resource <c>FCC_FinReportLogo</c>) and the facts of the query; CSV holds the table only.
+/// The rows of the response are replaced by the file, so the caller reads the totals and the file, not the rows.
+/// It changes no business data.
+/// </summary>
+/// <remarks>
+/// The PDF prints Latin text only (other characters print as "?"), like the HR renderer. PDF and DOCX print the
+/// first twelve columns; XLSX and CSV hold all of them. Text cells are never formulas.
+/// </remarks>
+internal final class FCC_FinReportFile
+{
+    private const int MaxPrintColumns = 12;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>attach</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes the file of the requested format into the response and removes the rows from it.
+    /// </summary>
+    public static void attach(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        str                 format = _request.parmOutputFormat();
+        FCC_FinReportTable  table = FCC_FinReportTable::fromRows(_response.parmRows());
+        FCC_FinReportTable  totals = FCC_FinReportTable::fromRows(_response.parmTotals());
+        List                meta = FCC_FinReportFile::metaLines(_response, table.rowCount());
+        str                 title = _response.parmDatasetId() + ' / ' + _response.parmGroupBy();
+        str                 content;
+        str                 extension;
+        str                 mimeType;
+
+        switch (format)
+        {
+            case 'Csv':
+                content = FCC_FinReportFile::csv(table);
+                extension = 'csv';
+                mimeType = 'text/csv';
+                break;
+
+            case 'Xlsx':
+                content = FCC_FinReportFile::xlsx(table, totals, meta, title, _response.parmCalculationBasis());
+                extension = 'xlsx';
+                mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+                break;
+
+            case 'Pdf':
+                content = FCC_FinReportFile::pdf(table, totals, meta, title);
+                extension = 'pdf';
+                mimeType = 'application/pdf';
+                break;
+
+            case 'Docx':
+                content = FCC_FinReportFile::docx(table, totals, meta, title);
+                extension = 'docx';
+                mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                break;
+        }
+
+        str name = strReplace(_response.parmDatasetId(), '.', '-') + '-' + _response.parmGroupBy() + '-'
+            + strReplace(_response.parmAsOfDate(), '-', '') + '.' + extension;
+
+        _response.parmFileName(name);
+        _response.parmFileMimeType(mimeType);
+        _response.parmFileContent(content);
+        _response.parmRows(new List(Types::Class));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>metaLines</Name>
+				<Source><![CDATA[
+    private static List metaLines(FCC_FinQueryResponse _response, int _rowsInFile)
+    {
+        List meta = new List(Types::Container);
+
+        meta.addEnd(['Company', _response.parmDataAreaId()]);
+        meta.addEnd(['Report', _response.parmDatasetId() + ' / ' + _response.parmGroupBy()]);
+        meta.addEnd(['As of', _response.parmAsOfDate()]);
+        meta.addEnd(['Currency', _response.parmCurrencyCode() != '' ? _response.parmCurrencyCode() : _response.parmAccountingCurrencyCode()]);
+        meta.addEnd(['Rows in file', int2Str(_rowsInFile)]);
+        meta.addEnd(['Rows matching', int2Str(_response.parmMatchedRowCount())]);
+        meta.addEnd(['Complete', _response.parmIsComplete() ? 'Yes' : 'No, more rows match than the file holds']);
+        meta.addEnd(['Definitions', _response.parmDefinitionStatus()]);
+        meta.addEnd(['Generated (UTC)', _response.parmRetrievedAtUtc()]);
+
+        return meta;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>escapeXml</Name>
+				<Source><![CDATA[
+    private static str escapeXml(str _value)
+    {
+        str value = System.Text.RegularExpressions.Regex::Replace(_value, '[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]', '');
+
+        return System.Security.SecurityElement::Escape(value);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>csvValue</Name>
+				<Source><![CDATA[
+    // Text is never a formula: a leading = + - or @ gets an apostrophe in front.
+    private static str csvValue(str _value, boolean _isNumber)
+    {
+        str value = _value;
+
+        if (!_isNumber && value != '')
+        {
+            str first = subStr(value, 1, 1);
+
+            if (first == '=' || first == '+' || first == '-' || first == '@')
+            {
+                value = "'" + value;
+            }
+        }
+
+        if (strScan(value, ',', 1, strLen(value)) > 0
+            || strScan(value, '"', 1, strLen(value)) > 0
+            || strScan(value, '\n', 1, strLen(value)) > 0
+            || strScan(value, '\r', 1, strLen(value)) > 0)
+        {
+            value = '"' + strReplace(value, '"', '""') + '"';
+        }
+
+        return value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>csv</Name>
+				<Source><![CDATA[
+    private static str csv(FCC_FinReportTable _table)
+    {
+        System.Text.StringBuilder   builder = new System.Text.StringBuilder();
+        System.IO.MemoryStream      stream = new System.IO.MemoryStream();
+        System.Text.Encoding        encoding = System.Text.Encoding::get_UTF8();
+        int                         columns = _table.columnCount();
+
+        for (int c = 1; c <= columns; c++)
+        {
+            builder.Append((c > 1 ? ',' : '') + FCC_FinReportFile::csvValue(_table.header(c), false));
+        }
+
+        builder.Append('\r\n');
+
+        for (int r = 1; r <= _table.rowCount(); r++)
+        {
+            for (int c = 1; c <= columns; c++)
+            {
+                builder.Append((c > 1 ? ',' : '') + FCC_FinReportFile::csvValue(_table.cellPlain(r, c), _table.isNumber(c)));
+            }
+
+            builder.Append('\r\n');
+        }
+
+        // The byte order mark lets Excel read the file as UTF-8.
+        System.Byte[] mark = encoding.GetPreamble();
+        System.Byte[] bytes = encoding.GetBytes(builder.ToString());
+
+        stream.Write(mark, 0, mark.get_Length());
+        stream.Write(bytes, 0, bytes.get_Length());
+
+        return System.Convert::ToBase64String(stream.ToArray());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setCell</Name>
+				<Source><![CDATA[
+    private static void setCell(OfficeOpenXml.ExcelWorksheet _sheet, int _row, int _column, anytype _value)
+    {
+        var cell = _sheet.get_Cells().get_Item(_row, _column);
+
+        // Text is stored as a value, never as a formula.
+        if (typeOf(_value) == Types::Real)
+        {
+            System.Double number = any2Real(_value);
+            cell.set_Value(number);
+        }
+        else
+        {
+            str text = _value;
+            cell.set_Value(text);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logoPng</Name>
+				<Source><![CDATA[
+    private static System.Byte[] logoPng()
+    {
+        ResourceNode    node = SysResource::getResourceNode(resourceStr(FCC_FinReportLogo));
+        container       data = SysResource::getResourceNodeData(node);
+        BinData         bin = new BinData();
+
+        bin.setData(data);
+
+        return System.Convert::FromBase64String(bin.base64Encode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logoJpeg</Name>
+				<Source><![CDATA[
+    // The logo on a white background as a JPEG, written as Latin-1 text so that it can sit inside the PDF text.
+    private static container logoJpeg()
+    {
+        System.IO.MemoryStream  source = new System.IO.MemoryStream(FCC_FinReportFile::logoPng());
+        System.Drawing.Image    image = System.Drawing.Image::FromStream(source);
+        int                     width = image.get_Width();
+        int                     height = image.get_Height();
+        System.Drawing.Bitmap   bitmap = new System.Drawing.Bitmap(width, height);
+        System.Drawing.Graphics graphics = System.Drawing.Graphics::FromImage(bitmap);
+
+        graphics.Clear(System.Drawing.Color::get_White());
+        graphics.DrawImage(image, 0, 0, width, height);
+        graphics.Dispose();
+
+        System.IO.MemoryStream target = new System.IO.MemoryStream();
+
+        bitmap.Save(target, System.Drawing.Imaging.ImageFormat::get_Jpeg());
+
+        str data = System.Text.Encoding::GetEncoding('iso-8859-1').GetString(target.ToArray());
+
+        return [data, width, height];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>xlsx</Name>
+				<Source><![CDATA[
+    private static str xlsx(FCC_FinReportTable _table, FCC_FinReportTable _totals, List _meta, str _title, str _basis)
+    {
+        System.IO.MemoryStream          stream = new System.IO.MemoryStream();
+        OfficeOpenXml.ExcelPackage      package = new OfficeOpenXml.ExcelPackage();
+        var                             sheets = package.get_Workbook().get_Worksheets();
+        OfficeOpenXml.ExcelWorksheet    sheet = sheets.Add('Report');
+        OfficeOpenXml.ExcelWorksheet    basis = sheets.Add('Basis');
+        System.IO.MemoryStream          logoStream = new System.IO.MemoryStream(FCC_FinReportFile::logoPng());
+        System.Drawing.Image            image = System.Drawing.Image::FromStream(logoStream);
+        int                             columns = _table.columnCount();
+        int                             rowNumber = 6;
+
+        var picture = sheet.get_Drawings().AddPicture('Logo', image);
+
+        picture.SetPosition(0, 4, 0, 4);
+        picture.SetSize(180, 69);
+
+        FCC_FinReportFile::setCell(sheet, rowNumber, 1, _title);
+        sheet.get_Cells().get_Item(rowNumber, 1).get_Style().get_Font().set_Bold(true);
+        rowNumber++;
+
+        ListEnumerator meta = _meta.getEnumerator();
+
+        while (meta.moveNext())
+        {
+            container line = meta.current();
+
+            FCC_FinReportFile::setCell(sheet, rowNumber, 1, conPeek(line, 1));
+            FCC_FinReportFile::setCell(sheet, rowNumber, 2, conPeek(line, 2));
+            rowNumber++;
+        }
+
+        rowNumber++;
+
+        int headerRow = rowNumber;
+
+        for (int c = 1; c <= columns; c++)
+        {
+            FCC_FinReportFile::setCell(sheet, headerRow, c, _table.header(c));
+        }
+
+        if (columns > 0)
+        {
+            sheet.get_Cells().get_Item(headerRow, 1, headerRow, columns).get_Style().get_Font().set_Bold(true);
+        }
+
+        for (int r = 1; r <= _table.rowCount(); r++)
+        {
+            rowNumber++;
+
+            for (int c = 1; c <= columns; c++)
+            {
+                FCC_FinReportFile::setCell(sheet, rowNumber, c, _table.cellValue(r, c));
+            }
+        }
+
+        if (columns > 0 && _table.rowCount() > 0)
+        {
+            sheet.get_Cells().get_Item(headerRow, 1, rowNumber, columns).set_AutoFilter(true);
+            sheet.get_Cells().get_Item(headerRow + 1, 1, rowNumber, columns).get_Style().get_Numberformat().set_Format('#,##0.00');
+        }
+
+        // Totals of every matching row, also those not in the table.
+        if (_totals.rowCount() > 0)
+        {
+            rowNumber += 2;
+            FCC_FinReportFile::setCell(sheet, rowNumber, 1, 'Totals');
+            sheet.get_Cells().get_Item(rowNumber, 1).get_Style().get_Font().set_Bold(true);
+            rowNumber++;
+
+            for (int c = 1; c <= _totals.columnCount(); c++)
+            {
+                FCC_FinReportFile::setCell(sheet, rowNumber, c, _totals.header(c));
+            }
+
+            sheet.get_Cells().get_Item(rowNumber, 1, rowNumber, _totals.columnCount()).get_Style().get_Font().set_Bold(true);
+
+            for (int r = 1; r <= _totals.rowCount(); r++)
+            {
+                rowNumber++;
+
+                for (int c = 1; c <= _totals.columnCount(); c++)
+                {
+                    FCC_FinReportFile::setCell(sheet, rowNumber, c, _totals.cellValue(r, c));
+                }
+            }
+        }
+
+        sheet.get_Cells().AutoFitColumns(8, 45);
+
+        FCC_FinReportFile::setCell(basis, 1, 1, 'Basis and limits');
+        basis.get_Cells().get_Item(1, 1).get_Style().get_Font().set_Bold(true);
+        FCC_FinReportFile::setCell(basis, 2, 1, _basis);
+
+        package.SaveAs(stream);
+
+        return System.Convert::ToBase64String(stream.ToArray());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pdfText</Name>
+				<Source><![CDATA[
+    // PDF text: Latin-1 only, with string delimiters escaped.
+    private static str pdfText(str _value)
+    {
+        str value = System.Text.RegularExpressions.Regex::Replace(_value, '[^\\x20-\\x7E\\xA0-\\xFF]', '?');
+
+        value = strReplace(value, '\\', '\\\\');
+        value = strReplace(value, '(', '\\(');
+
+        return strReplace(value, ')', '\\)');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>number</Name>
+				<Source><![CDATA[
+    private static str number(real _value)
+    {
+        return FCC_FinReportTable::format(_value, '0.##');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pdfLine</Name>
+				<Source><![CDATA[
+    private static str pdfLine(int _font, real _x, real _y, int _size, str _text)
+    {
+        return 'BT /F' + int2Str(_font) + ' ' + int2Str(_size) + ' Tf ' + FCC_FinReportFile::number(_x) + ' '
+            + FCC_FinReportFile::number(_y) + ' Td (' + FCC_FinReportFile::pdfText(_text) + ') Tj ET\n';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fit</Name>
+				<Source><![CDATA[
+    private static str fit(str _text, int _maxChars)
+    {
+        return strLen(_text) > _maxChars ? subStr(_text, 1, _maxChars - 1) + '.' : _text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pageStart</Name>
+				<Source><![CDATA[
+    // Starts a page: the logo, title, and facts on the first, a short title on the others, then the column titles.
+    private static real pageStart(System.Text.StringBuilder _page, boolean _first, str _title, List _meta,
+        FCC_FinReportTable _table, int _columns, real _columnWidth, int _maxChars)
+    {
+        real y;
+
+        if (_first)
+        {
+            _page.Append('q 130 0 0 50 36 509 cm /Im1 Do Q\n');
+            _page.Append(FCC_FinReportFile::pdfLine(2, 190, 540, 14, _title));
+
+            y = 492;
+
+            ListEnumerator meta = _meta.getEnumerator();
+
+            while (meta.moveNext())
+            {
+                container line = meta.current();
+
+                _page.Append(FCC_FinReportFile::pdfLine(1, 36, y, 8, conPeek(line, 1) + ': ' + conPeek(line, 2)));
+                y -= 10;
+            }
+
+            y -= 8;
+        }
+        else
+        {
+            _page.Append(FCC_FinReportFile::pdfLine(2, 36, 559, 9, _title));
+            y = 540;
+        }
+
+        for (int c = 1; c <= _columns; c++)
+        {
+            _page.Append(FCC_FinReportFile::pdfLine(2, 36 + (c - 1) * _columnWidth, y, 7, FCC_FinReportFile::fit(_table.header(c), _maxChars)));
+        }
+
+        return y - 11;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pdf</Name>
+				<Source><![CDATA[
+    private static str pdf(FCC_FinReportTable _table, FCC_FinReportTable _totals, List _meta, str _title)
+    {
+        int     columns = min(_table.columnCount(), MaxPrintColumns);
+        real    columnWidth = columns > 0 ? (842 - 72) / columns : 0;
+        int     maxChars = max(4, real2int(trunc(columnWidth / 3.9)));
+        List    pages = new List(Types::String);
+        System.Text.StringBuilder page = new System.Text.StringBuilder();
+        real    y = FCC_FinReportFile::pageStart(page, true, _title, _meta, _table, columns, columnWidth, maxChars);
+
+        for (int r = 1; r <= _table.rowCount(); r++)
+        {
+            if (y < 47)
+            {
+                pages.addEnd(page.ToString());
+                page = new System.Text.StringBuilder();
+                y = FCC_FinReportFile::pageStart(page, false, _title, _meta, _table, columns, columnWidth, maxChars);
+            }
+
+            for (int c = 1; c <= columns; c++)
+            {
+                str text = FCC_FinReportFile::fit(_table.cellText(r, c), maxChars);
+                real x = 36 + (c - 1) * columnWidth;
+
+                if (_table.isNumber(c))
+                {
+                    x = max(x, x + columnWidth - 4 - strLen(text) * 3.9);
+                }
+
+                page.Append(FCC_FinReportFile::pdfLine(1, x, y, 7, text));
+            }
+
+            y -= 11;
+        }
+
+        if (_table.columnCount() > columns)
+        {
+            y -= 6;
+            page.Append(FCC_FinReportFile::pdfLine(1, 36, y, 7, strFmt('%1 more columns are in the Excel or CSV file.', _table.columnCount() - columns)));
+            y -= 11;
+        }
+
+        // Totals, one line for each row.
+        for (int r = 1; r <= _totals.rowCount(); r++)
+        {
+            if (y < 58)
+            {
+                pages.addEnd(page.ToString());
+                page = new System.Text.StringBuilder();
+                y = FCC_FinReportFile::pageStart(page, false, _title, _meta, _table, columns, columnWidth, maxChars);
+            }
+
+            str line = r == 1 ? 'Totals: ' : '';
+
+            for (int c = 1; c <= min(_totals.columnCount(), 8); c++)
+            {
+                line += _totals.header(c) + ' ' + _totals.cellText(r, c) + (c < min(_totals.columnCount(), 8) ? '; ' : '');
+            }
+
+            page.Append(FCC_FinReportFile::pdfLine(2, 36, y - 4, 7, FCC_FinReportFile::fit(line, 230)));
+            y -= 11;
+        }
+
+        pages.addEnd(page.ToString());
+
+        return FCC_FinReportFile::pdfDocument(pages);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pdfDocument</Name>
+				<Source><![CDATA[
+    private static str pdfDocument(List _pages)
+    {
+        System.Text.StringBuilder   document = new System.Text.StringBuilder();
+        List                        offsets = new List(Types::Integer);
+        int                         pageCount = _pages.elements();
+        ListEnumerator              pages = _pages.getEnumerator();
+        container                   logo = FCC_FinReportFile::logoJpeg();
+        str                         jpeg = conPeek(logo, 1);
+        str                         kids;
+
+        for (int i = 0; i < pageCount; i++)
+        {
+            kids += strFmt('%1 0 R ', 6 + i * 2);
+        }
+
+        document.Append('%PDF-1.4\n');
+        offsets.addEnd(document.get_Length());
+        document.Append('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        offsets.addEnd(document.get_Length());
+        document.Append('2 0 obj\n<< /Type /Pages /Kids [' + kids + '] /Count ' + int2Str(pageCount) + ' >>\nendobj\n');
+        offsets.addEnd(document.get_Length());
+        document.Append('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n');
+        offsets.addEnd(document.get_Length());
+        document.Append('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n');
+        offsets.addEnd(document.get_Length());
+        document.Append('5 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + int2Str(conPeek(logo, 2)) + ' /Height ' + int2Str(conPeek(logo, 3))
+            + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + int2Str(strLen(jpeg)) + ' >>\nstream\n');
+        document.Append(jpeg);
+        document.Append('\nendstream\nendobj\n');
+
+        int number = 6;
+
+        while (pages.moveNext())
+        {
+            str content = pages.current();
+
+            offsets.addEnd(document.get_Length());
+            document.Append(int2Str(number) + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Im1 5 0 R >> >> /Contents '
+                + int2Str(number + 1) + ' 0 R >>\nendobj\n');
+            offsets.addEnd(document.get_Length());
+            document.Append(int2Str(number + 1) + ' 0 obj\n<< /Length ' + int2Str(strLen(content)) + ' >>\nstream\n' + content + 'endstream\nendobj\n');
+            number += 2;
+        }
+
+        int             start = document.get_Length();
+        ListEnumerator  positions = offsets.getEnumerator();
+
+        document.Append('xref\n0 ' + int2Str(number) + '\n0000000000 65535 f \n');
+
+        while (positions.moveNext())
+        {
+            int position = positions.current();
+            document.Append(strRep('0', 10 - strLen(int2Str(position))) + int2Str(position) + ' 00000 n \n');
+        }
+
+        document.Append('trailer\n<< /Size ' + int2Str(number) + ' /Root 1 0 R >>\nstartxref\n' + int2Str(start) + '\n%%EOF\n');
+
+        return System.Convert::ToBase64String(
+            System.Text.Encoding::GetEncoding('iso-8859-1').GetBytes(document.ToString()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>zipAdd</Name>
+				<Source><![CDATA[
+    private static void zipAdd(System.IO.Compression.ZipArchive _zip, str _name, System.Byte[] _bytes)
+    {
+        System.IO.Compression.ZipArchiveEntry entry = _zip.CreateEntry(_name);
+        System.IO.Stream entryStream = entry.Open();
+
+        entryStream.Write(_bytes, 0, _bytes.get_Length());
+        entryStream.Close();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>docxParagraph</Name>
+				<Source><![CDATA[
+    private static str docxParagraph(str _text, boolean _bold, int _size)
+    {
+        return '<w:p><w:pPr><w:spacing w:after="40"/></w:pPr><w:r><w:rPr>' + (_bold ? '<w:b/>' : '') + '<w:sz w:val="' + int2Str(_size)
+            + '"/></w:rPr><w:t xml:space="preserve">' + FCC_FinReportFile::escapeXml(_text) + '</w:t></w:r></w:p>';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>docxCell</Name>
+				<Source><![CDATA[
+    private static str docxCell(str _text, int _width, boolean _bold, boolean _right)
+    {
+        return '<w:tc><w:tcPr><w:tcW w:w="' + int2Str(_width) + '" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/>'
+            + (_right ? '<w:jc w:val="right"/>' : '') + '</w:pPr><w:r><w:rPr>' + (_bold ? '<w:b/>' : '') + '<w:sz w:val="14"/></w:rPr><w:t xml:space="preserve">'
+            + FCC_FinReportFile::escapeXml(_text) + '</w:t></w:r></w:p></w:tc>';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>docxTable</Name>
+				<Source><![CDATA[
+    private static str docxTable(FCC_FinReportTable _table, int _columns)
+    {
+        System.Text.StringBuilder   builder = new System.Text.StringBuilder();
+        int                         width = _columns > 0 ? 15398 div _columns : 0;
+
+        if (_columns == 0)
+        {
+            return '';
+        }
+
+        builder.Append('<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'
+            + '<w:top w:val="single" w:sz="4" w:space="0" w:color="999999"/><w:left w:val="single" w:sz="4" w:space="0" w:color="999999"/>'
+            + '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="999999"/><w:right w:val="single" w:sz="4" w:space="0" w:color="999999"/>'
+            + '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="999999"/>'
+            + '</w:tblBorders></w:tblPr><w:tr><w:trPr><w:tblHeader/></w:trPr>');
+
+        for (int c = 1; c <= _columns; c++)
+        {
+            builder.Append(FCC_FinReportFile::docxCell(_table.header(c), width, true, false));
+        }
+
+        builder.Append('</w:tr>');
+
+        for (int r = 1; r <= _table.rowCount(); r++)
+        {
+            builder.Append('<w:tr>');
+
+            for (int c = 1; c <= _columns; c++)
+            {
+                builder.Append(FCC_FinReportFile::docxCell(_table.cellText(r, c), width, false, _table.isNumber(c)));
+            }
+
+            builder.Append('</w:tr>');
+        }
+
+        builder.Append('</w:tbl>');
+
+        return builder.ToString();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>docx</Name>
+				<Source><![CDATA[
+    private static str docx(FCC_FinReportTable _table, FCC_FinReportTable _totals, List _meta, str _title)
+    {
+        System.IO.MemoryStream          stream = new System.IO.MemoryStream();
+        System.Text.Encoding            encoding = System.Text.Encoding::get_UTF8();
+        System.Text.StringBuilder       body = new System.Text.StringBuilder();
+        int                             columns = min(_table.columnCount(), MaxPrintColumns);
+        str                             xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+
+        body.Append('<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1800000" cy="691000"/>'
+            + '<wp:docPr id="1" name="Logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+            + '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+            + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+            + '<pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+            + '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1800000" cy="691000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+            + '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>');
+
+        body.Append(FCC_FinReportFile::docxParagraph(_title, true, 32));
+
+        ListEnumerator meta = _meta.getEnumerator();
+
+        while (meta.moveNext())
+        {
+            container line = meta.current();
+
+            body.Append(FCC_FinReportFile::docxParagraph(conPeek(line, 1) + ': ' + conPeek(line, 2), false, 18));
+        }
+
+        body.Append(FCC_FinReportFile::docxParagraph('', false, 12));
+        body.Append(FCC_FinReportFile::docxTable(_table, columns));
+
+        if (_table.columnCount() > columns)
+        {
+            body.Append(FCC_FinReportFile::docxParagraph(strFmt('%1 more columns are in the Excel or CSV file.', _table.columnCount() - columns), false, 16));
+        }
+
+        if (_totals.rowCount() > 0)
+        {
+            body.Append(FCC_FinReportFile::docxParagraph('Totals', true, 20));
+            body.Append(FCC_FinReportFile::docxTable(_totals, min(_totals.columnCount(), MaxPrintColumns)));
+        }
+
+        str document = xmlHeader + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+            + 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+            + 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body.ToString()
+            + '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr>'
+            + '</w:body></w:document>';
+
+        System.IO.Compression.ZipArchive zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode::Create, true);
+
+        FCC_FinReportFile::zipAdd(zip, '[Content_Types].xml', encoding.GetBytes(xmlHeader
+            + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            + '<Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>'
+            + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'));
+        FCC_FinReportFile::zipAdd(zip, '_rels/.rels', encoding.GetBytes(xmlHeader
+            + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'));
+        FCC_FinReportFile::zipAdd(zip, 'word/_rels/document.xml.rels', encoding.GetBytes(xmlHeader
+            + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            + '<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/></Relationships>'));
+        FCC_FinReportFile::zipAdd(zip, 'word/document.xml', encoding.GetBytes(document));
+        FCC_FinReportFile::zipAdd(zip, 'word/media/logo.png', FCC_FinReportFile::logoPng());
+
+        zip.Dispose();
+
+        return System.Convert::ToBase64String(stream.ToArray());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

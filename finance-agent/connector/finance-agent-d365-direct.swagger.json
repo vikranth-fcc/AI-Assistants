@@ -544,6 +544,8 @@
             "department": { "type": "string", "x-ms-summary": "Department", "description": "GL datasets only: one department dimension value. Empty means all." },
             "compareTo": { "type": "string", "x-ms-summary": "Compare to", "description": "Ledger comparisons only: PreviousPeriod (empty means this) or SamePeriodLastYear. Not with compare dates.", "enum": ["", "PreviousPeriod", "SamePeriodLastYear"] },
             "increasesOnly": { "type": "boolean", "default": false, "x-ms-summary": "Increases only", "description": "GL.Expenses only: list only rows that increased." },
+            "outputFormat": { "type": "string", "default": "", "x-ms-summary": "Report file format", "description": "For the report flow only; the agent must leave it empty. Pdf, Xlsx, Csv, or Docx: the response then holds the file and the totals, not the rows. The file holds up to 5,000 rows.", "enum": ["", "Pdf", "Xlsx", "Csv", "Docx"] },
+            "excludeYearEndEntries": { "type": "boolean", "default": false, "x-ms-summary": "Exclude year-end entries", "description": "GL.Expenses and GL.Transactions only: leave out opening and closing (year-end) entries. Default false: they are included." },
             "bookId": { "type": "string", "x-ms-summary": "Depreciation book", "description": "FA.Acquisitions only: one depreciation book. Required when several books hold acquisitions (error BOOK_REQUIRED)." },
             "assetGroup": { "type": "string", "x-ms-summary": "Asset group", "description": "FA.Acquisitions only: one asset group. Empty means all." }
           }
@@ -837,7 +839,10 @@
             }
           }
         },
-        "accountingCurrencyCode": { "type": "string" }
+        "accountingCurrencyCode": { "type": "string" },
+        "fileName": { "type": "string", "x-ms-summary": "File name", "description": "Set only when outputFormat was sent." },
+        "fileMimeType": { "type": "string", "x-ms-summary": "File type" },
+        "fileContent": { "type": "string", "x-ms-summary": "File content (base64)", "description": "The report file, base64. Only the report flow reads it." }
       }
     }
   }

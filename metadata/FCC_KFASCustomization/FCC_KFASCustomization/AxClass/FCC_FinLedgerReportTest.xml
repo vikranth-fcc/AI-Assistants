@@ -645,7 +645,25 @@ internal final class FCC_FinLedgerReportTest extends SysTestCase
         request.parmMainAccounts().addEnd(AccountA);
         request.parmMainAccounts().addEnd(AccountOther);
 
-        this.assertEquals(100.0, this.total(this.query(request)).parmAccountingAmount());
+        // FIN-33: opening and closing entries of the same layer count by default, and the total says so.
+        FCC_FinQueryResponse withYearEnd = this.query(request);
+
+        this.assertEquals(3100.0, this.total(withYearEnd).parmAccountingAmount());
+        this.assertFlag(this.total(withYearEnd), 'IncludesYearEndEntries');
+
+        // The user can leave them out: operating periods only, and no flag.
+        request.parmExcludeYearEndEntries(true);
+
+        FCC_FinQueryResponse withoutYearEnd = this.query(request);
+
+        this.assertEquals(100.0, this.total(withoutYearEnd).parmAccountingAmount());
+        this.assertFlag(this.total(withoutYearEnd), 'IncludesYearEndEntries', false);
+
+        // The switch is for expense and voucher datasets only.
+        FCC_FinQueryRequest balances = this.request('GL.Balances', 'MainAccount', '', '2029-12-31');
+
+        balances.parmExcludeYearEndEntries(true);
+        this.query(balances, 'INVALID_PARAMETER');
 
         // June has no expense posting at all: that is said, and not shown as a plain zero.
         FCC_FinQueryResponse response = this.query(this.forAccounts('GL.Expenses', 'AccountChange', '', '2029-06-30'));

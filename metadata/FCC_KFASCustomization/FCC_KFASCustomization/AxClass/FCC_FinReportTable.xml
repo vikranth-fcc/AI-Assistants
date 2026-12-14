@@ -1,0 +1,412 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinReportTable</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A result table for a report file: the columns that hold a value, in a readable order, and the rows as
+/// typed cells. It is built from the rows of a query response by reading the parm methods of
+/// <c>FCC_FinQueryRow</c>, so every catalogued dataset can be written to a file without its own layout.
+/// </summary>
+internal final class FCC_FinReportTable
+{
+    private Map     columns;
+    private Map     rows;
+    private Set     textColumns;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    private void new()
+    {
+        columns = new Map(Types::Integer, Types::String);
+        rows = new Map(Types::Integer, Types::Class);
+        textColumns = new Set(Types::String);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fromRows</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the rows. A column is kept only when at least one row holds a value (not empty, not zero).
+    /// </summary>
+    public static FCC_FinReportTable fromRows(List _rows)
+    {
+        FCC_FinReportTable  table = new FCC_FinReportTable();
+        DictClass           dictClass = new DictClass(classNum(FCC_FinQueryRow));
+        List                methodNames = new List(Types::String);
+        Set                 used = new Set(Types::String);
+
+        if (!_rows || _rows.elements() == 0)
+        {
+            return table;
+        }
+
+        for (int i = 1; i <= dictClass.objectMethodCnt(); i++)
+        {
+            str name = dictClass.objectMethod(i);
+
+            if (strLen(name) > 4 && subStr(name, 1, 4) == 'parm')
+            {
+                methodNames.addEnd(name);
+            }
+        }
+
+        ListEnumerator rowEnumerator = _rows.getEnumerator();
+
+        while (rowEnumerator.moveNext())
+        {
+            Object          row = rowEnumerator.current();
+            Map             cells = new Map(Types::String, Types::AnyType);
+            ListEnumerator  names = methodNames.getEnumerator();
+
+            while (names.moveNext())
+            {
+                str         method = names.current();
+                str         column = strLwr(subStr(method, 5, 1)) + subStr(method, 6, strLen(method) - 5);
+                anytype     value = dictClass.callObject(method, row);
+
+                switch (typeOf(value))
+                {
+                    case Types::String:
+                        str text = value;
+
+                        if (text != '')
+                        {
+                            cells.insert(column, text);
+                            used.add(column);
+                            table.markText(column);
+                        }
+                        break;
+
+                    case Types::Real:
+                        real number = value;
+
+                        if (number != 0)
+                        {
+                            cells.insert(column, number);
+                            used.add(column);
+                        }
+                        break;
+
+                    case Types::Integer:
+                        int whole = value;
+
+                        if (whole != 0)
+                        {
+                            cells.insert(column, whole);
+                            used.add(column);
+                        }
+                        break;
+
+                    case Types::Int64:
+                        int64 big = value;
+
+                        if (big != 0)
+                        {
+                            cells.insert(column, big);
+                            used.add(column);
+                        }
+                        break;
+                }
+            }
+
+            table.addRow(cells);
+        }
+
+        // Identifying text first, then other text, then numbers, then descriptions and flags.
+        for (int tier = 0; tier <= 3; tier++)
+        {
+            ListEnumerator names = methodNames.getEnumerator();
+
+            while (names.moveNext())
+            {
+                str method = names.current();
+                str column = strLwr(subStr(method, 5, 1)) + subStr(method, 6, strLen(method) - 5);
+
+                if (used.in(column) && FCC_FinReportTable::tier(column, table.isTextColumn(column)) == tier)
+                {
+                    table.addColumn(column);
+                }
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markText</Name>
+				<Source><![CDATA[
+    private void markText(str _column)
+    {
+        textColumns.add(_column);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isTextColumn</Name>
+				<Source><![CDATA[
+    private boolean isTextColumn(str _column)
+    {
+        return textColumns.in(_column);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addRow</Name>
+				<Source><![CDATA[
+    private void addRow(Map _cells)
+    {
+        rows.insert(rows.elements() + 1, _cells);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addColumn</Name>
+				<Source><![CDATA[
+    private void addColumn(str _column)
+    {
+        columns.insert(columns.elements() + 1, _column);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tier</Name>
+				<Source><![CDATA[
+    private static int tier(str _column, boolean _isText)
+    {
+        str lower = strLwr(_column);
+
+        if (lower == 'flags' || lower == 'description' || lower == 'calculationbasis')
+        {
+            return 3;
+        }
+
+        if (!_isText)
+        {
+            return 2;
+        }
+
+        if (strScan(lower, 'account', 1, strLen(lower)) > 0
+            || strScan(lower, 'name', 1, strLen(lower)) > 0
+            || strScan(lower, 'number', 1, strLen(lower)) > 0
+            || strScan(lower, 'voucher', 1, strLen(lower)) > 0
+            || strScan(lower, 'date', 1, strLen(lower)) > 0
+            || strScan(lower, 'id', 1, strLen(lower)) > 0
+            || strScan(lower, 'code', 1, strLen(lower)) > 0)
+        {
+            return 0;
+        }
+
+        return 1;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>columnCount</Name>
+				<Source><![CDATA[
+    public int columnCount()
+    {
+        return columns.elements();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rowCount</Name>
+				<Source><![CDATA[
+    public int rowCount()
+    {
+        return rows.elements();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>columnName</Name>
+				<Source><![CDATA[
+    public str columnName(int _column)
+    {
+        return this.nameAt(_column);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>nameAt</Name>
+				<Source><![CDATA[
+    private str nameAt(int _column)
+    {
+        return columns.exists(_column) ? columns.lookup(_column) : '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>header</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A column title in words: "outstandingAmount" becomes "Outstanding amount".
+    /// </summary>
+    public str header(int _column)
+    {
+        str name = this.nameAt(_column);
+        str title;
+
+        for (int i = 1; i <= strLen(name); i++)
+        {
+            str character = subStr(name, i, 1);
+
+            if (i == 1)
+            {
+                title = strUpr(character);
+            }
+            else if (strCmp(character, strLwr(character)) != 0)
+            {
+                title += ' ' + strLwr(character);
+            }
+            else
+            {
+                title += character;
+            }
+        }
+
+        return title;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isNumber</Name>
+				<Source><![CDATA[
+    public boolean isNumber(int _column)
+    {
+        return !textColumns.in(this.nameAt(_column));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cellOf</Name>
+				<Source><![CDATA[
+    private anytype cellOf(int _row, int _column)
+    {
+        str name = this.nameAt(_column);
+
+        if (!rows.exists(_row))
+        {
+            return '';
+        }
+
+        Map cells = rows.lookup(_row);
+
+        return cells.exists(name) ? cells.lookup(name) : '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>format</Name>
+				<Source><![CDATA[
+    public static str format(real _value, str _format)
+    {
+        System.Double number = _value;
+
+        return number.ToString(_format, System.Globalization.CultureInfo::get_InvariantCulture());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cellText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The cell as text for people: numbers with thousands separators and two decimals (invariant format).
+    /// </summary>
+    public str cellText(int _row, int _column)
+    {
+        anytype value = this.cellOf(_row, _column);
+
+        switch (typeOf(value))
+        {
+            case Types::Real:
+                real number = value;
+                return FCC_FinReportTable::format(number, 'N2');
+            case Types::Integer:
+                int whole = value;
+                return int2Str(whole);
+            case Types::Int64:
+                int64 big = value;
+                return int642Str(big);
+        }
+
+        str text = value;
+
+        return text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cellPlain</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The cell as text for files read by programs: no thousands separators, a dot as decimal separator.
+    /// </summary>
+    public str cellPlain(int _row, int _column)
+    {
+        anytype value = this.cellOf(_row, _column);
+
+        if (typeOf(value) == Types::Real)
+        {
+            real number = value;
+
+            return FCC_FinReportTable::format(number, '0.00####');
+        }
+
+        return this.cellText(_row, _column);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cellValue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The cell as a value: a real for numbers, text otherwise (empty text when the row has no value).
+    /// </summary>
+    public anytype cellValue(int _row, int _column)
+    {
+        anytype value = this.cellOf(_row, _column);
+
+        switch (typeOf(value))
+        {
+            case Types::Integer:
+                int whole = value;
+                real fromWhole = whole;
+                return fromWhole;
+            case Types::Int64:
+                int64 big = value;
+                real fromBig = big;
+                return fromBig;
+        }
+
+        return value;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

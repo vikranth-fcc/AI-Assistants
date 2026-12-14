@@ -1,0 +1,348 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinReportFileTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Report files (FIN-38): the table is read from the rows, the four formats are real files that carry the logo,
+/// text is never a formula, and the rows leave the response.
+/// </summary>
+/// <remarks>
+/// The files are built from rows made in the test, so no data is posted and no company data is read.
+/// </remarks>
+[SysTestCaseDataDependencyAttribute('USMF')]
+internal final class FCC_FinReportFileTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+
+        SecurityRole        role;
+        SecurityUserRole    userRole;
+
+        select firstonly RecId from role
+            where role.AotName == roleStr(FCC_FinanceAgentReader);
+
+        this.assertNotEqual(0, role.RecId);
+
+        select firstonly RecId from userRole
+            where userRole.User         == curUserId()
+               && userRole.SecurityRole == role.RecId;
+
+        if (!userRole.RecId)
+        {
+            userRole.User             = curUserId();
+            userRole.SecurityRole     = role.RecId;
+            userRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
+            userRole.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(str _account, str _name, real _amount)
+    {
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+        row.parmVendorAccount(_account);
+        row.parmVendorName(_name);
+        row.parmOutstandingAmount(_amount);
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>response</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse response()
+    {
+        FCC_FinQueryResponse response = new FCC_FinQueryResponse();
+
+        response.parmDatasetId('AP.OpenVendorInvoices');
+        response.parmGroupBy('Vendor');
+        response.parmDataAreaId('USMF');
+        response.parmAsOfDate('2026-12-14');
+        response.parmCurrencyCode('USD');
+        response.parmDefinitionStatus('Draft');
+        response.parmCalculationBasis('Test basis.');
+        response.parmRetrievedAtUtc('2026-12-14T10:00:00Z');
+        response.parmMatchedRowCount(3);
+        response.parmIsComplete(true);
+        response.parmRows(new List(Types::Class));
+        response.parmRows().addEnd(this.row('V-1', 'Contoso, Ltd', 1234.5));
+        response.parmRows().addEnd(this.row('V-2', '=SUM(1+1)', -50));
+        response.parmRows().addEnd(this.row('V-3', 'Fabrikam', 0.25));
+
+        FCC_FinQueryRow total = new FCC_FinQueryRow();
+
+        total.parmCurrencyCode('USD');
+        total.parmOutstandingAmount(1184.75);
+        response.parmTotals(new List(Types::Class));
+        response.parmTotals().addEnd(total);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>build</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse build(str _format)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+        FCC_FinQueryResponse response = this.response();
+
+        request.parmOutputFormat(_format);
+        FCC_FinReportFile::attach(request, response);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bytes</Name>
+				<Source><![CDATA[
+    private System.Byte[] bytes(FCC_FinQueryResponse _response)
+    {
+        return System.Convert::FromBase64String(_response.parmFileContent());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testTableColumnsAndOrder</Name>
+				<Source><![CDATA[
+    // Only columns with a value are kept; identifying text comes first, amounts after.
+    [SysTestMethodAttribute]
+    public void testTableColumnsAndOrder()
+    {
+        FCC_FinReportTable table = FCC_FinReportTable::fromRows(this.response().parmRows());
+
+        this.assertEquals(3, table.columnCount());
+        this.assertEquals(3, table.rowCount());
+        this.assertEquals('vendorAccount', table.columnName(1));
+        this.assertEquals('vendorName', table.columnName(2));
+        this.assertEquals('outstandingAmount', table.columnName(3));
+        this.assertEquals('Outstanding amount', table.header(3));
+        this.assertEquals(true, table.isNumber(3));
+        this.assertEquals('1,234.50', table.cellText(1, 3));
+        this.assertEquals('1234.50', table.cellPlain(1, 3));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCsv</Name>
+				<Source><![CDATA[
+    // CSV: UTF-8 with a mark, quoted commas, no formula from text, numbers stay numbers.
+    [SysTestMethodAttribute]
+    public void testCsv()
+    {
+        FCC_FinQueryResponse response = this.build('Csv');
+        str text = System.Text.Encoding::get_UTF8().GetString(this.bytes(response));
+
+        this.assertEquals('text/csv', response.parmFileMimeType(), subStr(text, 1, 300));
+        this.assertEquals('AP-OpenVendorInvoices-Vendor-20261214.csv', response.parmFileName());
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals(true, strScan(text, 'Vendor account,Vendor name,Outstanding amount', 1, strLen(text)) > 0, subStr(text, 1, 400));
+        this.assertEquals(true, strScan(text, '"Contoso, Ltd"', 1, strLen(text)) > 0, subStr(text, 1, 400));
+        this.assertEquals(true, strScan(text, "'=SUM(1+1)", 1, strLen(text)) > 0, subStr(text, 1, 400));
+        this.assertEquals(true, strScan(text, '-50.00', 1, strLen(text)) > 0, subStr(text, 1, 400));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testPdf</Name>
+				<Source><![CDATA[
+    // PDF: a real file with the logo as an image and the text of the report.
+    [SysTestMethodAttribute]
+    public void testPdf()
+    {
+        FCC_FinQueryResponse response = this.build('Pdf');
+        System.Byte[] bytes = this.bytes(response);
+        str text = System.Text.Encoding::GetEncoding('iso-8859-1').GetString(bytes);
+        System.String raw = text;
+
+        this.assertEquals('application/pdf', response.parmFileMimeType());
+        this.assertEquals('%PDF-1.4', subStr(text, 1, 8));
+        this.assertEquals(true, strLen(text) > 5000, strFmt('Length %1', strLen(text)));
+        this.assertEquals(true, raw.IndexOf('/DCTDecode', System.StringComparison::Ordinal) >= 0, '/DCTDecode');
+        this.assertEquals(true, raw.IndexOf('Contoso, Ltd', System.StringComparison::Ordinal) >= 0, 'Contoso, Ltd');
+        this.assertEquals(true, raw.IndexOf('%%EOF', System.StringComparison::Ordinal) >= 0, '%%EOF');
+        this.assertEquals(0, response.parmRows().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testXlsx</Name>
+				<Source><![CDATA[
+    // XLSX: a zip package that holds the logo picture.
+    [SysTestMethodAttribute]
+    public void testXlsx()
+    {
+        FCC_FinQueryResponse response = this.build('Xlsx');
+        System.Byte[] bytes = this.bytes(response);
+
+        this.assertEquals('PK', subStr(System.Text.Encoding::GetEncoding('iso-8859-1').GetString(bytes), 1, 2));
+
+        System.IO.MemoryStream stream = new System.IO.MemoryStream(bytes);
+        System.IO.Compression.ZipArchive zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode::Read);
+        boolean hasPicture;
+
+        for (int i = 0; i < zip.get_Entries().get_Count(); i++)
+        {
+            if (strScan(zip.get_Entries().get_Item(i).get_FullName(), 'xl/media/', 1, 200) > 0)
+            {
+                hasPicture = true;
+            }
+        }
+
+        zip.Dispose();
+
+        this.assertEquals(true, hasPicture);
+        this.assertEquals('AP-OpenVendorInvoices-Vendor-20261214.xlsx', response.parmFileName());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testDocx</Name>
+				<Source><![CDATA[
+    // DOCX: a zip package with the document, the logo, and the text.
+    [SysTestMethodAttribute]
+    public void testDocx()
+    {
+        FCC_FinQueryResponse response = this.build('Docx');
+        System.Byte[] bytes = this.bytes(response);
+        System.IO.MemoryStream stream = new System.IO.MemoryStream(bytes);
+        System.IO.Compression.ZipArchive zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode::Read);
+
+        this.assertEquals(true, zip.GetEntry('word/media/logo.png') != null);
+
+        System.IO.Compression.ZipArchiveEntry entry = zip.GetEntry('word/document.xml');
+        System.IO.StreamReader reader = new System.IO.StreamReader(entry.Open());
+        str xml = reader.ReadToEnd();
+
+        reader.Dispose();
+        zip.Dispose();
+
+        this.assertEquals(true, strScan(xml, 'Contoso, Ltd', 1, strLen(xml)) > 0, subStr(xml, 1, 400));
+        this.assertEquals(true, strScan(xml, 'rIdLogo', 1, strLen(xml)) > 0, subStr(xml, 1, 400));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRequestFormat</Name>
+				<Source><![CDATA[
+    // Only the four formats are accepted.
+    [SysTestMethodAttribute]
+    public void testRequestFormat()
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDataAreaId('USMF');
+        request.parmDatasetId('AP.OpenVendorInvoices');
+        request.parmGroupBy('Vendor');
+        request.parmAsOfDate('2026-12-14');
+        request.parmCurrencyCode('USD');
+        request.parmTop(10);
+        request.parmOutputFormat('Odt');
+
+        this.assertEquals('INVALID_PARAMETER', FCC_FinQueryValidator::validate(request));
+
+        request.parmOutputFormat('Pdf');
+
+        this.assertEquals('', FCC_FinQueryValidator::validate(request));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>serviceRequest</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest serviceRequest(str _groupBy, int _top, str _format)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDataAreaId('USMF');
+        request.parmDatasetId('AP.OpenVendorInvoices');
+        request.parmGroupBy(_groupBy);
+        request.parmAsOfDate(FCC_FinanceAgentGuard::toIsoDate(DateTimeUtil::getToday(DateTimeUtil::getUserPreferredTimeZone())));
+        request.parmCurrencyCode('USD');
+        request.parmTop(_top);
+        request.parmMinimumOutstandingAmount(0.01);
+        request.parmOutputFormat(_format);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceReturnsFileNotRows</Name>
+				<Source><![CDATA[
+    // Real data through the service: the response holds the file and totals, not the rows.
+    [SysTestMethodAttribute]
+    public void testServiceReturnsFileNotRows()
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(this.serviceRequest('Vendor', 10, 'Xlsx'));
+
+        this.assertEquals('', response.parmErrorCode(), response.parmErrorMessage());
+        this.assertEquals(true, response.parmFileContent() != '');
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals('AP-OpenVendorInvoices-Vendor-', subStr(response.parmFileName(), 1, 29));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServicePagesBeyondTop</Name>
+				<Source><![CDATA[
+    // A page size of 3 still gives a file with every row: the service reads the pages.
+    [SysTestMethodAttribute]
+    public void testServicePagesBeyondTop()
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(this.serviceRequest('InvoiceLine', 3, 'Csv'));
+
+        this.assertEquals('', response.parmErrorCode(), response.parmErrorMessage());
+
+        str text = System.Text.Encoding::get_UTF8().GetString(this.bytes(response));
+        System.String raw = text;
+        int lines = raw.Split('\n').get_Length() - 1;
+
+        this.assertEquals(true, lines > 4, strFmt('Lines %1, complete %2, matched %3', lines, response.parmIsComplete(), response.parmMatchedRowCount()));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
