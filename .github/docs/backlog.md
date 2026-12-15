@@ -98,7 +98,7 @@
 | UI-06 | Make the assistant control shared before a further assistant is built | — | Not started | — | [Blueprint](standards/agent-blueprint.md) |
 | UI-07 | Org catalog submission so other users find the agents in Teams | — | Open | Author | [Handoff](handoff.md#how-to-verify-and-deploy) |
 | UI-08 | Hide the assistants when the D365 session times out or D365 is unreachable. Built in the script 2026-12-14 (typing counts as activity); the timeout value is not passed from D365 yet | — | Testing | Author: choose the source of the timeout value (X++ property), then DEV observation with a 5-minute timeout | [Behavior](finance-agent/assistant.md#8-d365-timeout-and-availability) |
-| UI-10 | Chat window input: raise the limit from 2,000 to 8,000 characters; when pasted text is longer, tell the user and keep nothing silently cut (author 2026-12-15) | — | Testing | Built 2026-12-15 (script, texts, log field, widget tests). Waiting: deploy to DEV (author to confirm), then test a long paste and an 8,000-character question with the agent | [Assistant](finance-agent/assistant.md) |
+| UI-10 | Chat window input: raise the limit from 2,000 to 8,000 characters; when pasted text is longer, tell the user and keep nothing silently cut (author 2026-12-15) | — | Testing | Built 2026-12-15 (script, texts, log field, widget tests). Deployed to DEV 2026-12-15 (202 X++ tests pass). Author: test a long paste and an 8,000-character question with the agent | [Assistant](finance-agent/assistant.md) |
 | UI-09 | Verify the Finance Agent in Teams with a second user and upload its icons | — | Open | Author | [Teams](finance-agent/direct-setup.md#10-use-the-agent-in-microsoft-teams) |
 
 ## Closed or out of scope

@@ -21,7 +21,7 @@ The **Finance Assistant** is a round button on the D365 screen, at first in the 
 | **Overdue invoices**, **Top balances**, **Aging** | Writes an editable question for the current company, its accounting currency, and today's date. Nothing is sent until the user sends it. Aging leaves the day limits to the user (BR-14) |
 | First opening | Asks for the window language, each shown in its own script; the D365 user language, else the browser language, is highlighted. Not asked when the administrator offers one language |
 | Globe button | Changes the window language at any time, without clearing a conversation. Arabic mirrors the window |
-| Type or paste a question | Up to 8,000 characters. Longer text is never cut: a red warning shows the length and by how many characters to shorten it, and **Send** stays off until it fits (built 2026-12-15, not yet in DEV). The window had a silent 2,000-character cut before |
+| Type or paste a question | Up to 8,000 characters. Longer text is never cut: a red warning shows the length and by how many characters to shorten it, and **Send** stays off until it fits (deployed to DEV 2026-12-15, not yet tried in the window). The window had a silent 2,000-character cut before |
 | **New chat** | Clears the window and starts a new conversation |
 | **Close** or **Esc** | Closes the window. The conversation is kept until the page reloads |
 

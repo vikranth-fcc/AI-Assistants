@@ -13,7 +13,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 | Component | State |
 |---|---|
-| Chat window input (UI-10): up to 8,000 characters (was 2,000, with a silent cut of longer pastes); longer text shows a warning and is not sent; the request log keeps up to 8,000 characters of the question | Built 2026-12-15; widget tests pass (3 HR failures exist without this change); not deployed to DEV. **Open:** it is not known whether the Copilot Studio agent accepts 8,000 characters; test in the window |
+| Chat window input (UI-10): up to 8,000 characters (was 2,000, with a silent cut of longer pastes); longer text shows a warning and is not sent; the request log keeps up to 8,000 characters of the question | Deployed to DEV 2026-12-15 (build 0 errors; 202 of 202 X++ tests passed); widget tests pass (3 HR failures exist without this change). **Open:** it is not known whether the Copilot Studio agent accepts 8,000 characters; test in the window |
 | Built files skill (FIN-42): a small Excel, Word, or PDF built by the agent carries the company logo from a knowledge file (Excel tested; Word and PDF not yet); `main.md` allows files only through Report files or Built files | Text written 2026-12-15; the logo test worked in the agent (author); texts not yet pasted. Flow `Save finance report` (FIN-39) is still a draft: the four array filters need a fix |
 | Finance Agent: overdue invoices, vendor balances, aging | In use through the direct connector; agent published |
 | Ledger balances, trial balance, fixed asset acquisitions, page links (FIN-12, FIN-29, FIN-20) | Deployed to DEV 2026-12-12; 182 of 182 X++ tests and 271 of 271 .NET tests passed; not tried with the agent |
