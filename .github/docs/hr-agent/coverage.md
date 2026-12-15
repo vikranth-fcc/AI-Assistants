@@ -126,29 +126,18 @@ A shorter brief (HR, Payroll, Recruitment, Attendance and Time Entry, HR Analyti
 | Leave trends | Partial | Balances and team calendar; no trend over months |
 | Workforce planning and forecasting | Partial | `OPEN_POSITIONS`, `SUCCESSION_RISK`; **no forecast** |
 
-### Author answers and findings, 2026-12-14
-
-| Question | Answer | Finding (DEV database read, nothing changed) |
-|---|---|---|
-| Where do time data live? | Find by reverse engineering | Standard D365 time and attendance (`Jmg` tables): `JmgTermReg` (terminal registrations, `REGDATETIME`, `REGTYPE`, `WORKER`), `JmgStampJournalTable` and `JmgStampTrans` (daily journals and lines), `JmgProfileCalendar` (time profiles). DEV holds only Contoso demo data: 74 registrations for 8 workers (Jan to Feb 2017), 150 journals (2014 to May 2017), 0 stamp lines, 0 profile calendars. **No biometric device source is known**; a device would have to write into `JmgTermReg` |
-| Do pay statement lines carry earning and deduction codes? | Yes | Confirmed: `PayrollPayStatementLine` is one table with three line types: earning (2,864 lines, `EARNINGCODE`, quantity, rate), benefit (14,063, `BENEFIT`), and tax (18,158, `TAXCODE`). 56 earning codes in DEV, including `Overtime`, `Overtime 1.0x`, `1.5x`, `2.0x`. Lines dated 2015-12-28 to 2016-12-31. Deductions are the benefit and tax lines |
-| Unusual payroll transactions | Ignore for now | Not built; no rule |
-| Job boards, writing | Internal job posting only; external not yet done | Whether the agent may create the internal posting is open (backlog HRA-13) |
-| Next payroll date | (not asked) | `PayrollPayPeriod` holds period start, end, `DEFAULTPAYMENTDATE` per pay cycle (6 cycles); a next-pay-date dataset is possible |
-
 ### What closes these gaps
 
-| Gap | State |
+| Gap | Needs from you |
 |---|---|
-| Payroll by earning (incl. overtime), benefit and tax; month-to-month difference per employee | Source found; build as read-only datasets for HR manager and payroll ([backlog HRA-11](../backlog.md#hr-agent)) |
-| Next payroll date | Source found (`PayrollPayPeriod`); build ([HRA-12](../backlog.md#hr-agent)) |
-| Leave taken by type, leave trend | Source is the leave transactions already read for balances; build ([HRA-12](../backlog.md#hr-agent)) |
-| Attendance, missing punches, patterns, overtime hours | Standard tables found, **DEV data is 2017 demo data only**; datasets can be built and tested against it, but real value needs the device feed ([HRA-10](../backlog.md#hr-agent)) |
-| Unusual payroll transactions | Ignored by the author for now |
-| Publish jobs, read CVs, schedule interviews | Internal posting only; **author decision**: read-only view or an exception to answer 5 ([HRA-13](../backlog.md#hr-agent)). CV reading and Outlook scheduling need systems not yet named |
-| Forecasting | Method not chosen; movement history only |
+| Attendance, punches, overtime | Which system holds biometric and time data (D365 time and attendance tables, or a device export) and whether it reaches D365 |
+| Payroll differences, overtime, deductions, anomalies | Confirmation that pay statement lines carry earning and deduction codes; the rule for "unusual" (for example, more than a set percentage from the person's average) |
+| Next payroll date | The pay calendar to use, and whether D365 holds it |
+| Leave taken, leave trend | Whether to add read-only datasets over leave transactions |
+| CV reading, job publishing, scheduling | Platform names and access; whether the agent may write, which answer 5 forbids |
+| Forecasting | The method and the history it may use (movement exists; a forecast would be trend-based only) |
 
-Suggested order, all read-only: leave taken and trend, next payroll date, payroll breakdown and comparison, then attendance.
+Suggested order: leave taken and trend, pay calendar, payroll comparison and deductions, then attendance once the source is known. Each is read-only and fits the current design.
 
 ## What closes the gaps
 
