@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinPdfWriter</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Builds the pages of the PDF of a report file (landscape A4). Every column and every cell is printed in
+/// full: a wide table is split into column groups that each repeat the first column, long text is wrapped in
+/// its cell, and a row never loses a line. The header row repeats on each page.
+/// </summary>
+internal final class FCC_FinPdfWriter
+{
+    private const real  PageHeight = 595;
+    private const real  LeftMargin = 36;
+    private const real  UsableWidth = 770;
+    private const real  BottomMargin = 47;
+    private const real  LineHeight = 9;
+    private const real  Padding = 3;
+    private const real  MaxColumnWidth = 200;
+    private const int   FontSize = 7;
+
+    private FCC_FinPdfLayout        layout;
+    private List                    pages;
+    private System.Text.StringBuilder page;
+    private real                    y;
+    private str                     title;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new(str _title, List _meta)
+    {
+        layout = new FCC_FinPdfLayout();
+        pages = new List(Types::String);
+        page = new System.Text.StringBuilder();
+        title = _title;
+
+        // The logo, title, and facts of the query on the first page.
+        page.Append('q 130 0 0 50 36 509 cm /Im1 Do Q\n');
+        page.Append(FCC_FinReportFile::pdfLine(2, 190, 540, 14, title));
+
+        real            line = 492;
+        ListEnumerator  meta = _meta.getEnumerator();
+
+        while (meta.moveNext())
+        {
+            container item = meta.current();
+
+            page.Append(FCC_FinReportFile::pdfLine(1, LeftMargin, line, 8, conPeek(item, 1) + ': ' + conPeek(item, 2)));
+            line -= 10;
+        }
+
+        y = line - 6;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ensure</Name>
+				<Source><![CDATA[
+    // Starts a new page when the height does not fit; returns true when it did.
+    private boolean ensure(real _height)
+    {
+        if (y - _height >= BottomMargin)
+        {
+            return false;
+        }
+
+        pages.addEnd(page.ToString());
+        page = new System.Text.StringBuilder();
+        page.Append(FCC_FinReportFile::pdfLine(2, LeftMargin, 559, 9, title));
+        y = 548;
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cellX</Name>
+				<Source><![CDATA[
+    // Left edge of the text of a cell; numbers end at the right edge.
+    private real cellX(real _columnX, real _columnWidth, str _text, boolean _number)
+    {
+        if (!_number)
+        {
+            return _columnX + Padding;
+        }
+
+        return max(_columnX + Padding, _columnX + _columnWidth - Padding - layout.textWidth(_text, FontSize, false));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>drawHeader</Name>
+				<Source><![CDATA[
+    private void drawHeader(FCC_FinReportTable _table, List _group, Map _xs, Map _widths, Map _headerLines, int _headerRows)
+    {
+        ListEnumerator members = _group.getEnumerator();
+
+        while (members.moveNext())
+        {
+            int     c = members.current();
+            Array   lines = _headerLines.lookup(c);
+
+            for (int k = 1; k <= lines.lastIndex(); k++)
+            {
+                str     text = lines.value(k);
+                real    x = _xs.lookup(c) + Padding;
+
+                if (_table.isNumber(c))
+                {
+                    x = max(x, _xs.lookup(c) + _widths.lookup(c) - Padding - layout.textWidth(text, FontSize, true) );
+                }
+
+                page.Append(FCC_FinReportFile::pdfLine(2, x, y - 7 - (k - 1) * LineHeight, FontSize, text));
+            }
+        }
+
+        real ruleY = y - _headerRows * LineHeight - 1;
+
+        page.Append('q 0.5 w ' + FCC_FinReportFile::number(LeftMargin) + ' ' + FCC_FinReportFile::number(ruleY) + ' m '
+            + FCC_FinReportFile::number(LeftMargin + UsableWidth) + ' ' + FCC_FinReportFile::number(ruleY) + ' l S Q\n');
+
+        y -= _headerRows * LineHeight + 3;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Prints the table. The caption (may be empty) is printed above it.
+    /// </summary>
+    public void addTable(FCC_FinReportTable _table, str _caption)
+    {
+        int     cols = _table.columnCount();
+        int     rows = _table.rowCount();
+        Map     widths = new Map(Types::Integer, Types::Real);
+        Map     cellWidths = new Map(Types::Integer, Types::Real);
+
+        if (cols == 0)
+        {
+            return;
+        }
+
+        // Natural width of each column: the widest of its header and cells, up to the largest column width.
+        for (int c = 1; c <= cols; c++)
+        {
+            real w = layout.textWidth(FCC_FinPdfLayout::clean(_table.header(c)), FontSize, true);
+
+            for (int r = 1; r <= rows; r++)
+            {
+                real cellWidth = layout.textWidth(FCC_FinPdfLayout::clean(_table.cellText(r, c)), FontSize, false);
+
+                cellWidths.insert((r - 1) * cols + c, cellWidth);
+                w = max(w, cellWidth);
+            }
+
+            widths.insert(c, min(w + 2 * Padding, MaxColumnWidth));
+        }
+
+        // Column groups that fit the page width; every group after the first repeats the first column.
+        List    groups = new List(Types::Class);
+        List    columnGroup = new List(Types::Integer);
+        real    used;
+
+        for (int c = 1; c <= cols; c++)
+        {
+            real w = widths.lookup(c);
+
+            if (columnGroup.elements() > 0 && used + w > UsableWidth)
+            {
+                groups.addEnd(columnGroup);
+                columnGroup = new List(Types::Integer);
+                columnGroup.addEnd(1);
+                used = widths.lookup(1);
+            }
+
+            columnGroup.addEnd(c);
+            used += w;
+        }
+
+        groups.addEnd(columnGroup);
+
+        int             groupNumber;
+        ListEnumerator  groupEnum = groups.getEnumerator();
+
+        while (groupEnum.moveNext())
+        {
+            List    members = groupEnum.current();
+            Map     xs = new Map(Types::Integer, Types::Real);
+            Map     headerLines = new Map(Types::Integer, Types::Class);
+            real    x = LeftMargin;
+            int     headerRows = 1;
+            str     caption = _caption;
+
+            groupNumber++;
+
+            if (groups.elements() > 1)
+            {
+                caption = (_caption != '' ? _caption + ': ' : '') + strFmt('columns, part %1 of %2', groupNumber, groups.elements());
+            }
+
+            ListEnumerator memberEnum = members.getEnumerator();
+
+            while (memberEnum.moveNext())
+            {
+                int     c = memberEnum.current();
+                Array   lines = layout.wrap(FCC_FinPdfLayout::clean(_table.header(c)), widths.lookup(c) - 2 * Padding, FontSize, true);
+
+                xs.insert(c, x);
+                x += widths.lookup(c);
+                headerLines.insert(c, lines);
+                headerRows = max(headerRows, lines.lastIndex());
+            }
+
+            real captionHeight = caption != '' ? 14 : 0;
+
+            this.ensure(captionHeight + headerRows * LineHeight + 3 + LineHeight + 2);
+
+            if (caption != '')
+            {
+                page.Append(FCC_FinReportFile::pdfLine(2, LeftMargin, y - 9, 8, FCC_FinPdfLayout::clean(caption)));
+                y -= captionHeight;
+            }
+
+            this.drawHeader(_table, members, xs, widths, headerLines, headerRows);
+
+            for (int r = 1; r <= rows; r++)
+            {
+                Map     cellLines = new Map(Types::Integer, Types::Class);
+                int     maxLines = 1;
+
+                memberEnum = members.getEnumerator();
+
+                while (memberEnum.moveNext())
+                {
+                    int     c = memberEnum.current();
+                    real    available = widths.lookup(c) - 2 * Padding;
+                    str     text = FCC_FinPdfLayout::clean(_table.cellText(r, c));
+                    Array   lines;
+
+                    real    cellWidth = cellWidths.lookup((r - 1) * cols + c);
+
+                    if (cellWidth <= available)
+                    {
+                        lines = new Array(Types::String);
+                        lines.value(1, text);
+                    }
+                    else
+                    {
+                        lines = layout.wrap(text, available, FontSize, false);
+                    }
+
+                    cellLines.insert(c, lines);
+                    maxLines = max(maxLines, lines.lastIndex());
+                }
+
+                // A row stays on one page when it can; a taller row continues on the next page line by line.
+                boolean tall = maxLines * LineHeight + 2 > PageHeight - 120;
+
+                if (!tall && this.ensure(maxLines * LineHeight + 2))
+                {
+                    this.drawHeader(_table, members, xs, widths, headerLines, headerRows);
+                }
+
+                for (int k = 1; k <= maxLines; k++)
+                {
+                    if (tall && this.ensure(LineHeight))
+                    {
+                        this.drawHeader(_table, members, xs, widths, headerLines, headerRows);
+                    }
+
+                    memberEnum = members.getEnumerator();
+
+                    while (memberEnum.moveNext())
+                    {
+                        int     c = memberEnum.current();
+                        Array   lines = cellLines.lookup(c);
+
+                        if (k <= lines.lastIndex())
+                        {
+                            str text = lines.value(k);
+
+                            page.Append(FCC_FinReportFile::pdfLine(1,
+                                this.cellX(xs.lookup(c), widths.lookup(c), text, _table.isNumber(c)),
+                                y - 7, FontSize, text));
+                        }
+                    }
+
+                    y -= LineHeight;
+                }
+
+                y -= 2;
+            }
+
+            y -= 8;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>finish</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The page contents, the last page included.
+    /// </summary>
+    public List finish()
+    {
+        pages.addEnd(page.ToString());
+
+        return pages;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

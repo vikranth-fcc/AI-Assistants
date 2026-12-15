@@ -278,10 +278,17 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
                 subStr(_question, 1, 8000),
                 subStr(_answer, 1, 8000));
         }
+        catch (Exception::DuplicateKeyException)
+        {
+            // The conversation goes on without a log line.
+        }
+        catch (Exception::DuplicateKeyExceptionNotRecovered)
+        {
+            // The conversation goes on without a log line.
+        }
         catch (Exception::Error)
         {
             // The conversation goes on without a log line.
-
         }
     }
 

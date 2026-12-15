@@ -376,6 +376,16 @@
       <Name>FCC_FinReportFile</Name>
       <Link>Classes\FCC_FinReportFile</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinPdfLayout">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPdfLayout</Name>
+      <Link>Classes\FCC_FinPdfLayout</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinPdfWriter">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPdfWriter</Name>
+      <Link>Classes\FCC_FinPdfWriter</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinReportFileTest">
       <SubType>Content</SubType>
       <Name>FCC_FinReportFileTest</Name>

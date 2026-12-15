@@ -1,6 +1,6 @@
 # HR Agent: requirement coverage
 
-> Status: **Self-assessment**, 2026-12-01 (areas 15 and 25 updated 2026-12-09; five-assistant brief scored 2026-12-14), against [requirements.md](requirements.md). Source compiles; **nothing is deployed, and no HR test has run**.
+> Status: **Self-assessment**, 2026-12-01 (areas 15 and 25 updated 2026-12-09; five-assistant brief scored 2026-12-14, updated 2026-12-15), against [requirements.md](requirements.md). Source compiles; **nothing is deployed, and no HR test has run**.
 
 ## How to read
 
@@ -50,7 +50,7 @@ No area is complete in the sense of working for users: that needs deployment, a 
 | 22 | CSV rules | Built | Raw rows, UTF-8, no formatting or hidden fields, only authorized columns, formula-safe | |
 | 23 | Report interpretation | Partial | Files carry insights, rule-based risks and trends, confidence | Trends only for workforce movement and payroll; recommendations in files are general |
 | 24 | Document generation | Partial | Employment verification, offer draft, manager review, performance and training summaries, promotion packet, executive briefing; workforce reports | No policy summary documents (no source); drafts only |
-| 25 | Natural language report builder | Rules | Intent map, 57 datasets, filters, dates, formats | Limited to catalogued datasets; no free-form columns |
+| 25 | Natural language report builder | Rules | Intent map, 66 datasets, filters, dates, formats | Limited to catalogued datasets; no free-form columns |
 | 26 | Quick actions | Built | [Suggested prompts](playbooks.md#quick-actions); HR Assistant buttons by role | Not deployed; role mapping needs review |
 | 27 | Prompt templates | Built | All ten [mapped](playbooks.md#prompt-templates) | |
 | 28 | Confidence framework | Built | D365 returns level and reason for datasets; agent rules | HIGH needs approved definitions |
@@ -82,25 +82,25 @@ A shorter brief (HR, Payroll, Recruitment, Attendance and Time Entry, HR Analyti
 | Point | State | Basis |
 |---|---|---|
 | Annual leave balance | Covered | `getMyLeaveBalances`; tried in preview 2026-12-08 |
-| Sick leave taken | Partial | Balance and team leave calendar exist; no own leave-taken history by type |
+| Sick leave taken | Deployed to DEV (2026-12-15) | `MY_LEAVE_TAKEN`: approved or completed leave by month and type |
 | Salary structure | Partial | `MY_COMPENSATION`; pay components per pay statement in `MY_PAYSTATEMENTS` |
-| Next payroll date | Missing | No pay-calendar dataset; the agent cannot state a date |
+| Next payroll date | Deployed to DEV (2026-12-15) | `MY_PAY_CALENDAR`: next three pay periods and default payment dates of your pay cycle |
 
 ### 2. Payroll Assistant
 
 | Point | State | Basis |
 |---|---|---|
 | Monthly payroll summary | Covered | `PAYROLL_SUMMARY` and `generateHrReport` (small groups withheld) |
-| Salary calculation differences | Missing | No month-to-month comparison per employee |
-| Overtime and deductions | Missing | No overtime or deduction breakdown; pay statements are not split this way |
-| Unusual payroll transactions | Missing | No outlier rule (report files carry general rule-based risks only) |
+| Salary calculation differences | Deployed to DEV (2026-12-15) | `PAYROLL_BREAKDOWN`: change from the previous month per code, for one employee or all |
+| Overtime and deductions | Deployed to DEV (2026-12-15) | `PAYROLL_BREAKDOWN`: overtime earning codes, employee deductions (benefit, tax), employer lines; not deployed. Overtime **hours worked** come from attendance (HRA-10) |
+| Unusual payroll transactions | Ignored (author, 2026-12-14) | No rule; the breakdown shows the change per code and judges nothing |
 | Employee-wise payroll reports | Covered | `EMPLOYEE_PAYSTATEMENTS` for HR manager and payroll |
 
 ### 3. Recruitment Assistant
 
 | Point | State | Basis |
 |---|---|---|
-| Publish jobs on platforms | Missing | The agent creates nothing (answer 5); no job-board connection |
+| Publish jobs on platforms | Partial | Internal postings only (author, 2026-12-15): `JOB_POSTINGS` reads where each recruitment project is advertised, the period, and the ad text; the agent creates no posting (read only, decided); outside job boards are not built |
 | Read and analyse CVs | Missing | No document reading; only `CANDIDATE_SKILLS` from recruitment data |
 | Extract candidate information | Partial | Qualifications from D365 recruitment records, not from CV files |
 | Match skills to job descriptions | Partial | `CANDIDATE_SKILLS`, job preferred skills; no match score (by design, no scoring) |
@@ -110,11 +110,11 @@ A shorter brief (HR, Payroll, Recruitment, Attendance and Time Entry, HR Analyti
 
 | Point | State | Basis |
 |---|---|---|
-| Biometric attendance | Missing | No attendance source known; none in the model |
-| Missing punches | Missing | Depends on the point above |
-| Unusual attendance patterns | Missing | Depends on the point above |
-| Overtime | Missing | No dataset |
-| Supervisor approval summaries | Partial | Team leave calendar and approval queue exist; not for time |
+| Biometric attendance | Deployed to DEV (2026-12-15) | `ATTENDANCE_DAILY`, `MY_ATTENDANCE` over D365 clock-in and clock-out registrations. **No device feed**: biometric devices must write into D365; DEV has 2017 demo data |
+| Missing punches | Deployed to DEV (2026-12-15) | Flags missing clock-out, missing clock-in, uneven punches (`ATTENDANCE_EXCEPTIONS`) |
+| Unusual attendance patterns | Partial | Fixed flags only (over 12 hours, clock-out not after clock-in); no shift or schedule comparison, no late-arrival rule |
+| Overtime | Deployed to DEV (2026-12-15) | `ATTENDANCE_OVERTIME`, overtime column of the daily list; from calculated journals only (none in DEV) |
+| Supervisor approval summaries | Deployed to DEV (2026-12-15) | `TEAM_ATTENDANCE` (direct reports: punches, overtime, whether approved); approval itself stays in D365 |
 
 ### 5. HR Analytics
 
@@ -123,21 +123,32 @@ A shorter brief (HR, Payroll, Recruitment, Attendance and Time Entry, HR Analyti
 | Employee turnover | Covered | `WORKFORCE_MOVEMENT`, `EXITS`, `NEW_HIRES` |
 | Department-wise manpower | Covered | `HEADCOUNT_BY_DEPARTMENT`, `HEADCOUNT_BY_LOCATION` |
 | Salary cost analysis | Partial | `COMPENSATION_SUMMARY`, `PAYROLL_SUMMARY`; pay-rate totals, not annualized |
-| Leave trends | Partial | Balances and team calendar; no trend over months |
+| Leave trends | Deployed to DEV (2026-12-15) | `LEAVE_TAKEN` by month and leave type, with a chart series |
 | Workforce planning and forecasting | Partial | `OPEN_POSITIONS`, `SUCCESSION_RISK`; **no forecast** |
+
+### Author answers and findings, 2026-12-14
+
+| Question | Answer | Finding (DEV database read, nothing changed) |
+|---|---|---|
+| Where do time data live? | Find by reverse engineering | Standard D365 time and attendance (`Jmg` tables): `JmgTermReg` (terminal registrations, `REGDATETIME`, `REGTYPE`, `WORKER`), `JmgStampJournalTable` and `JmgStampTrans` (daily journals and lines), `JmgProfileCalendar` (time profiles). DEV holds only Contoso demo data: 74 registrations for 8 workers (Jan to Feb 2017), 150 journals (2014 to May 2017), 0 stamp lines, 0 profile calendars. **No biometric device source is known**; a device would have to write into `JmgTermReg` |
+| Do pay statement lines carry earning and deduction codes? | Yes | Confirmed: `PayrollPayStatementLine` is one table with three line types: earning (2,864 lines, `EARNINGCODE`, quantity, rate), benefit (14,063, `BENEFIT`), and tax (18,158, `TAXCODE`). 56 earning codes in DEV, including `Overtime`, `Overtime 1.0x`, `1.5x`, `2.0x`. Lines dated 2015-12-28 to 2016-12-31. Deductions are the benefit and tax lines |
+| Unusual payroll transactions | Ignore for now | Not built; no rule |
+| Job boards, writing | Internal job posting only; external not yet done | Whether the agent may create the internal posting is open (backlog HRA-13) |
+| Next payroll date | (not asked) | `PayrollPayPeriod` holds period start, end, `DEFAULTPAYMENTDATE` per pay cycle (6 cycles); a next-pay-date dataset is possible |
 
 ### What closes these gaps
 
-| Gap | Needs from you |
+| Gap | State |
 |---|---|
-| Attendance, punches, overtime | Which system holds biometric and time data (D365 time and attendance tables, or a device export) and whether it reaches D365 |
-| Payroll differences, overtime, deductions, anomalies | Confirmation that pay statement lines carry earning and deduction codes; the rule for "unusual" (for example, more than a set percentage from the person's average) |
-| Next payroll date | The pay calendar to use, and whether D365 holds it |
-| Leave taken, leave trend | Whether to add read-only datasets over leave transactions |
-| CV reading, job publishing, scheduling | Platform names and access; whether the agent may write, which answer 5 forbids |
-| Forecasting | The method and the history it may use (movement exists; a forecast would be trend-based only) |
+| Payroll by earning (incl. overtime), benefit and tax; month-to-month difference per employee | Source found; build as read-only datasets for HR manager and payroll ([backlog HRA-11](../backlog.md#hr-agent)) |
+| Next payroll date | Source found (`PayrollPayPeriod`); build ([HRA-12](../backlog.md#hr-agent)) |
+| Leave taken by type, leave trend | Source is the leave transactions already read for balances; build ([HRA-12](../backlog.md#hr-agent)) |
+| Attendance, missing punches, patterns, overtime hours | Standard tables found, **DEV data is 2017 demo data only**; datasets can be built and tested against it, but real value needs the device feed ([HRA-10](../backlog.md#hr-agent)) |
+| Unusual payroll transactions | Ignored by the author for now |
+| Publish jobs, read CVs, schedule interviews | Internal postings are read only (author, 2026-12-15: `JOB_POSTINGS`, deployed to DEV). CV reading and Outlook scheduling need systems not yet named, and the agent writes nothing. External job boards are not built |
+| Forecasting | Method not chosen; movement history only |
 
-Suggested order: leave taken and trend, pay calendar, payroll comparison and deductions, then attendance once the source is known. Each is read-only and fits the current design.
+Suggested order, all read-only (leave, pay calendar, payroll, and attendance are deployed to DEV; the connector is not re-imported): leave taken and trend, next payroll date, payroll breakdown and comparison, then attendance.
 
 ## What closes the gaps
 

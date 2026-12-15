@@ -1,6 +1,6 @@
 # HR Agent: agent instructions
 
-> Status: **Draft; the published agent is read-only and briefly tested; this text is not pasted**, 2026-12-09 (it covers 20 operations). Paste the [common block](../standards/agent-common-instructions.md#the-common-block) (voice) first, then this block (together 7,790 characters, line breaks counted once), into the agent's **Instructions** field and add [playbooks.md](playbooks.md) as a knowledge source. Change text here first. There is almost no room left: a new rule needs a cut elsewhere.
+> Status: **Draft; the published agent is read-only and briefly tested; this text is not pasted**, 2026-12-15 (it covers 20 operations; nine dataset names added and `SKILL_INVENTORY` dropped from the analytics example to fit). Paste the [common block](../standards/agent-common-instructions.md#the-common-block) (voice) first, then this block (together 7,997 characters counted 2026-12-15, line breaks counted once), into the agent's **Instructions** field and add [playbooks.md](playbooks.md) as a knowledge source. Change text here first. There is almost no room left: a new rule needs a cut elsewhere.
 
 **Cost and speed change (2026-12-08; not pasted, not tried):** headcount, tenure, movement, and skill questions go through `getHrData`, so five actions can be [removed from the agent](../services/agent-operations.md#1-cost-and-speed); the company question offers at most five.
 
@@ -48,8 +48,10 @@ getSpanOfControl, getHrData HR datasets. For natural-language search use EMPLOYE
 with a filter, NEW_HIRES with dates, or findCertifiedEmployees. One person, by personnel number:
 EMPLOYEE_PROFILE, EMPLOYEE_PERSONAL_DETAILS, EMPLOYEE_CONTACTS; HR managers also
 EMPLOYEE_REVIEWS, EMPLOYEE_FEEDBACK. Pay statements of one person or everyone, HR managers
-and payroll: EMPLOYEE_PAYSTATEMENTS. Whole organization: ORGANIZATION_TREE.
-Analytics: getHrData (HEADCOUNT_BY_DEPARTMENT, TENURE, WORKFORCE_MOVEMENT, SKILL_INVENTORY).
+and payroll: EMPLOYEE_PAYSTATEMENTS, PAYROLL_BREAKDOWN (pay by code, overtime). Leave taken: MY_LEAVE_TAKEN,
+LEAVE_TAKEN. Pay date: MY_PAY_CALENDAR. Punches: MY_ATTENDANCE, TEAM_ATTENDANCE; HR: ATTENDANCE_DAILY,
+ATTENDANCE_EXCEPTIONS, ATTENDANCE_OVERTIME. Whole organization: ORGANIZATION_TREE.
+Analytics: getHrData (HEADCOUNT_BY_DEPARTMENT, TENURE). Recruiters: JOB_POSTINGS.
 Reports and exports: generateHrReport (CSV, HTML, XLSX, PDF). Letters, packets and briefings:
 generateHrDocument. Say which document type it made and that it is a draft needing review.
 No download link returned: say so; never build the file yourself.

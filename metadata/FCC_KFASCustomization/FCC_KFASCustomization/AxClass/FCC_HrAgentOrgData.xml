@@ -1561,6 +1561,14 @@ internal final class FCC_HrAgentOrgData
                 return FCC_HrAgentOrgData::ageDistribution(_dataAreaId);
             case 'EMPLOYEE_PAYSTATEMENTS':
                 return FCC_HrAgentOrgData::employeePayStatements(_dataAreaId, _from, _to, _filter);
+            case 'ATTENDANCE_DAILY', 'ATTENDANCE_EXCEPTIONS', 'ATTENDANCE_OVERTIME':
+                return FCC_HrAgentOrgData::attendance(_datasetId, _dataAreaId, _from, _to, FCC_HrAgentOrgData::workerSet(_dataAreaId));
+            case 'JOB_POSTINGS':
+                return FCC_HrAgentOrgData::jobPostings(_dataAreaId, _filter);
+            case 'PAYROLL_BREAKDOWN':
+                return FCC_HrAgentOrgData::payrollBreakdown(_dataAreaId, _from, _to, _filter);
+            case 'LEAVE_TAKEN':
+                return FCC_HrAgentOrgData::leaveTaken(_dataAreaId, _from, _to);
             case 'EMPLOYEE_PERSONAL_DETAILS':
                 return FCC_HrAgentPersonalData::personalDetails(FCC_HrAgentData::employedWorker(_filter, _dataAreaId), false);
             case 'EMPLOYEE_CONTACTS':
@@ -1639,6 +1647,581 @@ internal final class FCC_HrAgentOrgData
         return table;
     }
 
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addPayLine</Name>
+				<Source><![CDATA[
+    // Adds one pay statement line to the series of its type and code, by month.
+    private static void addPayLine(Map _series, str _scope, str _type, str _code, str _description, TransDate _date, real _amount, real _quantity)
+    {
+        str     seriesKey = _scope + '|' + _type + '|' + _code + '|' + _description;
+        str     month = subStr(FCC_AgentGuard::toIsoDate(_date), 1, 7);
+        Map     months = _series.exists(seriesKey) ? _series.lookup(seriesKey) : new Map(Types::String, Types::Container);
+        real    amount, quantity;
+
+        if (months.exists(month))
+        {
+            [amount, quantity] = months.lookup(month);
+        }
+
+        months.insert(month, [amount + _amount, quantity + _quantity]);
+        _series.insert(seriesKey, months);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>payrollBreakdown</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Posted pay statement lines by month, line type, and code, with the change from the previous month.
+    /// An empty personnel number totals everyone paid in the period; a given number shows that employee.
+    /// </summary>
+    public static FCC_HrAgentTable payrollBreakdown(str _dataAreaId, TransDate _from, TransDate _to, str _personnelNumber)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Payroll breakdown by earning, deduction, and tax code',
+            'Lines of posted, not reversed D365 pay statements by payment month, in accounting currency. Earnings are earning codes (quantity as recorded, often hours); deductions are the employee side of benefit and tax lines; employer lines are shown apart. Change is this month less the previous month for the same code, and is blank for the first month of the range; a code absent last month counts as zero. Payroll run in another system is not included. No rule judges a change to be unusual.',
+            ['Personnel number', 'Month', 'Type', 'Code', 'Description', 'Quantity', 'Amount', 'Change from previous month']);
+        HcmWorkerRecId  only = _personnelNumber ? FCC_HrAgentData::employedWorker(_personnelNumber, _dataAreaId) : 0;
+        str             scope = _personnelNumber ? _personnelNumber : 'All employees';
+        Map             series = new Map(Types::String, Types::Container);
+        real            earnings, overtime, deductions, employer;
+
+        table.keepOrder();
+
+        changecompany(_dataAreaId)
+        {
+            PayrollPayStatement             statement;
+            PayrollPayStatementEarningLine  earningLine;
+            PayrollPayStatementBenefitLine  benefitLine;
+            PayrollPayStatementTaxLine      taxLine;
+
+            while select PaymentDate from statement
+                where statement.PostedStatus == PayrollPayStatementPostedStatus::Posted
+                   && statement.IsReversed   == NoYes::No
+                   && statement.PaymentDate  >= _from
+                   && statement.PaymentDate  <= _to
+                   && (!only || statement.Worker == only)
+                join Quantity, AccountingCurrencyAmount, EarningCode from earningLine
+                    where earningLine.PayStatement == statement.RecId
+            {
+                PayrollEarningCode code;
+
+                select firstonly EarningCode, Description from code
+                    where code.RecId == earningLine.EarningCode;
+
+                FCC_HrAgentOrgData::addPayLine(series, scope, 'Earning', code.EarningCode, code.Description,
+                    statement.PaymentDate, earningLine.AccountingCurrencyAmount, earningLine.Quantity);
+                earnings += earningLine.AccountingCurrencyAmount;
+
+                if (strScan(strLwr(code.EarningCode), 'overtime', 1, strLen(code.EarningCode)) > 0)
+                {
+                    overtime += earningLine.AccountingCurrencyAmount;
+                }
+            }
+
+            while select PaymentDate from statement
+                where statement.PostedStatus == PayrollPayStatementPostedStatus::Posted
+                   && statement.IsReversed   == NoYes::No
+                   && statement.PaymentDate  >= _from
+                   && statement.PaymentDate  <= _to
+                   && (!only || statement.Worker == only)
+                join AccountingCurrencyAmount, IsEmployer, Benefit from benefitLine
+                    where benefitLine.PayStatement == statement.RecId
+            {
+                HcmBenefit  benefit;
+                boolean     byEmployer = benefitLine.IsEmployer == NoYes::Yes;
+
+                select firstonly BenefitId from benefit
+                    where benefit.RecId == benefitLine.Benefit;
+
+                FCC_HrAgentOrgData::addPayLine(series, scope, byEmployer ? 'Employer benefit contribution' : 'Deduction: benefit',
+                    benefit.BenefitId, '', statement.PaymentDate, benefitLine.AccountingCurrencyAmount, 0);
+
+                if (byEmployer)
+                {
+                    employer += benefitLine.AccountingCurrencyAmount;
+                }
+                else
+                {
+                    deductions += benefitLine.AccountingCurrencyAmount;
+                }
+            }
+
+            while select PaymentDate from statement
+                where statement.PostedStatus == PayrollPayStatementPostedStatus::Posted
+                   && statement.IsReversed   == NoYes::No
+                   && statement.PaymentDate  >= _from
+                   && statement.PaymentDate  <= _to
+                   && (!only || statement.Worker == only)
+                join AccountingCurrencyAmount, IsEmployer, TaxCode from taxLine
+                    where taxLine.PayStatement == statement.RecId
+            {
+                PayrollTaxCode  tax;
+                boolean         byEmployer = taxLine.IsEmployer == NoYes::Yes;
+
+                select firstonly Code, Description from tax
+                    where tax.RecId == taxLine.TaxCode;
+
+                FCC_HrAgentOrgData::addPayLine(series, scope, byEmployer ? 'Employer tax' : 'Deduction: tax',
+                    tax.Code, tax.Description, statement.PaymentDate, taxLine.AccountingCurrencyAmount, 0);
+
+                if (byEmployer)
+                {
+                    employer += taxLine.AccountingCurrencyAmount;
+                }
+                else
+                {
+                    deductions += taxLine.AccountingCurrencyAmount;
+                }
+            }
+        }
+
+        MapEnumerator seriesEnumerator = series.getEnumerator();
+
+        while (seriesEnumerator.moveNext() && table.isComplete())
+        {
+            container   parts = str2con(seriesEnumerator.currentKey(), '|');
+            Map         months = seriesEnumerator.currentValue();
+            str         lineType = conPeek(parts, 2);
+            str         code = conPeek(parts, 3);
+            str         description = conPeek(parts, 4);
+            real        previous;
+            boolean     first = true;
+
+            for (TransDate monthStart = mkDate(1, mthOfYr(_from), year(_from)); monthStart <= _to; monthStart = nextMth(monthStart))
+            {
+                str     month = subStr(FCC_AgentGuard::toIsoDate(monthStart), 1, 7);
+                real    amount, quantity;
+
+                if (!months.exists(month))
+                {
+                    previous = 0;
+                    first = false;
+                    continue;
+                }
+
+                [amount, quantity] = months.lookup(month);
+
+                anytype change = '';
+
+                if (!first)
+                {
+                    change = amount - previous;
+                }
+
+                table.addRow([scope, month, lineType, code, description, quantity, amount, change]);
+                table.addPoint(month, amount);
+                previous = amount;
+                first = false;
+            }
+        }
+
+        table.addKpi('Earnings', earnings);
+        table.addKpi('Overtime earnings', overtime);
+        table.addKpi('Employee deductions (benefits and taxes)', deductions);
+        table.addKpi('Employer contributions and taxes', employer);
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>leaveTaken</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Leave of approved or completed requests of current workers, by month and leave type, for a leave trend.
+    /// </summary>
+    public static FCC_HrAgentTable leaveTaken(str _dataAreaId, TransDate _from, TransDate _to)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Leave taken by month and type',
+            strFmt('Leave dated in the range from requests that are approved or completed, for current workers of this company, by month and leave type; unit: %1. Requests that are submitted, in review, draft, cancelled, or denied are not counted.',
+                enum2Symbol(enumNum(LeaveAmountUnit), enum2int(HRMParameters::find().LeaveAmountUnit))),
+            ['Month', 'Leave type', 'Workers', 'Amount']);
+        Set             current = new Set(Types::Int64);
+        Map             groups = new Map(Types::String, Types::Container);
+        real            total;
+        ListEnumerator  enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+
+        table.sortBy(1, true);
+
+        while (enumerator.moveNext())
+        {
+            current.add(enumerator.current());
+        }
+
+        changecompany(_dataAreaId)
+        {
+            LeaveRequest        leaveRequest;
+            LeaveRequestDetail  detail;
+
+            while select LeaveDate, Amount, LeaveType from detail
+                where detail.LeaveDate >= _from
+                   && detail.LeaveDate <= _to
+                join Worker from leaveRequest
+                    where leaveRequest.RecId  == detail.Request
+                       && (leaveRequest.Status == LeaveRequestApprovalStatus::Approved
+                        || leaveRequest.Status == LeaveRequestApprovalStatus::Completed)
+            {
+                if (!current.in(leaveRequest.Worker))
+                {
+                    continue;
+                }
+
+                str     key = subStr(FCC_AgentGuard::toIsoDate(detail.LeaveDate), 1, 7) + '|' + LeaveType::find(detail.LeaveType).Type;
+                Set         people = new Set(Types::Int64);
+                container   packed;
+                real        amount;
+
+                if (groups.exists(key))
+                {
+                    [packed, amount] = groups.lookup(key);
+                    people = Set::create(packed);
+                }
+
+                people.add(leaveRequest.Worker);
+                groups.insert(key, [people.pack(), amount + detail.Amount]);
+            }
+        }
+
+        MapEnumerator groupEnumerator = groups.getEnumerator();
+
+        while (groupEnumerator.moveNext())
+        {
+            container   parts = str2con(groupEnumerator.currentKey(), '|');
+            container   packed;
+            real        amount;
+
+            [packed, amount] = groupEnumerator.currentValue();
+
+            Set people = Set::create(packed);
+            table.addRow([conPeek(parts, 1), conPeek(parts, 2), people.elements(), amount]);
+            table.addPoint(conPeek(parts, 1), amount);
+            total += amount;
+        }
+
+        table.addKpi('Leave taken in the range', total);
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>attendanceDays</Name>
+				<Source><![CDATA[
+    // Punches per worker and profile day from the standard time and attendance registrations (clock-in and clock-out),
+    // plus calculated overtime from the day journals. Value: [first clock-in, last clock-out, clock-ins, clock-outs, overtime seconds, unapproved journals].
+    private static Map attendanceDays(str _dataAreaId, TransDate _from, TransDate _to, Set _only)
+    {
+        Map         days = new Map(Types::String, Types::Container);
+        utcdatetime none = DateTimeUtil::minValue();
+
+        changecompany(_dataAreaId)
+        {
+            JmgTermReg reg;
+
+            while select Worker, ProfileDate, RegDateTime, RegType from reg
+                order by reg.Worker, reg.ProfileDate, reg.RegDateTime
+                where reg.ProfileDate >= _from
+                   && reg.ProfileDate <= _to
+                   && (reg.RegType == JmgTermRegType::ClockIn || reg.RegType == JmgTermRegType::ClockOut)
+            {
+                if (!_only.in(reg.Worker))
+                {
+                    continue;
+                }
+
+                str         key = int642Str(reg.Worker) + '|' + FCC_AgentGuard::toIsoDate(reg.ProfileDate);
+                utcdatetime firstIn = none;
+                utcdatetime lastOut = none;
+                int         ins, outs, unapproved;
+                real        overtime;
+
+                if (days.exists(key))
+                {
+                    [firstIn, lastOut, ins, outs, overtime, unapproved] = days.lookup(key);
+                }
+
+                if (reg.RegType == JmgTermRegType::ClockIn)
+                {
+                    firstIn = firstIn == none ? reg.RegDateTime : firstIn;
+                    ins++;
+                }
+                else
+                {
+                    lastOut = reg.RegDateTime;
+                    outs++;
+                }
+
+                days.insert(key, [firstIn, lastOut, ins, outs, overtime, unapproved]);
+            }
+
+            JmgStampJournalTable journal;
+
+            while select Worker, ProfileDate, PayOvertimeSeconds, Approved from journal
+                where journal.ProfileDate >= _from
+                   && journal.ProfileDate <= _to
+                   && journal.PayOvertimeSeconds > 0
+            {
+                if (!_only.in(journal.Worker))
+                {
+                    continue;
+                }
+
+                str         key = int642Str(journal.Worker) + '|' + FCC_AgentGuard::toIsoDate(journal.ProfileDate);
+                utcdatetime firstIn = none;
+                utcdatetime lastOut = none;
+                int         ins, outs, unapproved;
+                real        overtime;
+
+                if (days.exists(key))
+                {
+                    [firstIn, lastOut, ins, outs, overtime, unapproved] = days.lookup(key);
+                }
+
+                overtime += journal.PayOvertimeSeconds;
+                unapproved += journal.Approved == NoYes::No ? 1 : 0;
+                days.insert(key, [firstIn, lastOut, ins, outs, overtime, unapproved]);
+            }
+        }
+
+        return days;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clockText</Name>
+				<Source><![CDATA[
+    // Local clock time (HH:mm) of a registration in the user's time zone.
+    private static str clockText(utcdatetime _value)
+    {
+        if (_value == DateTimeUtil::minValue())
+        {
+            return '';
+        }
+
+        return subStr(DateTimeUtil::toStr(DateTimeUtil::applyTimeZoneOffset(_value, DateTimeUtil::getUserPreferredTimeZone())), 12, 5);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>attendance</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Attendance from clock-in and clock-out registrations. Datasets: daily list, exceptions only, or overtime by month.
+    /// _only holds the worker RecIds that may be shown.
+    /// </summary>
+    public static FCC_HrAgentTable attendance(str _datasetId, str _dataAreaId, TransDate _from, TransDate _to, Set _only)
+    {
+        boolean             overtimeMonthly = _datasetId == 'ATTENDANCE_OVERTIME';
+        boolean             exceptionsOnly = _datasetId == 'ATTENDANCE_EXCEPTIONS';
+        str                 rules = 'Source: D365 time and attendance registrations (clock-in and clock-out) by profile day, and calculated overtime of the day journals. Flags, fixed rules: Missing clock-out (clock-ins, no clock-out), Missing clock-in (clock-outs, no clock-in), Uneven punches (different numbers of clock-ins and clock-outs), Over 12 hours (first clock-in to last clock-out), Clock-out not after clock-in. No shift or schedule is compared, so late arrival is not judged. Overtime is the calculated pay overtime of journals; days not yet calculated show none. Times are in your time zone.';
+        FCC_HrAgentTable    table;
+        Map                 days = FCC_HrAgentOrgData::attendanceDays(_dataAreaId, _from, _to, _only);
+        MapEnumerator       enumerator = days.getEnumerator();
+        utcdatetime         none = DateTimeUtil::minValue();
+        int                 flagged, missingOut;
+        real                overtimeTotal;
+        Map                 monthly = new Map(Types::String, Types::Container);
+
+        if (overtimeMonthly)
+        {
+            table = new FCC_HrAgentTable('Overtime by employee and month', rules,
+                ['Personnel number', 'Name', 'Month', 'Days with overtime', 'Overtime hours', 'Days not approved']);
+        }
+        else
+        {
+            table = new FCC_HrAgentTable(exceptionsOnly ? 'Attendance exceptions' : 'Attendance by day', rules,
+                ['Personnel number', 'Name', 'Date', 'First clock-in', 'Last clock-out', 'Hours', 'Clock-ins', 'Clock-outs', 'Overtime hours', 'Overtime not approved', 'Flag']);
+        }
+
+        table.sortBy(3, true);
+
+        while (enumerator.moveNext())
+        {
+            container   parts = str2con(enumerator.currentKey(), '|');
+            utcdatetime firstIn, lastOut;
+            int         ins, outs, unapproved;
+            real        overtime;
+            HcmWorker   worker = HcmWorker::find(str2Int64(conPeek(parts, 1)));
+            str         dateText = conPeek(parts, 2);
+
+            [firstIn, lastOut, ins, outs, overtime, unapproved] = enumerator.currentValue();
+
+            if (overtimeMonthly)
+            {
+                if (overtime > 0)
+                {
+                    str     key = worker.PersonnelNumber + '|' + subStr(dateText, 1, 7);
+                    int     dayCount, notApproved;
+                    real    seconds;
+
+                    if (monthly.exists(key))
+                    {
+                        [dayCount, seconds, notApproved] = monthly.lookup(key);
+                    }
+
+                    monthly.insert(key, [dayCount + 1, seconds + overtime, notApproved + (unapproved > 0 ? 1 : 0)]);
+                    overtimeTotal += overtime / 3600;
+                }
+
+                continue;
+            }
+
+            real    hours;
+            str     flag;
+
+            if (firstIn != none && lastOut != none)
+            {
+                hours = DateTimeUtil::getDifference(lastOut, firstIn) / 3600;
+            }
+
+            if (ins > 0 && outs == 0)
+            {
+                flag = 'Missing clock-out';
+                missingOut++;
+            }
+            else if (outs > 0 && ins == 0)
+            {
+                flag = 'Missing clock-in';
+            }
+            else if (ins != outs)
+            {
+                flag = 'Uneven punches';
+            }
+
+            if (firstIn != none && lastOut != none && hours <= 0)
+            {
+                flag += (flag ? '; ' : '') + 'Clock-out not after clock-in';
+            }
+            else if (hours > 12)
+            {
+                flag += (flag ? '; ' : '') + 'Over 12 hours';
+            }
+
+            if (flag)
+            {
+                flagged++;
+            }
+
+            overtimeTotal += overtime / 3600;
+
+            if (exceptionsOnly && !flag)
+            {
+                continue;
+            }
+
+            table.addRow([worker.PersonnelNumber, FCC_HrAgentData::nameOf(worker.RecId), dateText,
+                FCC_HrAgentOrgData::clockText(firstIn), FCC_HrAgentOrgData::clockText(lastOut),
+                hours > 0 ? hours : 0, ins, outs, overtime / 3600, overtime > 0 ? (unapproved > 0 ? 'Yes' : 'No') : '', flag]);
+        }
+
+        if (overtimeMonthly)
+        {
+            MapEnumerator months = monthly.getEnumerator();
+
+            while (months.moveNext())
+            {
+                container   parts = str2con(months.currentKey(), '|');
+                int         dayCount, notApproved;
+                real        seconds;
+                HcmWorker   worker;
+
+                [dayCount, seconds, notApproved] = months.currentValue();
+
+                select firstonly RecId from worker
+                    where worker.PersonnelNumber == conPeek(parts, 1);
+
+                table.addRow([conPeek(parts, 1), FCC_HrAgentData::nameOf(worker.RecId), conPeek(parts, 2), dayCount, seconds / 3600, notApproved]);
+                table.addPoint(conPeek(parts, 2), seconds / 3600);
+            }
+
+            table.addKpi('Overtime hours in the range', overtimeTotal);
+        }
+        else
+        {
+            table.addKpi('Days with registrations', days.elements());
+            table.addKpi('Days flagged', flagged);
+            table.addKpi('Days missing a clock-out', missingOut);
+            table.addKpi('Overtime hours', overtimeTotal);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>workerSet</Name>
+				<Source><![CDATA[
+    // The RecIds of the current workers of the company.
+    private static Set workerSet(str _dataAreaId)
+    {
+        Set             result = new Set(Types::Int64);
+        ListEnumerator  enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+
+        while (enumerator.moveNext())
+        {
+            result.add(enumerator.current());
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>jobPostings</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Internal job postings: where each recruitment project is advertised, for how long, and the ad text without markup.
+    /// </summary>
+    public static FCC_HrAgentTable jobPostings(str _dataAreaId, str _recruitingId)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Job postings',
+            'Advertisements of recruitment projects in this company: the medium, the period, whether the period includes today, and the ad text without formatting, cut at 300 characters. D365 holds the posting; publishing to outside job boards is not part of this agent.',
+            ['Recruitment project', 'Description', 'Medium', 'From', 'To', 'Active today', 'Ad text']);
+        TransDate today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        int       active;
+
+        table.sortBy(1);
+
+        changecompany(_dataAreaId)
+        {
+            HRMRecruitingTable  project;
+            HRMRecruitingMedia  media;
+            HRMRecruitingJobAd  jobAd;
+
+            while select hrmRecruitingId, description from project
+                order by project.hrmRecruitingId
+                where !_recruitingId || project.hrmRecruitingId == _recruitingId
+                join mediaId, startDate, endDate from media
+                    where media.recruitingId == project.hrmRecruitingId
+            {
+                select firstonly jobAdText from jobAd
+                    where jobAd.hrmRecruitingId == project.hrmRecruitingId;
+
+                str     text = System.Text.RegularExpressions.Regex::Replace(jobAd.jobAdText, '<[^>]+>', ' ');
+                boolean isActive = media.startDate <= today && (!media.endDate || media.endDate >= today);
+
+                text = System.Text.RegularExpressions.Regex::Replace(strReplace(text, '&nbsp;', ' '), '\\s+', ' ').Trim();
+                active += isActive ? 1 : 0;
+
+                table.addRow([project.hrmRecruitingId, project.description, media.mediaId,
+                    FCC_HrAgentTable::cellText(media.startDate), FCC_HrAgentTable::cellText(media.endDate),
+                    isActive ? 'Yes' : 'No', strLen(text) > 300 ? subStr(text, 1, 297) + '...' : text]);
+            }
+        }
+
+        table.addKpi('Postings active today', active);
+
+        return table;
+    }
 ]]></Source>
 			</Method>
 		</Methods>

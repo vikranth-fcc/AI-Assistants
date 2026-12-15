@@ -281,7 +281,7 @@ Agent reader roles do not grant access to standard D365 pages. Check each user's
 | Documentation | The definition is the documentation: a "list my reports" call returns name, description, and parameters. The agent does not edit this repository; reports made at run time are not part of the project documents |
 | Controls | Only the owner changes or deletes a private definition; sharing needs an approver (**Author review**); a definition cannot name a table, field, or query; names are unique per company |
 | Cost | Tokens are spent on the request and the link only, not on the data |
-| Needs first | The author approved downloading finance data on 2026-12-14 (data protection). The destination (OneDrive, or which SharePoint folder) is still to be named. Arabic text in PDF is an open limit of the existing renderer |
+| Needs first | The author approved downloading finance data on 2026-12-14 (data protection). The destination is the user's own OneDrive (author, 2026-12-15); a SharePoint folder only if the user names one. Arabic text in PDF is an open limit of the existing renderer |
 | Reuse | `FCC_HrAgentRenderer` already builds CSV, Excel (EPPlus) and PDF (Latin text only); DOCX and a logo are new |
 
 ### Keeping files away from the model (FIN-21)

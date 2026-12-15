@@ -134,7 +134,9 @@ public final class FCC_FinIntelligenceService
 			<Method>
 				<Name>buildFile</Name>
 				<Source><![CDATA[
-    // Reads the pages of the query up to the file limit, writes the file, and leaves the totals and the file in the response.
+    // Reads the pages of the query up to the file limit and writes the file. The file is made only when it is
+    // complete and not empty (author rule 2026-12-14: never a blank or partial file); otherwise the response
+    // holds an error code and no file.
     private void buildFile(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
     {
         List                    all = new List(Types::Class);
@@ -142,20 +144,26 @@ public final class FCC_FinIntelligenceService
         int64                   firstAfter = _request.parmAfterRecId();
         int                     pages = 1;
         boolean                 complete;
+        boolean                 dropped;
 
         while (true)
         {
             ListEnumerator rows = page.parmRows().getEnumerator();
 
-            while (rows.moveNext() && all.elements() < MaxFileRows)
+            while (rows.moveNext())
             {
+                if (all.elements() >= MaxFileRows)
+                {
+                    dropped = true;
+                    break;
+                }
+
                 all.addEnd(rows.current());
             }
 
-            complete = page.parmIsComplete() && !page.parmErrorCode();
+            complete = page.parmIsComplete() && !page.parmErrorCode() && !dropped;
 
-            if (page.parmIsComplete() || page.parmErrorCode() || !page.parmNextRecId()
-                || all.elements() >= MaxFileRows || pages >= MaxFilePages)
+            if (page.parmIsComplete() || page.parmErrorCode() || !page.parmNextRecId() || dropped || pages >= MaxFilePages)
             {
                 break;
             }
@@ -168,10 +176,59 @@ public final class FCC_FinIntelligenceService
 
         _request.parmAfterRecId(firstAfter);
         _response.parmRows(all);
-        _response.parmIsComplete(complete && all.elements() < MaxFileRows);
+        _response.parmIsComplete(complete);
         _response.parmNextRecId(0);
 
-        FCC_FinReportFile::attach(_request, _response);
+        if (!all.elements())
+        {
+            this.refuseFile(_response, 'REPORT_EMPTY', 'No rows match the request, so no file was made.');
+            return;
+        }
+
+        if (!complete)
+        {
+            this.refuseFile(_response, 'REPORT_INCOMPLETE',
+                'The result does not fit one complete file (more than 5,000 rows, a page could not be read, or the report is limited to its top rows). No file was made. Narrow the request, for example with a shorter period or a filter.');
+            return;
+        }
+
+        try
+        {
+            FCC_FinReportFile::attach(_request, _response);
+        }
+        catch (Exception::CLRError)
+        {
+            this.refuseFile(_response, 'REPORT_FAILED', 'The file could not be built. No file was made.');
+            return;
+        }
+        catch (Exception::Error)
+        {
+            this.refuseFile(_response, 'REPORT_FAILED', 'The file could not be built. No file was made.');
+            return;
+        }
+
+        if (_response.parmFileContent() == '')
+        {
+            this.refuseFile(_response, 'REPORT_FAILED', 'The file could not be built. No file was made.');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>refuseFile</Name>
+				<Source><![CDATA[
+    // No file: an error code and a message, and nothing of the rows or a partly built file.
+    private void refuseFile(FCC_FinQueryResponse _response, str _code, str _message)
+    {
+        _response.parmErrorCode(_code);
+        _response.parmErrorMessage(_message);
+        _response.parmRows(new List(Types::Class));
+        _response.parmTotals(new List(Types::Class));
+        _response.parmIsComplete(false);
+        _response.parmFileName('');
+        _response.parmFileMimeType('');
+        _response.parmFileContent('');
     }
 
 ]]></Source>

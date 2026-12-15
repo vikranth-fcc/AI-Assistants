@@ -5,7 +5,8 @@
     color.png    192 x 192, the agent's head on a full light square (blue for Finance, purple
                  for HR), inside the 120 x 120 center area that Teams keeps for a logo.
                  Finance uses the head picture supplied by the author, which has its own background.
-    outline.png   32 x 32, a white line drawing of the head on a transparent background.
+    outline.png   32 x 32, a line drawing of the head on a transparent background: white for HR,
+                 dark blue for Finance (its Teams accent color is light, #D2E6FD).
     Output: finance-agent\assets\app-icons\ and hr-agent\assets\app-icons\. Nothing is uploaded
     and the D365 model is not changed.
 .EXAMPLE
@@ -21,9 +22,9 @@ $repo = Split-Path -Parent $PSScriptRoot
 # Head: x, y, width, height of the head in the source. Box: where it is drawn on the icon.
 $agents = @(
     @{ Folder = 'finance-agent'; Source = 'app-icons\head-source.png'
-       Head = @(0, 0, 1024, 1024); Box = @(14, 16, 164, 164); Background = @(210, 230, 253); Mirror = $true }
+       Head = @(0, 0, 1024, 1024); Box = @(14, 16, 164, 164); Background = @(210, 230, 253); Mirror = $true; Outline = @(24, 56, 160) }
     @{ Folder = 'hr-agent'; Source = 'hr-assistant\image-on-d365.png'
-       Head = @(0, 0, 1254, 1254); Box = @(35, 35, 122, 122); Background = @(237, 226, 252) }
+       Head = @(0, 0, 1254, 1254); Box = @(35, 35, 122, 122); Background = @(237, 226, 252); Outline = @(255, 255, 255) }
 )
 
 foreach ($agent in $agents) {
@@ -51,11 +52,12 @@ foreach ($agent in $agents) {
     }
     finally { $graphics.Dispose(); $bitmap.Dispose(); $original.Dispose() }
 
-    # Outline icon: head, headset, visor, eyes, and smile in white only.
+    # Outline icon: head, headset, visor, eyes, and smile in one color (white for HR; dark blue for Finance, whose Teams accent is light).
     $bitmap = New-Object Drawing.Bitmap(32, 32, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
-    $pen = New-Object Drawing.Pen([Drawing.Color]::White, 2)
-    $brush = New-Object Drawing.SolidBrush([Drawing.Color]::White)
+    $ink = [Drawing.Color]::FromArgb(255, $agent.Outline[0], $agent.Outline[1], $agent.Outline[2])
+    $pen = New-Object Drawing.Pen($ink, 2)
+    $brush = New-Object Drawing.SolidBrush($ink)
     try {
         $graphics.SmoothingMode = 'AntiAlias'
         $graphics.DrawEllipse($pen, 4, 6, 24, 21)       # head

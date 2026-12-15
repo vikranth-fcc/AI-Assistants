@@ -71,7 +71,7 @@ public final class FCC_FinQueryRequest
     [DataMember('datasetId')]
     public str parmDatasetId(str _datasetId = datasetId)
     {
-        datasetId = _datasetId;
+        datasetId = System.String::IsNullOrEmpty(_datasetId) ? '' : _datasetId;
         return datasetId;
     }
 
@@ -83,7 +83,7 @@ public final class FCC_FinQueryRequest
     [DataMember('groupBy')]
     public str parmGroupBy(str _groupBy = groupBy)
     {
-        groupBy = _groupBy;
+        groupBy = System.String::IsNullOrEmpty(_groupBy) ? '' : _groupBy;
         return groupBy;
     }
 
@@ -95,7 +95,7 @@ public final class FCC_FinQueryRequest
     [DataMember('dataAreaId')]
     public str parmDataAreaId(str _dataAreaId = dataAreaId)
     {
-        dataAreaId = _dataAreaId;
+        dataAreaId = System.String::IsNullOrEmpty(_dataAreaId) ? '' : _dataAreaId;
         return dataAreaId;
     }
 
@@ -107,7 +107,7 @@ public final class FCC_FinQueryRequest
     [DataMember('asOfDate')]
     public str parmAsOfDate(str _asOfDate = asOfDate)
     {
-        asOfDate = _asOfDate;
+        asOfDate = System.String::IsNullOrEmpty(_asOfDate) ? '' : _asOfDate;
         return asOfDate;
     }
 
@@ -123,7 +123,7 @@ public final class FCC_FinQueryRequest
     [DataMember('reportingCurrencyCode')]
     public str parmReportingCurrencyCode(str _reportingCurrencyCode = reportingCurrencyCode)
     {
-        reportingCurrencyCode = _reportingCurrencyCode;
+        reportingCurrencyCode = System.String::IsNullOrEmpty(_reportingCurrencyCode) ? '' : _reportingCurrencyCode;
         return reportingCurrencyCode;
     }
 
@@ -135,7 +135,7 @@ public final class FCC_FinQueryRequest
     [DataMember('currencyCode')]
     public str parmCurrencyCode(str _currencyCode = currencyCode)
     {
-        currencyCode = _currencyCode;
+        currencyCode = System.String::IsNullOrEmpty(_currencyCode) ? '' : _currencyCode;
         return currencyCode;
     }
 
@@ -162,7 +162,7 @@ public final class FCC_FinQueryRequest
     [DataMember('disputeScope')]
     public str parmDisputeScope(str _disputeScope = disputeScope)
     {
-        disputeScope = _disputeScope;
+        disputeScope = System.String::IsNullOrEmpty(_disputeScope) ? '' : _disputeScope;
         return disputeScope;
     }
 
@@ -177,7 +177,7 @@ public final class FCC_FinQueryRequest
     [DataMember('fromDate')]
     public str parmFromDate(str _fromDate = fromDate)
     {
-        fromDate = _fromDate;
+        fromDate = System.String::IsNullOrEmpty(_fromDate) ? '' : _fromDate;
         return fromDate;
     }
 
@@ -192,7 +192,7 @@ public final class FCC_FinQueryRequest
     [DataMember('invoiceStatus')]
     public str parmInvoiceStatus(str _invoiceStatus = invoiceStatus)
     {
-        invoiceStatus = _invoiceStatus;
+        invoiceStatus = System.String::IsNullOrEmpty(_invoiceStatus) ? '' : _invoiceStatus;
         return invoiceStatus;
     }
 
@@ -207,7 +207,7 @@ public final class FCC_FinQueryRequest
     [DataMember('purchaseOrder')]
     public str parmPurchaseOrder(str _purchaseOrder = purchaseOrder)
     {
-        purchaseOrder = _purchaseOrder;
+        purchaseOrder = System.String::IsNullOrEmpty(_purchaseOrder) ? '' : _purchaseOrder;
         return purchaseOrder;
     }
 
@@ -249,6 +249,12 @@ public final class FCC_FinQueryRequest
     public List parmVendorAccounts(List _vendorAccounts = vendorAccounts)
     {
         vendorAccounts = _vendorAccounts;
+
+        if (!vendorAccounts)
+        {
+            vendorAccounts = new List(Types::String);
+        }
+
         return vendorAccounts;
     }
 
@@ -263,6 +269,12 @@ public final class FCC_FinQueryRequest
     public List parmCustomerAccounts(List _customerAccounts = customerAccounts)
     {
         customerAccounts = _customerAccounts;
+
+        if (!customerAccounts)
+        {
+            customerAccounts = new List(Types::String);
+        }
+
         return customerAccounts;
     }
 
@@ -277,6 +289,12 @@ public final class FCC_FinQueryRequest
     public List parmBucketDays(List _bucketDays = bucketDays)
     {
         bucketDays = _bucketDays;
+
+        if (!bucketDays)
+        {
+            bucketDays = new List(Types::Integer);
+        }
+
         return bucketDays;
     }
 
@@ -315,7 +333,7 @@ public final class FCC_FinQueryRequest
     [DataMember('paymentJournal')]
     public str parmPaymentJournal(str _paymentJournal = paymentJournal)
     {
-        paymentJournal = _paymentJournal;
+        paymentJournal = System.String::IsNullOrEmpty(_paymentJournal) ? '' : _paymentJournal;
         return paymentJournal;
     }
 
@@ -375,7 +393,7 @@ public final class FCC_FinQueryRequest
     [DataMember('balanceType')]
     public str parmBalanceType(str _balanceType = balanceType)
     {
-        balanceType = _balanceType;
+        balanceType = System.String::IsNullOrEmpty(_balanceType) ? '' : _balanceType;
         return balanceType;
     }
 
@@ -390,7 +408,7 @@ public final class FCC_FinQueryRequest
     [DataMember('settlementStatus')]
     public str parmSettlementStatus(str _settlementStatus = settlementStatus)
     {
-        settlementStatus = _settlementStatus;
+        settlementStatus = System.String::IsNullOrEmpty(_settlementStatus) ? '' : _settlementStatus;
         return settlementStatus;
     }
 
@@ -402,7 +420,7 @@ public final class FCC_FinQueryRequest
     [DataMember('bankAccount')]
     public str parmBankAccount(str _bankAccount = bankAccount)
     {
-        bankAccount = _bankAccount;
+        bankAccount = System.String::IsNullOrEmpty(_bankAccount) ? '' : _bankAccount;
         return bankAccount;
     }
 
@@ -414,7 +432,7 @@ public final class FCC_FinQueryRequest
     [DataMember('paymentMethod')]
     public str parmPaymentMethod(str _paymentMethod = paymentMethod)
     {
-        paymentMethod = _paymentMethod;
+        paymentMethod = System.String::IsNullOrEmpty(_paymentMethod) ? '' : _paymentMethod;
         return paymentMethod;
     }
 
@@ -426,7 +444,7 @@ public final class FCC_FinQueryRequest
     [DataMember('status')]
     public str parmStatus(str _status = status)
     {
-        status = _status;
+        status = System.String::IsNullOrEmpty(_status) ? '' : _status;
         return status;
     }
 
@@ -438,7 +456,7 @@ public final class FCC_FinQueryRequest
     [DataMember('agingBasis')]
     public str parmAgingBasis(str _agingBasis = agingBasis)
     {
-        agingBasis = _agingBasis;
+        agingBasis = System.String::IsNullOrEmpty(_agingBasis) ? '' : _agingBasis;
         return agingBasis;
     }
 
@@ -450,7 +468,7 @@ public final class FCC_FinQueryRequest
     [DataMember('invoiceNumber')]
     public str parmInvoiceNumber(str _invoiceNumber = invoiceNumber)
     {
-        invoiceNumber = _invoiceNumber;
+        invoiceNumber = System.String::IsNullOrEmpty(_invoiceNumber) ? '' : _invoiceNumber;
         return invoiceNumber;
     }
 
@@ -462,7 +480,7 @@ public final class FCC_FinQueryRequest
     [DataMember('compareFromDate')]
     public str parmCompareFromDate(str _compareFromDate = compareFromDate)
     {
-        compareFromDate = _compareFromDate;
+        compareFromDate = System.String::IsNullOrEmpty(_compareFromDate) ? '' : _compareFromDate;
         return compareFromDate;
     }
 
@@ -474,7 +492,7 @@ public final class FCC_FinQueryRequest
     [DataMember('compareAsOfDate')]
     public str parmCompareAsOfDate(str _compareAsOfDate = compareAsOfDate)
     {
-        compareAsOfDate = _compareAsOfDate;
+        compareAsOfDate = System.String::IsNullOrEmpty(_compareAsOfDate) ? '' : _compareAsOfDate;
         return compareAsOfDate;
     }
 
@@ -492,6 +510,12 @@ public final class FCC_FinQueryRequest
     public List parmMainAccounts(List _mainAccounts = mainAccounts)
     {
         mainAccounts = _mainAccounts;
+
+        if (!mainAccounts)
+        {
+            mainAccounts = new List(Types::String);
+        }
+
         return mainAccounts;
     }
 
@@ -506,7 +530,7 @@ public final class FCC_FinQueryRequest
     [DataMember('department')]
     public str parmDepartment(str _department = department)
     {
-        department = _department;
+        department = System.String::IsNullOrEmpty(_department) ? '' : _department;
         return department;
     }
 
@@ -521,7 +545,7 @@ public final class FCC_FinQueryRequest
     [DataMember('compareTo')]
     public str parmCompareTo(str _compareTo = compareTo)
     {
-        compareTo = _compareTo;
+        compareTo = System.String::IsNullOrEmpty(_compareTo) ? '' : _compareTo;
         return compareTo;
     }
 
@@ -567,7 +591,7 @@ public final class FCC_FinQueryRequest
     [DataMember('outputFormat')]
     public str parmOutputFormat(str _outputFormat = outputFormat)
     {
-        outputFormat = _outputFormat;
+        outputFormat = System.String::IsNullOrEmpty(_outputFormat) ? '' : _outputFormat;
         return outputFormat;
     }
 
@@ -591,7 +615,7 @@ public final class FCC_FinQueryRequest
     [DataMember('bookId')]
     public str parmBookId(str _bookId = bookId)
     {
-        bookId = _bookId;
+        bookId = System.String::IsNullOrEmpty(_bookId) ? '' : _bookId;
         return bookId;
     }
 
@@ -603,7 +627,7 @@ public final class FCC_FinQueryRequest
     [DataMember('assetGroup')]
     public str parmAssetGroup(str _assetGroup = assetGroup)
     {
-        assetGroup = _assetGroup;
+        assetGroup = System.String::IsNullOrEmpty(_assetGroup) ? '' : _assetGroup;
         return assetGroup;
     }
 

@@ -142,7 +142,7 @@ public final class FCC_HrAgentCatalogService
             }
             else
             {
-                table = FCC_HrAgentPersonalData::build(datasetId, worker, dataAreaId, filter);
+                table = FCC_HrAgentPersonalData::build(datasetId, worker, dataAreaId, filter, fromDate, toDate);
             }
         }
         else if (!errorCode && (onePerson || (datasetId == 'EMPLOYEE_PAYSTATEMENTS' && filter))

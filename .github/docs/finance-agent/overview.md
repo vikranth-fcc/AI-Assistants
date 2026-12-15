@@ -113,7 +113,7 @@ sequenceDiagram
 | API, core library, unit tests | `finance-agent/api/` |
 | Tool contracts for the API path | [`tool-contracts.json`](../../../finance-agent/tool-contracts.json) |
 | Model source sync script | `scripts/sync-model.ps1` |
-| Teams app icons | `finance-agent/assets/app-icons/`: `color.png` (192 x 192, made from `head-source.png`, the head picture the author supplied on 2026-12-08, which carries no Microsoft logo) and `outline.png` (32 x 32), made by `scripts/build-agent-icons.ps1`. Made 2026-12-08; not yet uploaded to the agent |
+| Teams app icons | `finance-agent/assets/app-icons/`: `color.png` (192 x 192, made from `head-source.png`, the head picture the author supplied on 2026-12-08, which carries no Microsoft logo) and `outline.png` (32 x 32, dark blue lines because the Teams accent color is light, `#D2E6FD`; changed 2026-12-15, to be uploaded again), made by `scripts/build-agent-icons.ps1`. Made 2026-12-08; uploaded to the agent 2026-12-15 |
 
 ### 2.4 Service operations
 

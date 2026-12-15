@@ -41,7 +41,7 @@ The model references the **Leave** module. Excel files use the EPPlus library th
 | `getUserContext` | Conversation defaults: today, the companies where the user holds an HR Agent role (companies with current employments only, at most 50), the roles in each, a suggested company, and the user's own employee number and name |
 | `searchEmployees`, `getEmploymentHistory`, `findCertifiedEmployees` | HR search |
 | `getHeadcountByDepartment`, `getTenureDistribution`, `getWorkforceMovement`, `getSkillInventory`, `getSpanOfControl` | HR analytics |
-| `getMyRoles`, `getHrData`, `generateHrReport` | Roles, [57 datasets](tool-contracts.md#datasets), files |
+| `getMyRoles`, `getHrData`, `generateHrReport` | Roles, [67 datasets](tool-contracts.md#datasets) (nine added 2026-12-15, deployed to DEV), files |
 | `generateHrDocument` | Draft letters, summaries, packets, briefing |
 | `submitHrRequest`, `getHrRequests`, `decideHrRequest` | In the X++ service only; **not in the connector**, so the agent cannot record or decide requests |
 

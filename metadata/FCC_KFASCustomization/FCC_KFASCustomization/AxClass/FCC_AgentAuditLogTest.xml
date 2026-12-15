@@ -48,6 +48,33 @@ class FCC_AgentAuditLogTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>chatTurnsWithoutIdAreAllStored</Name>
+				<Source><![CDATA[
+    // Every chat turn is written without a correlation ID; the table keeps that ID unique, so each row must get its own.
+    [SysTestMethod]
+    public void chatTurnsWithoutIdAreAllStored()
+    {
+        FCC_AgentAuditLog   log;
+        int                 before;
+
+        select count(RecId) from log
+            where log.Operation == 'ChatTurn' && log.Subject == 'UniqueTurnTest';
+
+        before = any2Int(log.RecId);
+
+        FCC_AgentAuditLog::record('Finance', 'ChatTurn', '', 'Answered', 0, '', '', '', 'UniqueTurnTest', 'chars=1', 1, 'first', 'a');
+        FCC_AgentAuditLog::record('Finance', 'ChatTurn', '', 'Answered', 0, '', '', '', 'UniqueTurnTest', 'chars=1', 1, 'second', 'b');
+        FCC_AgentAuditLog::record('HR', 'ChatTurn', '', 'Answered', 0, '', '', '', 'UniqueTurnTest', 'chars=1', 1, 'third', 'c');
+
+        select count(RecId) from log
+            where log.Operation == 'ChatTurn' && log.Subject == 'UniqueTurnTest';
+
+        this.assertEquals(before + 3, any2Int(log.RecId));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>serviceCallIsTimed</Name>
 				<Source><![CDATA[
     [SysTestMethod]

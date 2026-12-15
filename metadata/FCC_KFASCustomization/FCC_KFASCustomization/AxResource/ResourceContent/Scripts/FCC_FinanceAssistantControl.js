@@ -18,7 +18,9 @@
 
     var AGENT_HOST_SUFFIX = '.environment.api.powerplatform.com';
     var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    var TURN_TIMEOUT_MS = 120000;
+    // How long the window waits for an answer. A report file can take minutes when the agent works through
+    // several tool calls; the window must not give up before the agent is done.
+    var TURN_TIMEOUT_MS = 300000;
     // Longest question the window sends. Longer text is never cut: the window shows a warning and does not send.
     var MAX_INPUT = 8000;
     // An answer that declines the question; counted as Refused in the request log (a hint, not a judgment).

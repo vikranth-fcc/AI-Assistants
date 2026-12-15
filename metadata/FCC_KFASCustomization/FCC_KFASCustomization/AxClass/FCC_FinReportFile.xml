@@ -10,12 +10,13 @@
 /// It changes no business data.
 /// </summary>
 /// <remarks>
-/// The PDF prints Latin text only (other characters print as "?"), like the HR renderer. PDF and DOCX print the
-/// first twelve columns; XLSX and CSV hold all of them. Text cells are never formulas.
+/// The PDF prints Latin text only (other characters print as "?"), like the HR renderer. Every format holds every
+/// column and every cell in full: the PDF splits a wide table into column groups and wraps long text, Word fits
+/// the columns to the page and wraps long text, Excel holds all columns with wrapped text, CSV holds all columns.
+/// Text cells are never formulas.
 /// </remarks>
 internal final class FCC_FinReportFile
 {
-    private const int MaxPrintColumns = 12;
 }
 ]]></Declaration>
 		<Methods>
@@ -307,6 +308,7 @@ internal final class FCC_FinReportFile
         {
             sheet.get_Cells().get_Item(headerRow, 1, rowNumber, columns).set_AutoFilter(true);
             sheet.get_Cells().get_Item(headerRow + 1, 1, rowNumber, columns).get_Style().get_Numberformat().set_Format('#,##0.00');
+            sheet.get_Cells().get_Item(headerRow, 1, rowNumber, columns).get_Style().set_WrapText(true);
         }
 
         // Totals of every matching row, also those not in the table.
@@ -352,9 +354,9 @@ internal final class FCC_FinReportFile
 				<Name>pdfText</Name>
 				<Source><![CDATA[
     // PDF text: Latin-1 only, with string delimiters escaped.
-    private static str pdfText(str _value)
+    public static str pdfText(str _value)
     {
-        str value = System.Text.RegularExpressions.Regex::Replace(_value, '[^\\x20-\\x7E\\xA0-\\xFF]', '?');
+        str value = FCC_FinPdfLayout::clean(_value);
 
         value = strReplace(value, '\\', '\\\\');
         value = strReplace(value, '(', '\\(');
@@ -367,7 +369,7 @@ internal final class FCC_FinReportFile
 			<Method>
 				<Name>number</Name>
 				<Source><![CDATA[
-    private static str number(real _value)
+    public static str number(real _value)
     {
         return FCC_FinReportTable::format(_value, '0.##');
     }
@@ -377,64 +379,10 @@ internal final class FCC_FinReportFile
 			<Method>
 				<Name>pdfLine</Name>
 				<Source><![CDATA[
-    private static str pdfLine(int _font, real _x, real _y, int _size, str _text)
+    public static str pdfLine(int _font, real _x, real _y, int _size, str _text)
     {
         return 'BT /F' + int2Str(_font) + ' ' + int2Str(_size) + ' Tf ' + FCC_FinReportFile::number(_x) + ' '
             + FCC_FinReportFile::number(_y) + ' Td (' + FCC_FinReportFile::pdfText(_text) + ') Tj ET\n';
-    }
-
-]]></Source>
-			</Method>
-			<Method>
-				<Name>fit</Name>
-				<Source><![CDATA[
-    private static str fit(str _text, int _maxChars)
-    {
-        return strLen(_text) > _maxChars ? subStr(_text, 1, _maxChars - 1) + '.' : _text;
-    }
-
-]]></Source>
-			</Method>
-			<Method>
-				<Name>pageStart</Name>
-				<Source><![CDATA[
-    // Starts a page: the logo, title, and facts on the first, a short title on the others, then the column titles.
-    private static real pageStart(System.Text.StringBuilder _page, boolean _first, str _title, List _meta,
-        FCC_FinReportTable _table, int _columns, real _columnWidth, int _maxChars)
-    {
-        real y;
-
-        if (_first)
-        {
-            _page.Append('q 130 0 0 50 36 509 cm /Im1 Do Q\n');
-            _page.Append(FCC_FinReportFile::pdfLine(2, 190, 540, 14, _title));
-
-            y = 492;
-
-            ListEnumerator meta = _meta.getEnumerator();
-
-            while (meta.moveNext())
-            {
-                container line = meta.current();
-
-                _page.Append(FCC_FinReportFile::pdfLine(1, 36, y, 8, conPeek(line, 1) + ': ' + conPeek(line, 2)));
-                y -= 10;
-            }
-
-            y -= 8;
-        }
-        else
-        {
-            _page.Append(FCC_FinReportFile::pdfLine(2, 36, 559, 9, _title));
-            y = 540;
-        }
-
-        for (int c = 1; c <= _columns; c++)
-        {
-            _page.Append(FCC_FinReportFile::pdfLine(2, 36 + (c - 1) * _columnWidth, y, 7, FCC_FinReportFile::fit(_table.header(c), _maxChars)));
-        }
-
-        return y - 11;
     }
 
 ]]></Source>
@@ -444,69 +392,16 @@ internal final class FCC_FinReportFile
 				<Source><![CDATA[
     private static str pdf(FCC_FinReportTable _table, FCC_FinReportTable _totals, List _meta, str _title)
     {
-        int     columns = min(_table.columnCount(), MaxPrintColumns);
-        real    columnWidth = columns > 0 ? (842 - 72) / columns : 0;
-        int     maxChars = max(4, real2int(trunc(columnWidth / 3.9)));
-        List    pages = new List(Types::String);
-        System.Text.StringBuilder page = new System.Text.StringBuilder();
-        real    y = FCC_FinReportFile::pageStart(page, true, _title, _meta, _table, columns, columnWidth, maxChars);
+        FCC_FinPdfWriter writer = new FCC_FinPdfWriter(_title, _meta);
 
-        for (int r = 1; r <= _table.rowCount(); r++)
+        writer.addTable(_table, '');
+
+        if (_totals.rowCount() > 0)
         {
-            if (y < 47)
-            {
-                pages.addEnd(page.ToString());
-                page = new System.Text.StringBuilder();
-                y = FCC_FinReportFile::pageStart(page, false, _title, _meta, _table, columns, columnWidth, maxChars);
-            }
-
-            for (int c = 1; c <= columns; c++)
-            {
-                str text = FCC_FinReportFile::fit(_table.cellText(r, c), maxChars);
-                real x = 36 + (c - 1) * columnWidth;
-
-                if (_table.isNumber(c))
-                {
-                    x = max(x, x + columnWidth - 4 - strLen(text) * 3.9);
-                }
-
-                page.Append(FCC_FinReportFile::pdfLine(1, x, y, 7, text));
-            }
-
-            y -= 11;
+            writer.addTable(_totals, 'Totals');
         }
 
-        if (_table.columnCount() > columns)
-        {
-            y -= 6;
-            page.Append(FCC_FinReportFile::pdfLine(1, 36, y, 7, strFmt('%1 more columns are in the Excel or CSV file.', _table.columnCount() - columns)));
-            y -= 11;
-        }
-
-        // Totals, one line for each row.
-        for (int r = 1; r <= _totals.rowCount(); r++)
-        {
-            if (y < 58)
-            {
-                pages.addEnd(page.ToString());
-                page = new System.Text.StringBuilder();
-                y = FCC_FinReportFile::pageStart(page, false, _title, _meta, _table, columns, columnWidth, maxChars);
-            }
-
-            str line = r == 1 ? 'Totals: ' : '';
-
-            for (int c = 1; c <= min(_totals.columnCount(), 8); c++)
-            {
-                line += _totals.header(c) + ' ' + _totals.cellText(r, c) + (c < min(_totals.columnCount(), 8) ? '; ' : '');
-            }
-
-            page.Append(FCC_FinReportFile::pdfLine(2, 36, y - 4, 7, FCC_FinReportFile::fit(line, 230)));
-            y -= 11;
-        }
-
-        pages.addEnd(page.ToString());
-
-        return FCC_FinReportFile::pdfDocument(pages);
+        return FCC_FinReportFile::pdfDocument(writer.finish());
     }
 
 ]]></Source>
@@ -607,7 +502,7 @@ internal final class FCC_FinReportFile
 				<Source><![CDATA[
     private static str docxCell(str _text, int _width, boolean _bold, boolean _right)
     {
-        return '<w:tc><w:tcPr><w:tcW w:w="' + int2Str(_width) + '" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/>'
+        return '<w:tc><w:tcPr><w:tcW w:w="' + int2Str(_width) + '" w:type="auto"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/>'
             + (_right ? '<w:jc w:val="right"/>' : '') + '</w:pPr><w:r><w:rPr>' + (_bold ? '<w:b/>' : '') + '<w:sz w:val="14"/></w:rPr><w:t xml:space="preserve">'
             + FCC_FinReportFile::escapeXml(_text) + '</w:t></w:r></w:p></w:tc>';
     }
@@ -620,22 +515,21 @@ internal final class FCC_FinReportFile
     private static str docxTable(FCC_FinReportTable _table, int _columns)
     {
         System.Text.StringBuilder   builder = new System.Text.StringBuilder();
-        int                         width = _columns > 0 ? 15398 div _columns : 0;
 
         if (_columns == 0)
         {
             return '';
         }
 
-        builder.Append('<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'
+        builder.Append('<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>'
             + '<w:top w:val="single" w:sz="4" w:space="0" w:color="999999"/><w:left w:val="single" w:sz="4" w:space="0" w:color="999999"/>'
             + '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="999999"/><w:right w:val="single" w:sz="4" w:space="0" w:color="999999"/>'
             + '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="999999"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="999999"/>'
-            + '</w:tblBorders></w:tblPr><w:tr><w:trPr><w:tblHeader/></w:trPr>');
+            + '</w:tblBorders><w:tblLayout w:type="autofit"/></w:tblPr><w:tr><w:trPr><w:tblHeader/></w:trPr>');
 
         for (int c = 1; c <= _columns; c++)
         {
-            builder.Append(FCC_FinReportFile::docxCell(_table.header(c), width, true, false));
+            builder.Append(FCC_FinReportFile::docxCell(_table.header(c), 0, true, false));
         }
 
         builder.Append('</w:tr>');
@@ -646,7 +540,7 @@ internal final class FCC_FinReportFile
 
             for (int c = 1; c <= _columns; c++)
             {
-                builder.Append(FCC_FinReportFile::docxCell(_table.cellText(r, c), width, false, _table.isNumber(c)));
+                builder.Append(FCC_FinReportFile::docxCell(_table.cellText(r, c), 0, false, _table.isNumber(c)));
             }
 
             builder.Append('</w:tr>');
@@ -667,7 +561,7 @@ internal final class FCC_FinReportFile
         System.IO.MemoryStream          stream = new System.IO.MemoryStream();
         System.Text.Encoding            encoding = System.Text.Encoding::get_UTF8();
         System.Text.StringBuilder       body = new System.Text.StringBuilder();
-        int                             columns = min(_table.columnCount(), MaxPrintColumns);
+        int                             columns = _table.columnCount();
         str                             xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
         body.Append('<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1800000" cy="691000"/>'
@@ -692,15 +586,10 @@ internal final class FCC_FinReportFile
         body.Append(FCC_FinReportFile::docxParagraph('', false, 12));
         body.Append(FCC_FinReportFile::docxTable(_table, columns));
 
-        if (_table.columnCount() > columns)
-        {
-            body.Append(FCC_FinReportFile::docxParagraph(strFmt('%1 more columns are in the Excel or CSV file.', _table.columnCount() - columns), false, 16));
-        }
-
         if (_totals.rowCount() > 0)
         {
             body.Append(FCC_FinReportFile::docxParagraph('Totals', true, 20));
-            body.Append(FCC_FinReportFile::docxTable(_totals, min(_totals.columnCount(), MaxPrintColumns)));
+            body.Append(FCC_FinReportFile::docxTable(_totals, _totals.columnCount()));
         }
 
         str document = xmlHeader + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '

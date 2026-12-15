@@ -43,7 +43,8 @@ public class FCC_AgentAuditLog extends common
         log.CompanyRequested = FCC_AgentGuard::isCompanyId(_companyRequested) ? _companyRequested : '';
         log.Outcome          = _outcome;
         log.ReturnedRows     = _returnedRows;
-        log.CorrelationId    = _correlationId;
+        // The correlation ID is unique in the table; a row without one (a chat turn) gets its own.
+        log.CorrelationId    = _correlationId != '' ? _correlationId : guid2Str(newGuid());
         log.Roles            = _roles;
         log.RiskLevel        = _riskLevel;
         log.Subject          = _subject;

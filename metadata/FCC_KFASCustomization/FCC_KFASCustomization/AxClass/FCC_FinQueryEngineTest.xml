@@ -292,6 +292,58 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>missingTextAndListsAreTreatedAsEmpty</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A caller such as the report flow sends omitted fields as null. Text must then count as empty and lists
+    /// as empty lists; the call must neither fail nor change the result.
+    /// </summary>
+    [SysTestMethod]
+    public void missingTextAndListsAreTreatedAsEmpty()
+    {
+        // A null text, as the contract deserializer delivers it.
+        str                 missing  = System.Environment::GetEnvironmentVariable('FCC_NO_SUCH_VARIABLE_FOR_TEST');
+        FCC_FinQueryRequest request  = this.request('Vendor');
+        FCC_FinQueryResponse withNulls;
+        FCC_FinQueryResponse plain   = this.query(this.request('Vendor'));
+
+        request.parmReportingCurrencyCode(missing);
+        request.parmDisputeScope(missing);
+        request.parmFromDate(missing);
+        request.parmInvoiceStatus(missing);
+        request.parmPurchaseOrder(missing);
+        request.parmPaymentJournal(missing);
+        request.parmBalanceType(missing);
+        request.parmSettlementStatus(missing);
+        request.parmBankAccount(missing);
+        request.parmPaymentMethod(missing);
+        request.parmStatus(missing);
+        request.parmAgingBasis(missing);
+        request.parmInvoiceNumber(missing);
+        request.parmCompareFromDate(missing);
+        request.parmCompareAsOfDate(missing);
+        request.parmDepartment(missing);
+        request.parmCompareTo(missing);
+        request.parmOutputFormat(missing);
+        request.parmBookId(missing);
+        request.parmAssetGroup(missing);
+        request.parmVendorAccounts(null);
+        request.parmCustomerAccounts(null);
+        request.parmBucketDays(null);
+        request.parmMainAccounts(null);
+
+        withNulls = this.query(request);
+
+        this.assertEquals('', withNulls.parmErrorCode());
+        this.assertEquals(plain.parmErrorCode(), withNulls.parmErrorCode());
+        this.assertEquals(plain.parmRows().elements(), withNulls.parmRows().elements());
+        this.assertEquals(0, request.parmVendorAccounts().elements());
+        this.assertEquals('', request.parmFromDate());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>valuesThatDoNotApplyAreRejected</Name>
 				<Source><![CDATA[
     [SysTestMethod]

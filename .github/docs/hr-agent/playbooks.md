@@ -6,8 +6,10 @@
 
 | Intent area | Use |
 |---|---|
-| Leave | Balance: `getMyLeaveBalances`. Team: `getTeamLeaveCalendar`. Request or cancel: the agent cannot; the user asks HR |
-| Payroll | `MY_PAYSTATEMENTS`; payroll role: `PAYROLL_SUMMARY`; HR manager and payroll: `EMPLOYEE_PAYSTATEMENTS` (one person or everyone) |
+| Leave | Balance: `getMyLeaveBalances`. Taken (for example sick leave): `MY_LEAVE_TAKEN`; trend for HR: `LEAVE_TAKEN`. Team: `getTeamLeaveCalendar`. Request or cancel: the agent cannot; the user asks HR |
+| Job postings | Recruiter: `JOB_POSTINGS` (internal postings, read only; the agent publishes nothing, and outside job boards are not built) |
+| Attendance and time | Own: `MY_ATTENDANCE`; supervisor: `TEAM_ATTENDANCE`; HR: `ATTENDANCE_DAILY`, `ATTENDANCE_EXCEPTIONS` (missing punches, unusual days), `ATTENDANCE_OVERTIME` |
+| Payroll | `MY_PAYSTATEMENTS`; next payment date: `MY_PAY_CALENDAR`; payroll role: `PAYROLL_SUMMARY`; HR manager and payroll: `EMPLOYEE_PAYSTATEMENTS` (one person or everyone), `PAYROLL_BREAKDOWN` (earnings, overtime, deductions, taxes by month, with the change from the previous month) |
 | Benefits | `MY_BENEFITS` |
 | Reimbursements | Not available; the user asks HR |
 | Personal information | `MY_PERSONAL_DETAILS`, `MY_CONTACTS`; HR: `EMPLOYEE_PERSONAL_DETAILS`, `EMPLOYEE_CONTACTS`; changes: the user asks HR |
