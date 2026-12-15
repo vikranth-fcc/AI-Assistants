@@ -126,6 +126,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 |---|---|
 | [overview.md](finance-agent/overview.md) | **Start here:** functional and technical overview, test status, limitations |
 | [capabilities.md](finance-agent/capabilities.md) | Which capabilities exist, what the figures mean, open decisions |
+| [demo-guide.md](finance-agent/demo-guide.md) | Presenter's guide: what the agent can do today, demo script, limits, expected questions |
 | [instructions.md](finance-agent/instructions.md) | How to set up the Copilot Studio instructions, the API path block, and trial results |
 | [main.md](finance-agent/agent-texts/main.md) | Paste-ready main instructions (published) |
 | [financial-close.md](finance-agent/agent-texts/financial-close.md) | Paste-ready text: Financial close |

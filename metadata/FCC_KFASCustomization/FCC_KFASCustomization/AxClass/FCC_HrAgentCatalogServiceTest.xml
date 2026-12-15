@@ -730,6 +730,27 @@ internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>arabicLinesAreDrawnAsImagesInPdfFiles</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void arabicLinesAreDrawnAsImagesInPdfFiles()
+    {
+        List paragraphs = new List(Types::String);
+
+        paragraphs.addEnd('Employment verification');
+        paragraphs.addEnd('مرحبا بالعالم - HR 2026');
+
+        str pdf = System.Text.Encoding::GetEncoding('iso-8859-1').GetString(
+            System.Convert::FromBase64String(FCC_HrAgentRenderer::letter(paragraphs, null)));
+
+        this.assertTrue(subStr(pdf, 1, 8) == '%PDF-1.4', 'PDF header');
+        this.assertTrue(strScan(pdf, '/Subtype /Image', 1, strLen(pdf)) > 0, 'The Arabic line is an image');
+        this.assertTrue(strScan(pdf, '(Employment verification) Tj', 1, strLen(pdf)) > 0, 'Latin lines stay text');
+        this.assertTrue(strScan(pdf, '/IMG{', 1, strLen(pdf)) == 0, 'No placeholder is left');
+    }
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>
