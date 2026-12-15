@@ -218,6 +218,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [code-review.md](prompts/code-review.md) | Senior-level X++ code review |
 | [testing.md](prompts/testing.md) | Test strategy and test case generation |
 | [bug-investigation.md](prompts/bug-investigation.md) | Production incident root-cause analysis |
+| [finance-assistant-evaluation.md](prompts/finance-assistant-evaluation.md) | Independent audit of the Finance Agent: 20 dimensions, scoring, red team, release gates (stored; run on request) |
 
 ## Finance Agent at a glance
 

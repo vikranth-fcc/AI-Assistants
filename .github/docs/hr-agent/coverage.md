@@ -50,7 +50,7 @@ No area is complete in the sense of working for users: that needs deployment, a 
 | 22 | CSV rules | Built | Raw rows, UTF-8, no formatting or hidden fields, only authorized columns, formula-safe | |
 | 23 | Report interpretation | Partial | Files carry insights, rule-based risks and trends, confidence | Trends only for workforce movement and payroll; recommendations in files are general |
 | 24 | Document generation | Partial | Employment verification, offer draft, manager review, performance and training summaries, promotion packet, executive briefing; workforce reports | No policy summary documents (no source); drafts only |
-| 25 | Natural language report builder | Rules | Intent map, 66 datasets, filters, dates, formats | Limited to catalogued datasets; no free-form columns |
+| 25 | Natural language report builder | Rules | Intent map, 69 datasets, filters, dates, formats | Limited to catalogued datasets; no free-form columns |
 | 26 | Quick actions | Built | [Suggested prompts](playbooks.md#quick-actions); HR Assistant buttons by role | Not deployed; role mapping needs review |
 | 27 | Prompt templates | Built | All ten [mapped](playbooks.md#prompt-templates) | |
 | 28 | Confidence framework | Built | D365 returns level and reason for datasets; agent rules | HIGH needs approved definitions |

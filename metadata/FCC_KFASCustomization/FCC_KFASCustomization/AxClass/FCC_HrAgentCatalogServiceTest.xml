@@ -319,7 +319,7 @@ internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
         // One dataset of each audience.
         container datasets = ['MY_EMERGENCY_CONTACTS', 'TEAM_GOALS', 'EMPLOYEE_MASTER', 'AGE_DISTRIBUTION',
             'PAYROLL_SUMMARY', 'COMPENSATION_SUMMARY', 'OPEN_REQUISITIONS', 'MY_LEAVE_TAKEN', 'MY_PAY_CALENDAR', 'LEAVE_TAKEN',
-            'PAYROLL_BREAKDOWN', 'MY_ATTENDANCE', 'TEAM_ATTENDANCE', 'ATTENDANCE_DAILY', 'ATTENDANCE_EXCEPTIONS', 'ATTENDANCE_OVERTIME', 'JOB_POSTINGS', 'WORKFORCE_FORECAST'];
+            'PAYROLL_BREAKDOWN', 'MY_ATTENDANCE', 'TEAM_ATTENDANCE', 'ATTENDANCE_DAILY', 'ATTENDANCE_EXCEPTIONS', 'ATTENDANCE_OVERTIME', 'JOB_POSTINGS', 'WORKFORCE_FORECAST', 'PENDING_HR_ACTIONS'];
         FCC_HrAgentCatalogService service = new FCC_HrAgentCatalogService();
 
         for (int i = 1; i <= conLen(datasets); i++)
@@ -364,6 +364,7 @@ internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
         this.assertEquals('', this.read('LEAVE_TAKEN'));
         this.assertEquals('', this.read('ATTENDANCE_DAILY'));
         this.assertEquals('', this.read('ATTENDANCE_EXCEPTIONS'));
+        this.assertEquals('', this.read('PENDING_HR_ACTIONS'));
         this.assertEquals('', this.read('ATTENDANCE_OVERTIME'));
         this.assertEquals('AUTHORIZATION_DENIED', this.read('PAYROLL_BREAKDOWN'));
         this.assertEquals('AUTHORIZATION_DENIED', this.read('MY_EMERGENCY_CONTACTS'));

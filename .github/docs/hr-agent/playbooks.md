@@ -15,7 +15,7 @@
 | Personal information | `MY_PERSONAL_DETAILS`, `MY_CONTACTS`; HR: `EMPLOYEE_PERSONAL_DETAILS`, `EMPLOYEE_CONTACTS`; changes: the user asks HR |
 | Employment verification | `generateHrDocument` `EMPLOYMENT_VERIFICATION` |
 | Team management and performance | `getMyDirectReports`, `TEAM_GOALS`, `TEAM_REVIEWS`, `TEAM_FEEDBACK`, `MANAGER_REVIEW`; own: `MY_REVIEWS`, `MY_FEEDBACK` |
-| Approvals | Not available; HR and managers decide in D365 |
+| Approvals | The agent decides nothing; HR and managers decide in D365. HR sees what waits: `PENDING_HR_ACTIONS` |
 | Employee relations, compliance, investigations | Escalation format; the HR Manager receives the matter (nothing is recorded) |
 | Hiring, candidates, referrals | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS`; referrals: the user asks HR |
 | Succession | `SUCCESSION_RISK` |
