@@ -124,7 +124,7 @@ A shorter brief (HR, Payroll, Recruitment, Attendance and Time Entry, HR Analyti
 | Department-wise manpower | Covered | `HEADCOUNT_BY_DEPARTMENT`, `HEADCOUNT_BY_LOCATION` |
 | Salary cost analysis | Partial | `COMPENSATION_SUMMARY`, `PAYROLL_SUMMARY`; pay-rate totals, not annualized |
 | Leave trends | Deployed to DEV (2026-12-15) | `LEAVE_TAKEN` by month and leave type, with a chart series |
-| Workforce planning and forecasting | Partial | `OPEN_POSITIONS`, `SUCCESSION_RISK`; **no forecast** |
+| Workforce planning and forecasting | Built, deployed to DEV (2026-12-15) | `WORKFORCE_FORECAST`: six-month straight-line headcount projection with low and high cases from 12 months of hires and exits; plus `OPEN_POSITIONS`, `SUCCESSION_RISK`. A trend illustration only: no seasonality, budget, or planned hires |
 
 ### Author answers and findings, 2026-12-14
 
@@ -146,7 +146,7 @@ A shorter brief (HR, Payroll, Recruitment, Attendance and Time Entry, HR Analyti
 | Attendance, missing punches, patterns, overtime hours | Standard tables found, **DEV data is 2017 demo data only**; datasets can be built and tested against it, but real value needs the device feed ([HRA-10](../backlog.md#hr-agent)) |
 | Unusual payroll transactions | Ignored by the author for now |
 | Publish jobs, read CVs, schedule interviews | Internal postings are read only (author, 2026-12-15: `JOB_POSTINGS`, deployed to DEV). CV reading and Outlook scheduling need systems not yet named, and the agent writes nothing. External job boards are not built |
-| Forecasting | Method not chosen; movement history only |
+| Forecasting | Trend method chosen by Claude (straight line from hires and exits); **Author review:** confirm it, or name a planning source |
 
 Suggested order, all read-only (leave, pay calendar, payroll, and attendance are deployed to DEV; the connector is not re-imported): leave taken and trend, next payroll date, payroll breakdown and comparison, then attendance.
 

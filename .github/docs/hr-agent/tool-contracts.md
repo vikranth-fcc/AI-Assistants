@@ -73,7 +73,7 @@ A page holds 100 rows; a dataset or report holds at most 5,000, then `isComplete
 | HR reader | `EMPLOYEE_MASTER`, `EMPLOYEE_PROFILE` (`filter` = personnel number), `ORGANIZATION_TREE`, `AGE_DISTRIBUTION` (HR readers only), `CONTACT_DIRECTORY`, `NEW_HIRES`, `EXITS`, `TRANSFERS`, `TRAINING_COMPLIANCE`, `CERTIFICATION_EXPIRY`, `SKILL_GAP`, `LEAVE_BALANCES`, `LEAVE_TAKEN`, `ATTENDANCE_DAILY`, `ATTENDANCE_EXCEPTIONS`, `ATTENDANCE_OVERTIME`, `SUCCESSION_RISK`, `OPEN_POSITIONS`, `AGENT_USAGE`, `EMPLOYEE_PERSONAL_DETAILS` and `EMPLOYEE_CONTACTS` (`filter` = personnel number, required; HR manager too) |
 | HR manager | `EMPLOYEE_REVIEWS`, `EMPLOYEE_FEEDBACK` (`filter` = personnel number, required) |
 | HR manager or payroll | `EMPLOYEE_PAYSTATEMENTS` (`filter` = personnel number, or empty for everyone paid in the range; `fromDate` and `toDate` as usual); `PAYROLL_BREAKDOWN` (same filter: lines by month, type, and code with the change from the previous month; empty filter totals everyone) |
-| HR reader or executive | `HEADCOUNT_BY_DEPARTMENT`, `HEADCOUNT_BY_LOCATION`, `TENURE`, `WORKFORCE_MOVEMENT`, `SKILL_INVENTORY`, `DIVERSITY`, `HR_REQUEST_TRENDS` |
+| HR reader or executive | `HEADCOUNT_BY_DEPARTMENT`, `HEADCOUNT_BY_LOCATION`, `TENURE`, `WORKFORCE_MOVEMENT`, `SKILL_INVENTORY`, `DIVERSITY`, `HR_REQUEST_TRENDS`, `WORKFORCE_FORECAST` (next six months from the 12 months to `toDate`, not later than today) |
 | Payroll | `PAYROLL_SUMMARY` (totals) |
 | Compensation | `COMPENSATION_SUMMARY` |
 | Recruiter | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS` (`filter` = recruitment project), `JOB_POSTINGS` (internal job postings: medium, period, active today, ad text without formatting; `filter` = recruitment project, optional; read only) |

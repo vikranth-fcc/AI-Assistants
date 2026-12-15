@@ -1563,6 +1563,8 @@ internal final class FCC_HrAgentOrgData
                 return FCC_HrAgentOrgData::employeePayStatements(_dataAreaId, _from, _to, _filter);
             case 'ATTENDANCE_DAILY', 'ATTENDANCE_EXCEPTIONS', 'ATTENDANCE_OVERTIME':
                 return FCC_HrAgentOrgData::attendance(_datasetId, _dataAreaId, _from, _to, FCC_HrAgentOrgData::workerSet(_dataAreaId));
+            case 'WORKFORCE_FORECAST':
+                return FCC_HrAgentOrgData::workforceForecast(_dataAreaId, _to);
             case 'JOB_POSTINGS':
                 return FCC_HrAgentOrgData::jobPostings(_dataAreaId, _filter);
             case 'PAYROLL_BREAKDOWN':
@@ -2219,6 +2221,83 @@ internal final class FCC_HrAgentOrgData
         }
 
         table.addKpi('Postings active today', active);
+
+        return table;
+    }
+]]></Source>
+			</Method>
+			<Method>
+				<Name>workforceForecast</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A straight-line headcount projection for the next six months from the hires and exits of the last 12 months.
+    /// </summary>
+    public static FCC_HrAgentTable workforceForecast(str _dataAreaId, TransDate _to)
+    {
+        TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        TransDate           end = _to > today ? today : _to;
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Workforce forecast, next 6 months',
+            'Straight-line projection from the hires and exits of the 12 months to the end date: the average monthly net change is added each month; the low and high cases use the worst and best single month of that period. No seasonality, budget, planned hires, or notice periods are known, so this is an illustration of the trend, not a plan.',
+            ['Month', 'Projected headcount', 'Low case', 'High case']);
+        FCC_HrAgentPeriodRequest request = new FCC_HrAgentPeriodRequest();
+
+        request.parmDataAreaId(_dataAreaId);
+        request.parmFromDate(FCC_AgentGuard::toIsoDate(end - 364));
+        request.parmToDate(FCC_AgentGuard::toIsoDate(end));
+
+        FCC_HrAgentMovementResponse response = new FCC_HrAgentService().getWorkforceMovement(request);
+
+        if (response.parmErrorCode())
+        {
+            throw error(response.parmErrorMessage());
+        }
+
+        ListEnumerator  months = response.parmItems().getEnumerator();
+        int             monthCount, netSum, worst, best;
+        boolean         first = true;
+
+        while (months.moveNext())
+        {
+            FCC_HrAgentMovementMonth month = months.current();
+            int net = month.parmHires() - month.parmExits();
+
+            monthCount++;
+            netSum += net;
+            worst = first ? net : min(worst, net);
+            best = first ? net : max(best, net);
+            first = false;
+        }
+
+        table.keepOrder();
+
+        if (!monthCount)
+        {
+            table.addRow(['No hires or exits history in the period', '', '', '']);
+            return table;
+        }
+
+        real    average = netSum / monthCount;
+        int     closing = response.parmClosingHeadcount();
+        TransDate monthStart = mkDate(1, mthOfYr(end), year(end));
+
+        for (int step = 1; step <= 6; step++)
+        {
+            monthStart = nextMth(monthStart);
+            table.addRow([subStr(FCC_AgentGuard::toIsoDate(monthStart), 1, 7), closing + average * step, closing + worst * step, closing + best * step]);
+            table.addPoint(subStr(FCC_AgentGuard::toIsoDate(monthStart), 1, 7), closing + average * step);
+        }
+
+        table.addKpi('Headcount at the end date', closing);
+        table.addKpi('Average monthly hires', response.parmHires() / monthCount);
+        table.addKpi('Average monthly exits', response.parmExits() / monthCount);
+        table.addKpi('Average monthly net change', average);
+        table.addTrend(strFmt('At the average net change of %1 per month, headcount would move from %2 to %3 in 6 months.',
+            num2Str(average, 0, 1, 1, 0), closing, num2Str(closing + average * 6, 0, 0, 1, 0)));
+
+        if (average < 0)
+        {
+            table.addRisk(strFmt('Exits exceeded hires on average (%1 per month); headcount falls if this continues.', num2Str(average, 0, 1, 1, 0)));
+        }
 
         return table;
     }

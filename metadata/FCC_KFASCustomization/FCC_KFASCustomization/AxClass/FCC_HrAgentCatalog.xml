@@ -44,7 +44,7 @@ internal final class FCC_HrAgentCatalog
                 return 'PAYSLIP';
 
             case 'HEADCOUNT_BY_DEPARTMENT', 'HEADCOUNT_BY_LOCATION', 'TENURE', 'WORKFORCE_MOVEMENT', 'SKILL_INVENTORY',
-                 'DIVERSITY', 'HR_REQUEST_TRENDS':
+                 'DIVERSITY', 'HR_REQUEST_TRENDS', 'WORKFORCE_FORECAST':
                 return 'AGG';
 
             case 'PAYROLL_SUMMARY':
