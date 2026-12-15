@@ -244,7 +244,7 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
 				<Source><![CDATA[
     /// <summary>
     /// Called by the chat window after each question: one line in the shared request log, with the question and
-    /// the last answer text as the user typed and read them (both agents; capped at 2,000 and 8,000 characters).
+    /// the last answer text as the user typed and read them (both agents; capped at 8,000 characters each).
     /// A failure to write never reaches the user.
     /// </summary>
     [FormCommandAttribute('LogTurn')]
@@ -275,7 +275,7 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
                 'Assistant',
                 strFmt('chars=%1', _answerChars),
                 _durationMs,
-                subStr(_question, 1, 2000),
+                subStr(_question, 1, 8000),
                 subStr(_answer, 1, 8000));
         }
         catch (Exception::Error)

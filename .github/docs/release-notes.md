@@ -6,13 +6,15 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ## Unreleased
 
-**Current as of:** 2026-12-14
+**Current as of:** 2026-12-15
 **Environment Targets:** development only. Nothing is in UAT or production.
 
 ### What is in this release
 
 | Component | State |
 |---|---|
+| Chat window input (UI-10): up to 8,000 characters (was 2,000, with a silent cut of longer pastes); longer text shows a warning and is not sent; the request log keeps up to 8,000 characters of the question | Built 2026-12-15; widget tests pass (3 HR failures exist without this change); not deployed to DEV. **Open:** it is not known whether the Copilot Studio agent accepts 8,000 characters; test in the window |
+| Built files skill (FIN-42): a small Excel, Word, or PDF built by the agent carries the company logo from a knowledge file (Excel tested; Word and PDF not yet); `main.md` allows files only through Report files or Built files | Text written 2026-12-15; the logo test worked in the agent (author); texts not yet pasted. Flow `Save finance report` (FIN-39) is still a draft: the four array filters need a fix |
 | Finance Agent: overdue invoices, vendor balances, aging | In use through the direct connector; agent published |
 | Ledger balances, trial balance, fixed asset acquisitions, page links (FIN-12, FIN-29, FIN-20) | Deployed to DEV 2026-12-12; 182 of 182 X++ tests and 271 of 271 .NET tests passed; not tried with the agent |
 | General ledger expense comparisons and voucher lines (FIN-23) | Deployed to DEV 2026-12-11; 172 of 172 model X++ and 249 of 249 .NET tests passed. Tenant steps done (author, 2026-12-11). Agent calls succeeded for FA-005, 006, 009 and one for FA-011/020; figures not checked |

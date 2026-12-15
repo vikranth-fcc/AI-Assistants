@@ -139,6 +139,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [ledger-reports.md](finance-agent/agent-texts/ledger-reports.md) | Paste-ready text: Ledger reports |
 | [fixed-asset-reports.md](finance-agent/agent-texts/fixed-asset-reports.md) | Paste-ready text: Fixed asset reports |
 | [report-files.md](finance-agent/agent-texts/report-files.md) | Paste-ready text: Report files (PDF, XLSX, CSV, DOCX saved by a flow) |
+| [built-files.md](finance-agent/agent-texts/built-files.md) | Paste-ready text: Built files (small Excel, Word, or PDF built by the agent, with the logo from its knowledge) |
 | [tool-contracts.md](finance-agent/tool-contracts.md) | Readable tool contracts, error contract, orchestration rules |
 | [tool-contracts.json](../../finance-agent/tool-contracts.json) | JSON Schema (draft 2020-12) for the tools |
 | [environment-requirements.md](finance-agent/environment-requirements.md) | Azure, Entra ID, Power Platform, and D365 specifications; test user preparation |

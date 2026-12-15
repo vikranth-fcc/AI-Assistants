@@ -199,6 +199,14 @@ Skill `report-files`. Description ("When will this be used"): "Saving a report a
 
 **Text:** [report-files.md](agent-texts/report-files.md)
 
+## 2O. Built files Skill (draft, not tried)
+
+Skill `built-files` (FIN-42). Description ("When will this be used"): "Making a small Excel, Word, or PDF file from figures already read in this chat, with the company logo: Excel, Word, or PDF of this answer. Not for large reports, CSV, or other formats; those use Report files." Tool: none. The agent's code builds the file. Setup: the Excel `logo-knowledge-test.xlsx` (sheet `Company logo`, logo at A1) is uploaded to the agent's **Knowledge**; the logo source is the model resource `FCC_FinReportLogo`; the knowledge file is kept in `Documents\FinanceAgent`, outside Git. Knowledge does not accept PNG, so the logo is carried inside an Excel file. Tested 2026-12-15: an Excel built by the agent carried the logo from this file. Word and PDF use the same image (extracted from the Excel); not yet tried.
+
+Limits: the figures pass through the model, so this is for small results only (one page, `isComplete` true); the agent checks logo, row count, and totals before it answers and builds nothing if a check fails (author rule 2026-12-14). Everything else uses [Report files](#2n-report-files-skill-draft-not-tried).
+
+**Text:** [built-files.md](agent-texts/built-files.md)
+
 ## 3. Plan for long answers
 
 Decided by the author on 2026-12-01: the layout and format are chosen from the output, not fixed to one file format. The author asked for the format rules to be proposed here (**Author review** of the table).

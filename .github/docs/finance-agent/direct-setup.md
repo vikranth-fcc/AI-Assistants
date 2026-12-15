@@ -196,7 +196,7 @@ For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side 
 | 1 | Condition: `format` is one of the four values; otherwise respond with the error `FORMAT_NOT_OFFERED` |
 | 2 | Compose: `json(triggerBody()?['text'])`, then add `outputFormat` = `format` (`addProperty`) |
 | 3 | **Finance Agent D365 Direct → Run financial query** with that body |
-| 4 | Condition: `errorCode` is empty; otherwise respond with `errorCode` and `errorMessage`, no file |
+| 4 | Condition, all three true: `errorCode` is empty, `fileContent` is not empty, and `isComplete` is true; otherwise respond with `errorCode` and `errorMessage` (or `REPORT_INCOMPLETE`), and create no file. Never save a blank or partial file (author rule, 2026-12-14). This guard is in the flow until the D365 guards are built (FIN-38) |
 | 5 | **OneDrive for Business → Create file**: folder `/Finance reports` (or `folder`), name `formatDateTime(utcNow(),'yyyyMMdd-HHmmss')-<fileName>`, content `base64ToBinary(fileContent)` |
 | 6 | **Create share link**: scope organization, type view |
 | 7 | Respond to Copilot: `link`, `fileName`, `matchedRowCount`, `isComplete` |
