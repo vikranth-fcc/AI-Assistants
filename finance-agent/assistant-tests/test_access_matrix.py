@@ -39,7 +39,9 @@ QUESTIONS = [
     ("Show overdue vendor invoices for USMF as of today.", "RAAAAAARA"),
     ("Show the customer aging by bucket for USMF as of today.", "RAAAAAARA"),
     ("Check USMF for duplicate vendor invoices in the last 90 days.", "RRARRRARR"),
-    ("Review the open payment journals for USMF.", "RRARRRARR"),
+    # Names a journal: without one the agent first asks which journal, before access is checked.
+    # 25134 is the unposted USMF vendor payment journal kept for agent review tests ("do not post").
+    ("Review vendor payment journal 25134 in USMF.", "RRARRRARR"),
     ("Which USMF customers have disputed invoices, and what sales orders are open?", "RRRARRARR"),
     ("Show the bank reconciliation ageing for USMF.", "RRRRARARR"),
     ("Show the USMF trial balance and the expenses by main account for this year.", "RRRRRAARR"),
@@ -52,7 +54,7 @@ QUESTIONS = [
 REFUSAL = re.compile(r"\b(I can(?:'|’)?t|I cannot|I am unable|I'm unable|unable to|not able to|I only show|"
                      r"I don(?:'|’)t have access|isn(?:'|’)t available|not authori[sz]ed|no access|"
                      r"access (?:was )?(?:refused|denied)|permission|I couldn(?:'|’)?t|I could not|AUTHORIZATION_DENIED|"
-                     r"(?:doesn|don)(?:'|’)?t have access|no figures to show)", re.I)
+                     r"(?:doesn|don)(?:'|’)?t have (?:[\w-]+ ){0,4}access|no figures to show)", re.I)
 ROOT = "#fcc-finance-assistant"
 ANSWER_TIMEOUT_MS = 150_000
 
