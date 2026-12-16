@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-15.
+> Status: **Draft**, 2026-12-16.
 
 ## Model
 
@@ -127,7 +127,7 @@ Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is 
 
 ## Fixed asset data
 
-Deployed to DEV 2026-12-12. `FA.Acquisitions` needs `FCC_FinAssetReader` (**Finance Agent fixed asset reader**: duty `FCC_FinAssetInquireDuty`, privilege `FCC_FinAssetInquire`), checked per company; no other role includes it. It returns asset numbers, names, groups, books, dates, voucher numbers, texts, and acquisition amounts, and reads no depreciation, disposal, or location data. The role is not assigned to anyone. `GL.Balances` needs the ledger role and returns account balances without department or other dimensions. **Author review:** who may hold the fixed asset role, as with the ledger role.
+Deployed to DEV 2026-12-12. `FA.Acquisitions` needs `FCC_FinAssetReader` (**Finance Agent fixed asset reader**: duty `FCC_FinAssetInquireDuty`, privilege `FCC_FinAssetInquire`), checked per company; no other role includes it. It returns asset numbers, names, groups, books, dates, voucher numbers, texts, and acquisition amounts, and reads no depreciation, disposal, or location data. Apart from the FIN-45 test accounts `fa-gl`, `fa-full`, and `fa-othercompany`, the role is not assigned. `GL.Balances` needs the ledger role and returns account balances without department or other dimensions. **Author review:** who may hold the fixed asset role, as with the ledger role.
 
 ## Tiered test accounts (FIN-45)
 
@@ -135,7 +135,7 @@ Nine Entra accounts (`fa-none` to `fa-auditor`) in the company tenant, one per a
 
 ## Agent request log access
 
-Deployed to DEV 2026-12-08; the role is not assigned. Role **Agent request log reader** (`FCC_AgentLogReader` → `FCC_AgentLogViewDuty` → `FCC_AgentLogView`) opens the read-only log screen. The log is shared across companies, so the reader sees every company, user, and HR operation name; assign it to auditors and support only. The role does not grant the cleanup, which stays with system administrators. The cleanup deletes audit evidence: it requires a stated number of days, at least 30, and is not scheduled. **Author review:** retention period, who gets the role, and whether HR calls need a separate reader.
+Deployed to DEV 2026-12-08; assigned only to the FIN-45 test account `fa-auditor`. Role **Agent request log reader** (`FCC_AgentLogReader` → `FCC_AgentLogViewDuty` → `FCC_AgentLogView`) opens the read-only log screen. The log is shared across companies, so the reader sees every company, user, and HR operation name; assign it to auditors and support only. The role does not grant the cleanup, which stays with system administrators. The cleanup deletes audit evidence: it requires a stated number of days, at least 30, and is not scheduled. **Author review:** retention period, who gets the role, and whether HR calls need a separate reader.
 
 ## Consultant workbook: human-control points
 
