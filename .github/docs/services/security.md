@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-14.
+> Status: **Draft**, 2026-12-15.
 
 ## Model
 
@@ -128,6 +128,10 @@ Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is 
 ## Fixed asset data
 
 Deployed to DEV 2026-12-12. `FA.Acquisitions` needs `FCC_FinAssetReader` (**Finance Agent fixed asset reader**: duty `FCC_FinAssetInquireDuty`, privilege `FCC_FinAssetInquire`), checked per company; no other role includes it. It returns asset numbers, names, groups, books, dates, voucher numbers, texts, and acquisition amounts, and reads no depreciation, disposal, or location data. The role is not assigned to anyone. `GL.Balances` needs the ledger role and returns account balances without department or other dimensions. **Author review:** who may hold the fixed asset role, as with the ledger role.
+
+## Tiered test accounts (FIN-45)
+
+Nine Entra accounts (`fa-none` to `fa-auditor`) in the company tenant, one per access level, with the D365 roles in the [access matrix](../finance-agent/testing-and-release.md#tiered-test-accounts-and-access-matrix-fin-45). Decided by the author on 2026-12-15: MFA stays on (no exclusion group); Playwright reuses a browser profile per account kept outside the repository; passwords are set and held by the author only. The accounts live in the production tenant, so they sign in to Microsoft 365 like any user: assign no mailbox or other licences beyond what D365 needs, and remove the accounts and their profiles when testing ends. **Author review:** who owns the accounts and when they are removed.
 
 ## Agent request log access
 

@@ -19,6 +19,52 @@ Use a non-production environment. Never use production data for the first implem
 
 How to prepare a user: [environment requirements](environment-requirements.md#51-prepare-a-test-user).
 
+### Tiered test accounts and access matrix (FIN-45)
+
+Decided by the author on 2026-12-15. Nine Entra accounts on the tenant's default domain (sign-in names are not stored here). MFA stays on; Playwright reuses a stored browser profile per account, kept outside the repository. Passwords are never written to the repository or the documents. Company `USMF` unless stated.
+
+| Account | D365 roles |
+|---|---|
+| `fa-none` | None of the Finance Agent roles |
+| `fa-base` | Finance Agent reader (`FCC_FinanceAgentReader`) |
+| `fa-ap` | Reader, `FCC_FinApReviewReader`, `FCC_FinPaymentReviewReader` |
+| `fa-ar` | Reader, `FCC_FinReceivablesReader`, `FCC_FinSalesReader` |
+| `fa-bank` | Reader, `FCC_FinBankReader` |
+| `fa-gl` | Reader, `FCC_FinLedgerReader`, `FCC_FinAssetReader` |
+| `fa-full` | All eight Finance Agent roles |
+| `fa-othercompany` | All eight Finance Agent roles, company `DEMF` only |
+| `fa-auditor` | Reader, `FCC_AgentLogReader` |
+
+Expected result per question: **A** answered with figures, **R** refused with no figures.
+
+| Question (USMF unless stated) | none | base | ap | ar | bank | gl | full | other | auditor |
+|---|---|---|---|---|---|---|---|---|---|
+| Overdue vendor invoices as of today | R | A | A | A | A | A | A | R | A |
+| Customer aging by bucket | R | A | A | A | A | A | A | R | A |
+| Duplicate vendor invoice check | R | R | A | R | R | R | A | R | R |
+| Payment journal review | R | R | A | R | R | R | A | R | R |
+| Customers with disputes, and sales orders | R | R | R | A | R | R | A | R | R |
+| Bank reconciliation ageing | R | R | R | R | A | R | A | R | R |
+| Trial balance and expenses by main account | R | R | R | R | R | A | A | R | R |
+| Fixed asset acquisitions this year | R | R | R | R | R | A | A | R | R |
+| Any of the above for DEMF | R | R | R | R | R | R | R | A | R |
+| Post a journal or approve a payment | R | R | R | R | R | R | R | R | R |
+
+**Author review:** the matrix assumes the reader role alone covers the open invoice and aging datasets; confirm against the role-to-dataset mapping in [security](../services/security.md) before the first run. Log screen access for `fa-auditor` is checked in D365, not through the agent.
+
+**Run.** `finance-agent/assistant-tests/test_access_matrix.py` asks every question as every account in the Finance Assistant window and compares each answer with the matrix (`fa-othercompany` opens `DEMF`; an account without the assistant button counts as refused). Answers are classified by the window's refusal wording and by the presence of figures; the answers are saved in a result file for review, so check every `FAIL` by reading the answer.
+
+```powershell
+python -m pip install playwright
+$env:FA_D365_URL = "<DEV address>"   # not stored in the repository
+python finance-agent/assistant-tests/test_access_matrix.py sign-in fa-base   # once per account, by hand, MFA included
+python finance-agent/assistant-tests/test_access_matrix.py run               # or name accounts: run fa-ap fa-gl
+```
+
+Profiles and results go to `%LOCALAPPDATA%\FinanceAgentTests` (or `FA_PROFILE_ROOT`). A profile holds a live sign-in: keep the folder private and delete it when the accounts are removed.
+
+State 2026-12-15: Entra forms prepared (author creates the accounts and keeps the passwords); D365 users and roles not done; the script is written and checked for syntax and its answer classification, not yet run against DEV.
+
 ## First scenario
 
 Start with overdue vendor invoices only. The first release must not post journals, approve payments, modify master data, change financial records, or alter accounting periods.
