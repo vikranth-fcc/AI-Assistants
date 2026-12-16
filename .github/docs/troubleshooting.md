@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> Status: **Draft**, 2026-12-15. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
+> Status: **Draft**, 2026-12-16. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
 
 ## First step: identify the path
 
@@ -96,6 +96,12 @@ Direct connector: `INVALID_PARAMETER`, `COMPANY_CONTEXT_REQUIRED`, and `AUTHORIZ
 | Sign-in window reports a redirect URI mismatch | App registration | Add the exact D365 address and page as a single-page application URI |
 | Sign-in window stays open on a D365 page | The return page was redirected before the result was read | Confirm the return page opens directly while signed in; check the browser console |
 | "That is a different account" | The chosen account differs from the D365 network alias | Choose the D365 account |
+| Access test: every test profile opens D365 as the same user without asking | Edge signs a new profile in with the Windows work account; accepting "Stay signed in to all your apps" adds the test account to Windows | Run the suite in Chrome (the default); answer "No, sign in to this app only"; remove the account under **Access work or school** |
+| Access test: "not signed in" for every account although `sign-in` succeeded | "Stay signed in?" was answered No, so Microsoft does not reuse the saved session (the sign-in log shows code 50140, no Conditional Access policy) | Run once attended; the suite answers Yes, and later runs reuse the session |
+| Access test: an account finishes in a minute or two and the chat shows no questions | The Finance Assistant still shows "Sign-in needed"; its text box is enabled before its own sign-in | Before every question the suite starts a new chat, presses Sign in when it is shown, and waits until the button is gone and the header no longer says "Sign-in needed" |
+| Finance Assistant answers "Connection Required" with a **Set up connection** link | The user has no D365 connector connection of their own yet; the agent reads D365 as the person asking | The user opens **Set up connection** once, chooses **Connect** on a row, **Create new connection**, then **Create**. One connection to the D365 connector serves every tool; the page may still show "Not connected" with "Couldn't load your connection bindings", so check by asking again. For test accounts run `test_access_matrix.py connect <account>` |
+| Access test: a refusal with numbers in it ("AUTHORIZATION_DENIED", "last 90 days") is scored as an answer | The scorer counted any digit as figures | The refusal pattern includes "couldn't", "doesn't have access", AUTHORIZATION_DENIED and "no figures to show" |
+| Access test: every answer is empty ("none") although the agent replies on screen | The window shows an empty "working" bubble at once and keeps the text box enabled while the agent works | The suite waits until the working bubble is gone and reads only the reply bubbles |
 | Every answer is `LatestPublishedVersionNotFound` | The agent has no published version | Publish the agent in Copilot Studio, then select **New chat** |
 | No **Speak** button | Dictation not allowed in the setup dialog, an unsupported browser, or old files in the cache | Allow it, use Edge or Chrome, press **Ctrl+F5** |
 | "The microphone is blocked" or "No microphone was found" | Browser permission, device settings, or a remote desktop session without audio recording | Allow the microphone; use the browser on the local computer or enable remote audio recording |
