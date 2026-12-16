@@ -61,7 +61,7 @@ python finance-agent/assistant-tests/test_access_matrix.py sign-in fa-base   # o
 python finance-agent/assistant-tests/test_access_matrix.py run               # or name accounts: run fa-ap fa-gl
 ```
 
-Profiles and results go to `%LOCALAPPDATA%\FinanceAgentTests` (or `FA_PROFILE_ROOT`). A profile holds a live sign-in: keep the folder private and delete it when the accounts are removed.
+Profiles and results go to `%LOCALAPPDATA%\FinanceAgentTests` (or `FA_PROFILE_ROOT`). A profile holds a live sign-in: keep the folder private and delete it when the accounts are removed. The author keeps the account settings and the one shared test password in `accounts.env` in the same folder (readable by the author's Windows user only); the suite does not read the password, which is needed only for the one-time `sign-in`.
 
 State 2026-12-16: the nine Entra accounts exist (the author holds the passwords); the nine D365 users exist with exactly the roles in the table above plus the standard System user role, read back from D365; `fa-othercompany` has DEMF as its company and each of its roles is limited to DEMF. Each profile is not yet signed in, and the suite has not been run against DEV.
 
