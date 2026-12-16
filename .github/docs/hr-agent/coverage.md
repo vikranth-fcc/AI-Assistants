@@ -103,7 +103,7 @@ A shorter brief (HR, Payroll, Recruitment, Attendance and Time Entry, HR Analyti
 | Publish jobs on platforms | Partial | Internal postings only (author, 2026-12-15): `JOB_POSTINGS` reads where each recruitment project is advertised, the period, and the ad text; the agent creates no posting (read only, decided); outside job boards are not built |
 | Read and analyse CVs | Missing | No document reading; only `CANDIDATE_SKILLS` from recruitment data |
 | Extract candidate information | Partial | Qualifications from D365 recruitment records, not from CV files |
-| Match skills to job descriptions | Partial | `CANDIDATE_SKILLS`, job preferred skills; no match score (by design, no scoring) |
+| Match skills to job descriptions | Built, deployed to DEV (2026-12-16) | `CANDIDATE_JOB_MATCH` lists each applicant's matched and missing preferred skills and certificates for the project's job, with a count; no match score or ranking (by design). Skills in CV files come with flow 6 ([HRA-18](../backlog.md#hr-agent)) |
 | Interview scheduling and communication | Missing | Offer draft only; no Outlook or calendar |
 
 ### 4. Attendance and Time Entry

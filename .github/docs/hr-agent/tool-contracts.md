@@ -76,7 +76,7 @@ A page holds 100 rows; a dataset or report holds at most 5,000, then `isComplete
 | HR reader or executive | `HEADCOUNT_BY_DEPARTMENT`, `HEADCOUNT_BY_LOCATION`, `TENURE`, `WORKFORCE_MOVEMENT`, `SKILL_INVENTORY`, `DIVERSITY`, `HR_REQUEST_TRENDS`, `WORKFORCE_FORECAST` (next six months from the 12 months to `toDate`, not later than today), `PENDING_HR_ACTIONS` (leave requests submitted or in review, oldest first, flagged after 5 days; in source 2026-12-15, not compiled or deployed, HRA-14) |
 | Payroll | `PAYROLL_SUMMARY` (totals) |
 | Compensation | `COMPENSATION_SUMMARY` |
-| Recruiter | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS` (`filter` = recruitment project), `JOB_POSTINGS` (internal job postings: medium, period, active today, ad text without formatting; `filter` = recruitment project, optional; read only) |
+| Recruiter | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS` (`filter` = recruitment project), `JOB_POSTINGS` (internal job postings: medium, period, active today, ad text without formatting; `filter` = recruitment project, optional; read only), `CANDIDATE_JOB_MATCH` (`filter` = recruitment project: each applicant's recorded actual skills and certificates against the skills and certificates preferred for the project's job; lists matched and not recorded, a count such as `2 of 3`; no score, no ranking; read only; built in source, not deployed) |
 
 `WORKFORCE_MOVEMENT` rejects a future `toDate`. `HR_REQUEST_TRENDS` accepts whole past months only (default: the last 12). `PAYROLL_SUMMARY` and `COMPENSATION_SUMMARY` withhold groups under 5 distinct workers; compensation returns people, average, and total only. Report files also carry rule-based risks, trends, and KPIs, and Excel details are sorted.
 

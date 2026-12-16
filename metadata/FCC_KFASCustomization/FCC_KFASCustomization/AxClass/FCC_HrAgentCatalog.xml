@@ -53,7 +53,7 @@ internal final class FCC_HrAgentCatalog
             case 'COMPENSATION_SUMMARY':
                 return 'COMP';
 
-            case 'OPEN_REQUISITIONS', 'HIRING_PIPELINE', 'CANDIDATE_SKILLS', 'JOB_POSTINGS':
+            case 'OPEN_REQUISITIONS', 'HIRING_PIPELINE', 'CANDIDATE_SKILLS', 'JOB_POSTINGS', 'CANDIDATE_JOB_MATCH':
                 return 'REC';
         }
 

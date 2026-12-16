@@ -7,7 +7,7 @@
 | Intent area | Use |
 |---|---|
 | Leave | Balance: `getMyLeaveBalances`. Taken (for example sick leave): `MY_LEAVE_TAKEN`; trend for HR: `LEAVE_TAKEN`. Team: `getTeamLeaveCalendar`. Request or cancel: the agent cannot; the user asks HR |
-| Job postings | Recruiter: `JOB_POSTINGS` (internal postings, read only; the agent publishes nothing, and outside job boards are not built) |
+| Job postings | Recruiter: `CANDIDATE_JOB_MATCH` (candidates against the job's preferred skills), `JOB_POSTINGS` (internal postings, read only; the agent publishes nothing, and outside job boards are not built) |
 | Attendance and time | Own: `MY_ATTENDANCE`; supervisor: `TEAM_ATTENDANCE`; HR: `ATTENDANCE_DAILY`, `ATTENDANCE_EXCEPTIONS` (missing punches, unusual days), `ATTENDANCE_OVERTIME` |
 | Payroll | `MY_PAYSTATEMENTS`; next payment date: `MY_PAY_CALENDAR`; payroll role: `PAYROLL_SUMMARY`; HR manager and payroll: `EMPLOYEE_PAYSTATEMENTS` (one person or everyone), `PAYROLL_BREAKDOWN` (earnings, overtime, deductions, taxes by month, with the change from the previous month) |
 | Benefits | `MY_BENEFITS` |
@@ -17,7 +17,7 @@
 | Team management and performance | `getMyDirectReports`, `TEAM_GOALS`, `TEAM_REVIEWS`, `TEAM_FEEDBACK`, `MANAGER_REVIEW`; own: `MY_REVIEWS`, `MY_FEEDBACK` |
 | Approvals | The agent decides nothing; HR and managers decide in D365. HR sees what waits: `PENDING_HR_ACTIONS` |
 | Employee relations, compliance, investigations | Escalation format; the HR Manager receives the matter (nothing is recorded) |
-| Hiring, candidates, referrals | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS`; referrals: the user asks HR |
+| Hiring, candidates, referrals | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS`, `CANDIDATE_JOB_MATCH`; referrals: the user asks HR |
 | Succession | `SUCCESSION_RISK` |
 | Learning and skills | `COURSE_CATALOGUE`, `MY_JOB_REQUIREMENTS`, `MY_TRAINING`, `TRAINING_COMPLIANCE`, `SKILL_GAP`, `CERTIFICATION_EXPIRY` |
 | Executive analytics | `getWorkforceMovement`, aggregated datasets, `EXECUTIVE_BRIEFING` |

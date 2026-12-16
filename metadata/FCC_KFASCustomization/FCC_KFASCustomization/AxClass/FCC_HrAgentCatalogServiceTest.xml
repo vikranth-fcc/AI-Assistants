@@ -319,7 +319,7 @@ internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
         // One dataset of each audience.
         container datasets = ['MY_EMERGENCY_CONTACTS', 'TEAM_GOALS', 'EMPLOYEE_MASTER', 'AGE_DISTRIBUTION',
             'PAYROLL_SUMMARY', 'COMPENSATION_SUMMARY', 'OPEN_REQUISITIONS', 'MY_LEAVE_TAKEN', 'MY_PAY_CALENDAR', 'LEAVE_TAKEN',
-            'PAYROLL_BREAKDOWN', 'MY_ATTENDANCE', 'TEAM_ATTENDANCE', 'ATTENDANCE_DAILY', 'ATTENDANCE_EXCEPTIONS', 'ATTENDANCE_OVERTIME', 'JOB_POSTINGS', 'WORKFORCE_FORECAST', 'PENDING_HR_ACTIONS'];
+            'PAYROLL_BREAKDOWN', 'MY_ATTENDANCE', 'TEAM_ATTENDANCE', 'ATTENDANCE_DAILY', 'ATTENDANCE_EXCEPTIONS', 'ATTENDANCE_OVERTIME', 'JOB_POSTINGS', 'WORKFORCE_FORECAST', 'PENDING_HR_ACTIONS', 'CANDIDATE_JOB_MATCH'];
         FCC_HrAgentCatalogService service = new FCC_HrAgentCatalogService();
 
         for (int i = 1; i <= conLen(datasets); i++)
@@ -375,6 +375,7 @@ internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
 
         this.onlyRole(roleStr(FCC_HrAgentRecruiter));
         this.assertEquals('', this.read('JOB_POSTINGS'));
+        this.assertEquals('', this.read('CANDIDATE_JOB_MATCH', 'Consulting'));
 
         this.onlyRole(roleStr(FCC_HrAgentPayroll));
         this.assertEquals('', this.read('PAYROLL_BREAKDOWN'));

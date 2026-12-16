@@ -1563,6 +1563,8 @@ internal final class FCC_HrAgentOrgData
                 return FCC_HrAgentOrgData::employeePayStatements(_dataAreaId, _from, _to, _filter);
             case 'ATTENDANCE_DAILY', 'ATTENDANCE_EXCEPTIONS', 'ATTENDANCE_OVERTIME':
                 return FCC_HrAgentOrgData::attendance(_datasetId, _dataAreaId, _from, _to, FCC_HrAgentOrgData::workerSet(_dataAreaId));
+            case 'CANDIDATE_JOB_MATCH':
+                return FCC_HrAgentOrgData::candidateJobMatch(_dataAreaId, _filter);
             case 'PENDING_HR_ACTIONS':
                 return FCC_HrAgentOrgData::pendingActions(_dataAreaId);
             case 'WORKFORCE_FORECAST':
@@ -2375,6 +2377,115 @@ internal final class FCC_HrAgentOrgData
         if (late)
         {
             table.addRisk(strFmt('%1 leave request(s) have waited more than 5 days for a decision.', late));
+        }
+
+        return table;
+    }
+]]></Source>
+			</Method>
+			<Method>
+				<Name>candidateJobMatch</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Applicants of one recruitment project set against the skills and certificates recorded as preferred for the job
+    /// of the project. Lists what matches and what is not recorded; no score, no ranking, no personal characteristics.
+    /// </summary>
+    public static FCC_HrAgentTable candidateJobMatch(str _dataAreaId, str _recruitingId)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Candidates against the job description',
+            'Skills and certificates recorded as preferred for the job of the recruitment project, compared with the recorded actual skills and certificates of each applicant. The columns show what matches and what is not recorded, and a count of matched preferences. The count is not a score and the order is the application number, not a ranking. Experience, interviews, and protected characteristics are not read. A person decides.',
+            ['Application', 'Name', 'Status', 'Matched skills', 'Skills not recorded', 'Matched certificates', 'Certificates not recorded', 'Preferences matched']);
+
+        table.keepOrder();
+
+        changecompany(_dataAreaId)
+        {
+            HRMRecruitingTable  project;
+            HRMApplication      application;
+            HcmApplicant        applicant;
+
+            select firstonly Job from project
+                where project.hrmRecruitingId == _recruitingId;
+
+            if (!project.Job)
+            {
+                table.addRow(['No job is set on this recruitment project', '', '', '', '', '', '', '']);
+                return table;
+            }
+
+            while select hrmApplicationId, status from application
+                order by application.hrmApplicationId
+                where application.hrmRecruitingId == _recruitingId
+                join Person from applicant
+                    where applicant.RecId == application.Applicant
+            {
+                HcmJobPreferredSkill        preferredSkill;
+                HcmSkill                    skill;
+                HcmJobPreferredCertificate  preferredCertificate;
+                HcmCertificateType          certificateType;
+                DirPartyTable               party;
+                str                         matchedSkills, missingSkills, matchedCertificates, missingCertificates;
+                int                         matched, total;
+
+                select firstonly Name from party
+                    where party.RecId == applicant.Person;
+
+                while select Skill from preferredSkill
+                    where preferredSkill.Job == project.Job
+                    join SkillId from skill
+                        order by skill.SkillId
+                        where skill.RecId == preferredSkill.Skill
+                {
+                    HcmPersonSkill held;
+
+                    select firstonly RecId from held
+                        where held.Person          == applicant.Person
+                           && held.Skill           == preferredSkill.Skill
+                           && held.RatingLevelType == HRMSkillLevelType::Actual;
+
+                    total++;
+
+                    if (held.RecId)
+                    {
+                        matched++;
+                        matchedSkills += (matchedSkills ? ', ' : '') + skill.SkillId;
+                    }
+                    else
+                    {
+                        missingSkills += (missingSkills ? ', ' : '') + skill.SkillId;
+                    }
+                }
+
+                while select CertificateType from preferredCertificate
+                    where preferredCertificate.Job == project.Job
+                    join CertificateTypeId from certificateType
+                        order by certificateType.CertificateTypeId
+                        where certificateType.RecId == preferredCertificate.CertificateType
+                {
+                    HcmPersonCertificate heldCertificate;
+
+                    select firstonly RecId from heldCertificate
+                        where heldCertificate.Person          == applicant.Person
+                           && heldCertificate.CertificateType == preferredCertificate.CertificateType;
+
+                    total++;
+
+                    if (heldCertificate.RecId)
+                    {
+                        matched++;
+                        matchedCertificates += (matchedCertificates ? ', ' : '') + certificateType.CertificateTypeId;
+                    }
+                    else
+                    {
+                        missingCertificates += (missingCertificates ? ', ' : '') + certificateType.CertificateTypeId;
+                    }
+                }
+
+                table.addRow([application.hrmApplicationId, party.Name,
+                    enum2Symbol(enumNum(HRMApplicationStatus), enum2int(application.status)),
+                    matchedSkills, missingSkills, matchedCertificates, missingCertificates,
+                    total ? strFmt('%1 of %2', matched, total) : 'No preferences recorded for the job']);
+            }
         }
 
         return table;

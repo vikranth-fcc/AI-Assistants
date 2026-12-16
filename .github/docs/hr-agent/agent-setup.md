@@ -113,6 +113,34 @@ If the complaint concerns the usual recipient, users need another route. **Autho
 
 Scheduled monthly, running as a named user who holds the HR reader role: call `generateHrReport` for `AGENT_USAGE` and `HR_REQUEST_TRENDS` for the previous month and send both to the HR owner. The owner decides on improvements using the [review table](playbooks.md#continuous-improvement). **Author review:** a scheduled run uses one person's connection, which differs from the per-user rule; approve it or run the reports by hand.
 
+## Power Automate flows for the brief
+
+The agent stays read-only in D365 (answer 5). Everything the brief asks for that reaches outside D365 (alerts, files, mail, calendar, documents, job boards) is done by **flows**. The pattern is the same for all of them:
+
+| Rule | Design |
+|---|---|
+| Who acts | The agent only reads and drafts. A flow does the outside action, and only after the user confirms in an Adaptive Card that shows exactly what will be sent and to whom. D365 is never written by a flow |
+| Identity | A flow started from the agent runs with the **requesting user's** connection (connector and Outlook), so D365 role checks and the audit log apply to that person. A scheduled flow runs as one dedicated named service user that holds only the role it needs, owned by a team mailbox, not a person's account |
+| Where | One Power Platform solution `HR Agent flows` in the same environment as the agent; only the solution owners edit it |
+| Data | Secure inputs and outputs on every step that touches HR data. No names or details in a notice sent outside the HR group; IDs and counts only, as in the [escalation notice](#escalation-notice-flow) |
+| Failure | Every flow returns a plain failure line to the chat or the owner; nothing is retried silently |
+| DLP | The connectors used (the HR connector, Outlook, Teams, SharePoint, and where noted AI Builder) sit in one business group; no connector to personal services |
+
+| # | Flow | Requirement | Trigger and steps | Backlog |
+|---|---|---|---|---|
+| 1 | **File download** | Excel, PDF, CSV from any HR report; payroll summary and employee-wise payroll files | Agent calls it with dataset or document type, dates, filter, format. Calls `generateHrReport` or `generateHrDocument` with the user's connection, converts `contentBase64` to a file, saves it to the user's own OneDrive, returns the link. Design in [File download flow](#file-download-flow) | HRA-04 |
+| 2 | **Pending leave alert** | The HR manager's alert about pending actions | Daily at 08:00 (recurrence), service user with the HR manager role. Calls `getHrData` `PENDING_HR_ACTIONS` for each company; keeps rows flagged "Waiting more than 5 days"; if none, stops. Posts one Teams card to the private channel `HR approvals`: count, oldest wait, and personnel numbers with days waiting (no names). Link to the D365 leave approval page. Nothing is approved by the flow | HRA-15 |
+| 3 | **Team attendance summary** | Supervisor approval summaries; missing punches | Started by the supervisor in chat ("send my team attendance summary"). User's connection: `TEAM_ATTENDANCE` for the last week and the flagged days. Builds an HTML table (days, punches, flags, overtime, approved or not) and mails it **to the supervisor only**. Approval stays in D365 | HRA-16 |
+| 4 | **Missing punch reminder** | Missing punches, unusual patterns | Daily, service user with the HR reader role: `ATTENDANCE_EXCEPTIONS` for yesterday. Sends HR a count and the personnel numbers; does not mail employees (author decision whether employees get a reminder) | HRA-16 |
+| 5 | **Interview scheduling** | Interview scheduling and communication | The recruiter gives the application number and two or three proposed times. The agent shows the candidate's job facts (`CANDIDATE_SKILLS`) and drafts the invitation text. After the recruiter confirms in a card, the flow uses **Outlook with the recruiter's connection**: checks the recruiter's free times (Find meeting times), creates the event, and sends the invitation to the address **the recruiter types** (no candidate address is read from D365, so no new data leaves it). Changing the application status stays in D365 | HRA-17 |
+| 6 | **CV reading** | Read and analyse CVs; extract candidate information; match skills | Recruiters drop a CV in the SharePoint library `Candidate CVs`, in a folder named for the recruitment project and a file named for the application number. A flow starts on file created: Azure AI Document Intelligence (layout) reads the text; an AI Builder prompt returns JSON with job-related fields only: skills, certificates, years of experience, education level, languages, employers. **Never extracted or stored:** name, photo, birth date, age, gender, nationality, religion, marital status, address, identity numbers. The JSON goes into the SharePoint list `CV extracts` (visible to recruiters only) with the application number. The agent compares the list with `CANDIDATE_JOB_MATCH` and reports matched and not found, no score. Extracts are deleted after an author-set period | HRA-18 |
+| 7 | **Job posting to outside boards** | Publish jobs on recruitment platforms | Later. Internal postings stay in D365 (`JOB_POSTINGS`, read only). For outside boards: after the HR manager approves in a card, a flow posts the approved ad text to the chosen platform through its connector or API and records the posting link and date in the SharePoint list `External postings`. Needs the platform names and accounts | HRA-19 |
+| 8 | **Monthly payroll and analytics pack** | Monthly payroll summary; analytics | Monthly on day 2, service user with payroll and HR reader roles: `generateHrReport` for `PAYROLL_SUMMARY`, `PAYROLL_BREAKDOWN`, `WORKFORCE_MOVEMENT`, `LEAVE_TAKEN`, and `WORKFORCE_FORECAST` as Excel; saves them to a SharePoint folder only the payroll owner and HR owner can open; mails each owner the link. Extends the [monthly review flow](#monthly-review-flow) | HRA-20 |
+
+**Build order:** 2, 3 and 4 (small, read-only data already deployed), then 1 (everything else needs files), then 8, 5, 6, and 7 last.
+
+**Author review:** the service user and its roles; the Teams channel and mailboxes; whether employees receive missing punch reminders; the retention period of CV extracts; that interview mail is sent to an address the recruiter types; the job platforms for flow 7; that sending mail and calendar invitations by a flow, after the user confirms, is within answer 5 (no D365 transaction is created).
+
 ## Policy library
 
 1. Create one SharePoint library for approved HR policies. Only the policy owners can edit.
@@ -128,6 +156,6 @@ Policies are not written by the agent or by this project.
 | Item | Why |
 |---|---|
 | Power BI links | No report or workspace has been named |
-| Interview scheduling and offer tracking | Outlook and recruiting system access not defined |
+| Offer tracking | Recruiting system access not defined; interview scheduling is [flow 5](#power-automate-flows-for-the-brief) |
 | Payroll, benefits, and learning providers | Systems not named |
 | Real leave and master data transactions | Write design and approval needed (HR-02) |
