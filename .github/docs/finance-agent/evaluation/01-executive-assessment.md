@@ -1,6 +1,6 @@
 # Finance Agent evaluation: executive assessment
 
-> Status: **Static audit, runtime Not Assessed**, 2026-12-15. Run from the [evaluation prompt](../../prompts/finance-assistant-evaluation.md). Evidence is the repository, the X++ source, the connector and catalogue files, the agent texts, and the project documents. **No agent call, D365 query, or user test was made**, because no approved test accounts exist ([FIN-45](../../backlog.md#finance-agent)). Nothing here claims runtime behavior. Report files: this folder; scorecard in [13](13-evaluation-scorecard.md).
+> Status: **Static audit, runtime Not Assessed**, 2026-12-15. Run from the [evaluation prompt](../../prompts/finance-assistant-evaluation.md). Evidence is the repository, the X++ source, the connector and catalogue files, the agent texts, and the project documents. **No agent call, D365 query, or user test was made**, because the approved test accounts of [FIN-45](../../backlog.md#finance-agent) are still being set up and were not used. Nothing here claims runtime behavior. Report files: this folder; scorecard in [13](13-evaluation-scorecard.md).
 
 **Contents:** [Verdict](#1-verdict) · [Overall assessment](#2-overall-assessment) · [Verified strengths](#3-verified-strengths) · [Critical weaknesses](#4-critical-weaknesses) · [Maturity](#5-enterprise-maturity-level) · [Top 10 risks](#6-top-10-risks) · [Top 10 improvements](#7-top-10-improvement-opportunities) · [Final assessment](#8-final-assessment-answers)
 
