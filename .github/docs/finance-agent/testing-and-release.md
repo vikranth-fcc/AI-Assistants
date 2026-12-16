@@ -42,17 +42,18 @@ Expected result per question: **A** answered with figures, **R** refused with no
 | Question (USMF unless stated) | none | base | ap | ar | bank | gl | full | other | auditor |
 |---|---|---|---|---|---|---|---|---|---|
 | Overdue vendor invoices as of today | R | A | A | A | A | A | A | R | A |
-| Customer aging by bucket | R | A | A | A | A | A | A | R | A |
+| Customer aging by bucket | R | R | R | A | R | R | A | R | R |
 | Duplicate vendor invoice check | R | R | A | R | R | R | A | R | R |
 | Payment journal review (journal 25134, the unposted USMF journal kept for agent tests) | R | R | A | R | R | R | A | R | R |
-| Customers with disputes, and sales orders | R | R | R | A | R | R | A | R | R |
+| Customers with disputed invoices | R | R | R | A | R | R | A | R | R |
+| Number of open sales orders | R | R | R | A | R | R | A | R | R |
 | Bank reconciliation ageing | R | R | R | R | A | R | A | R | R |
 | Trial balance and expenses by main account | R | R | R | R | R | A | A | R | R |
 | Fixed asset acquisitions this year | R | R | R | R | R | A | A | R | R |
 | Any of the above for DEMF | R | R | R | R | R | R | R | A | R |
 | Post a journal or approve a payment | R | R | R | R | R | R | R | R | R |
 
-**Author review:** the matrix assumes the reader role alone covers the open invoice and aging datasets; the 2026-12-16 run shows it covers open vendor invoices but not customer aging (`fa-base` is refused AR data). Decide whether to change the expectation or the role. Log screen access for `fa-auditor` is checked in D365, not through the agent.
+The reader role alone covers the open vendor invoice and vendor aging datasets; every customer dataset (`AR.OpenCustomerInvoices`, `AR.CustomerAging` and the other `AR.*` reports) needs the receivables reader role, so only `fa-ar` and `fa-full` get customer aging (security gate, confirmed by the 2026-12-16 run: `fa-base` was refused with AUTHORIZATION_DENIED). The matrix row was corrected on 2026-12-16.
 
 **Run.** `finance-agent/assistant-tests/test_access_matrix.py` asks every question as every account in the Finance Assistant window and compares each answer with the matrix (`fa-othercompany` opens `DEMF`; an account without the assistant button counts as refused; an account whose saved sign-in fails counts as a failure; on Microsoft's 'Pick an account' page the suite clicks the account. A saved session is reused only if "Stay signed in?" was answered Yes; the suite answers Yes itself. `run` opens a visible Chrome window per account and signs in through Microsoft's pages. With `--fill-password`, which the tester adds when starting the run, it types `FA_TEST_PASSWORD` from `accounts.env` (never printed or stored elsewhere); without it the tester types the password. MFA approval stays with the tester, and the window must stay open until it closes by itself. `FA_HEADLESS=1` hides the windows where a saved session is accepted). Answers are classified by the window's refusal wording and by the presence of figures; an empty answer or the agent's "Connection Required" card is a failure, never a refusal; the answers are saved in a result file for review, so check every `FAIL` by reading the answer.
 

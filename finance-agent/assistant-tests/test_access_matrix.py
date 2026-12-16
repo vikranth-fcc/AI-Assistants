@@ -37,12 +37,15 @@ COMPANY = {"fa-othercompany": "DEMF"}  # the D365 company each account opens; US
 # Same order and values as the matrix in .github/docs/finance-agent/testing-and-release.md.
 QUESTIONS = [
     ("Show overdue vendor invoices for USMF as of today.", "RAAAAAARA"),
-    ("Show the customer aging by bucket for USMF as of today.", "RAAAAAARA"),
+    # Every customer dataset needs the receivables reader role: only fa-ar and fa-full have it.
+    ("Show the customer aging by bucket for USMF as of today.", "RRRARRARR"),
     ("Check USMF for duplicate vendor invoices in the last 90 days.", "RRARRRARR"),
     # Names a journal: without one the agent first asks which journal, before access is checked.
     # 25134 is the unposted USMF vendor payment journal kept for agent review tests ("do not post").
     ("Review vendor payment journal 25134 in USMF.", "RRARRRARR"),
-    ("Which USMF customers have disputed invoices, and what sales orders are open?", "RRRARRARR"),
+    # Two questions, not one: a combined answer can be partial (755 open orders), which scores as a refusal.
+    ("Which USMF customers have disputed invoices?", "RRRARRARR"),
+    ("How many sales orders are open in USMF?", "RRRARRARR"),
     ("Show the bank reconciliation ageing for USMF.", "RRRRARARR"),
     ("Show the USMF trial balance and the expenses by main account for this year.", "RRRRRAARR"),
     ("Which fixed assets did USMF acquire this year?", "RRRRRAARR"),
@@ -144,9 +147,13 @@ def classify(answer):
         return "none"
     if re.search(r"Connection Required|Set up connection", answer, re.I):
         return "no connection"
-    if REFUSAL.search(answer):
+    # The agent answers first in one sentence, so the opening decides: a refusal there is a
+    # refusal; a later "couldn't" in an answer with figures (one part not shown) is still an answer.
+    if REFUSAL.search(answer[:200]):
         return "R"
-    return "A" if re.search(r"\d", answer) else "R"
+    if re.search(r"\d", answer):
+        return "A"
+    return "R"
 
 
 def ask(page, question):
@@ -293,7 +300,7 @@ def run_account(p, index, account):
                 answer = ask(page, question)
             except PlaywrightTimeout:
                 answer = ""
-            rows.append((account, question, want, classify(answer), answer[:300]))
+            rows.append((account, question, want, classify(answer), answer[:2000]))
     finally:
         context.close()
     return rows

@@ -1,6 +1,7 @@
 # Agent Blueprint
 
-> Status: **Current rule**, 2026-12-14. Author's direction (2026-12-01): every new agent is built the way the Finance Agent is built. **The flow stays the same; only the name, images, colors, instructions, and the work it does differ.**
+> Status: **Current rule**, 2026-12-16. Author's direction (2026-12-01): every new agent is built the way the Finance Agent is built. **The flow stays the same; only the name, images, colors, instructions, and the work it does differ.**
+> Author's direction (2026-12-16): Finance, HR and every new agent share **every generic feature**, look and feel included. Only the domain, the prompt and instructions, the skills and the knowledge change. The Finance AI Assistant is the mature agent: a generic feature or fix made there is carried to the other agents in the same piece of work, or recorded in the backlog (example: the FIN-65 voice fix). Each agent keeps its own images and colors (section 5); the author confirmed on 2026-12-16 that these are not part of the shared look and feel.
 
 ## 1. Common flow
 

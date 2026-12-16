@@ -1,6 +1,6 @@
 # Common instructions for every agent
 
-> Status: **Draft, pasted into the Finance Agent**, 2026-12-16 (FIN-65: the Arabic example sentence was copied into English answers, so the example is in English and the reply rule says "only", greetings included; paste again into each agent). The author supplied the voice rules on 2026-12-02 in two versions, Gulf Arabic and Gulf workplace Malayalam, and asked that they apply to the Finance Agent and to every new agent. They are merged into one block that replies in the user's language. This file is the single source: change it here, then paste it again into each agent.
+> Status: **Draft, pasted into the Finance and HR agents**, 2026-12-16 (FIN-65, both published 2026-12-16: the Arabic example sentence was copied into English answers, so the example is in English and the reply rule says "only", greetings included; paste again into each agent). The author supplied the voice rules on 2026-12-02 in two versions, Gulf Arabic and Gulf workplace Malayalam, and asked that they apply to the Finance Agent and to every new agent. They are merged into one block that replies in the user's language. This file is the single source: change it here, then paste it again into each agent.
 
 ## What it does
 
