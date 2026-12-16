@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinPdfLayout</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Text measures for the PDF of a report file: the width of text in Helvetica, and the wrapping of a text into
+/// lines of a given width, so that the PDF prints every cell in full. Bold text is measured wider.
+/// </summary>
+/// <remarks>
+/// Widths are the standard Helvetica widths in 1/1000 of the font size for the characters 32 to 126. Other
+/// printable characters use a wide default. Text must be cleaned with <c>clean</c> first.
+/// </remarks>
+internal final class FCC_FinPdfLayout
+{
+    private const real BoldFactor = 1.1;
+    private const int  DefaultUnits = 556;
+    private const int  WideUnits = 722;
+    private const str  Widths = '278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584';
+
+    private Map units;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        container list = str2con(Widths, ',');
+
+        units = new Map(Types::Integer, Types::Integer);
+
+        for (int i = 1; i <= conLen(list); i++)
+        {
+            units.insert(31 + i, str2Int(conPeek(list, i)));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clean</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Latin-1 only, as the PDF prints; other characters become a question mark.
+    /// </summary>
+    public static str clean(str _value)
+    {
+        return System.Text.RegularExpressions.Regex::Replace(_value, '[^\\x20-\\x7E\\xA0-\\xFF]', '?');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>charWidth</Name>
+				<Source><![CDATA[
+    private real charWidth(int _code, int _size, boolean _bold)
+    {
+        int units1000 = DefaultUnits;
+
+        if (units.exists(_code))
+        {
+            units1000 = units.lookup(_code);
+        }
+        else if (_code >= 192 && _code <= 222)
+        {
+            units1000 = WideUnits;
+        }
+
+        return units1000 * _size / 1000.0 * (_bold ? BoldFactor : 1.0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>textWidth</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Width in points of a cleaned text at the font size.
+    /// </summary>
+    public real textWidth(str _text, int _size, boolean _bold)
+    {
+        int total;
+        int length = strLen(_text);
+
+        for (int i = 1; i <= length; i++)
+        {
+            int code = char2num(_text, i);
+
+            total += units.exists(code) ? units.lookup(code) : (code >= 192 && code <= 222 ? WideUnits : DefaultUnits);
+        }
+
+        return total * _size / 1000.0 * (_bold ? BoldFactor : 1.0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>wrap</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The lines of a cleaned text that fit the width. Breaks at spaces; a word longer than the width is broken
+    /// by characters, so no text is lost. Always returns at least one line.
+    /// </summary>
+    public Array wrap(str _text, real _maxWidth, int _size, boolean _bold)
+    {
+        Array       lines = new Array(Types::String);
+        container   words = str2con(_text, ' ');
+        str         line;
+        real        lineWidth;
+        real        space = this.textWidth(' ', _size, _bold);
+
+        for (int w = 1; w <= conLen(words); w++)
+        {
+            str     word = conPeek(words, w);
+            real    wordWidth = this.textWidth(word, _size, _bold);
+
+            if (line != '' && lineWidth + space + wordWidth <= _maxWidth)
+            {
+                line += ' ' + word;
+                lineWidth += space + wordWidth;
+                continue;
+            }
+
+            if (line != '')
+            {
+                lines.value(lines.lastIndex() + 1, line);
+                line = '';
+                lineWidth = 0;
+            }
+
+            while (wordWidth > _maxWidth)
+            {
+                int     taken;
+                real    chunk;
+
+                while (taken < strLen(word))
+                {
+                    real nextWidth = this.charWidth(char2num(word, taken + 1), _size, _bold);
+
+                    if (taken > 0 && chunk + nextWidth > _maxWidth)
+                    {
+                        break;
+                    }
+
+                    chunk += nextWidth;
+                    taken++;
+                }
+
+                lines.value(lines.lastIndex() + 1, subStr(word, 1, taken));
+                word = subStr(word, taken + 1, strLen(word));
+                wordWidth = this.textWidth(word, _size, _bold);
+            }
+
+            line = word;
+            lineWidth = wordWidth;
+        }
+
+        if (line != '' || lines.lastIndex() == 0)
+        {
+            lines.value(lines.lastIndex() + 1, line);
+        }
+
+        return lines;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -113,7 +113,7 @@ sequenceDiagram
 | API, core library, unit tests | `finance-agent/api/` |
 | Tool contracts for the API path | [`tool-contracts.json`](../../../finance-agent/tool-contracts.json) |
 | Model source sync script | `scripts/sync-model.ps1` |
-| Teams app icons | `finance-agent/assets/app-icons/`: `color.png` (192 x 192, made from `head-source.png`, the head picture the author supplied on 2026-12-08, which carries no Microsoft logo) and `outline.png` (32 x 32), made by `scripts/build-agent-icons.ps1`. Made 2026-12-08; not yet uploaded to the agent |
+| Teams app icons | `finance-agent/assets/app-icons/`: `color.png` (192 x 192, made from `head-source.png`, the head picture the author supplied on 2026-12-08, which carries no Microsoft logo) and `outline.png` (32 x 32, dark blue lines because the Teams accent color is light, `#D2E6FD`; changed 2026-12-15, to be uploaded again), made by `scripts/build-agent-icons.ps1`. Made 2026-12-08; uploaded to the agent 2026-12-15 |
 
 ### 2.4 Service operations
 
@@ -187,7 +187,7 @@ Development environment, test company `USMF`.
 | Aging and the rebuilt service, live | Confirmed by the author; results not captured | 2026-11-30 |
 | X++ tests: service (31), assistant (5), payables query (11), receivables query (7), close status (4), pass-through (1) | 59 of 59 passed | 2026-12-01 |
 | API unit tests, including connector contract checks | 176 of 176 passed | 2026-12-03 |
-| Request log record of a real agent call | **Not checked** | |
+| Request log record of a real agent call | Recorded for real Finance agent calls ([agent operations](../services/agent-operations.md#2-what-is-tracked)); content not reviewed | 2026-12-08 |
 | Agent with the [combined instructions](instructions.md) | **Not run** | |
 | Paging beyond one page, timeouts, failures | Not run | |
 | Second user, credit notes, part-paid invoices | Not run | |

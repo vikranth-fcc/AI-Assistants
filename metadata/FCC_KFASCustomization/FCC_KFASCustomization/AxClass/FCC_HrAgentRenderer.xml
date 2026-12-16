@@ -420,7 +420,7 @@ internal final class FCC_HrAgentRenderer
             [label, value] = points.current();
             int     width = any2Int(250 * max(value, 0) / highest);
 
-            content += strFmt('BT /F1 8 Tf 50 %1 Td (%2) Tj ET\n', y, FCC_HrAgentRenderer::pdfText(subStr(label, 1, 38)));
+            content += FCC_HrAgentRenderer::textCommand(subStr(label, 1, 38), 8, 50, y);
             content += strFmt('0.27 0.51 0.71 rg 240 %1 %2 9 re f 0 0 0 rg\n', y - 1, width);
             content += strFmt('BT /F1 8 Tf %1 %2 Td (%3) Tj ET\n', 246 + width, y, num2Str(value, 0, 2, 1, 0));
             y -= 22;
@@ -440,8 +440,34 @@ internal final class FCC_HrAgentRenderer
         System.Text.StringBuilder   document = new System.Text.StringBuilder();
         List                        offsets = new List(Types::Integer);
         int                         pageCount = _pages.elements();
-        ListEnumerator              pages = _pages.getEnumerator();
+        ListEnumerator              source = _pages.getEnumerator();
+        List                        contents = new List(Types::String);
+        List                        xobjects = new List(Types::String);
+        List                        images = new List(Types::Container);
+        int                         imageBase = 4 + pageCount * 2;
         str                         kids;
+
+        // Drawn text lines arrive as /IMG{width,height,base64} placeholders; each becomes an image object of the document.
+        while (source.moveNext())
+        {
+            str content = source.current();
+            str names;
+            System.Text.RegularExpressions.MatchCollection found =
+                System.Text.RegularExpressions.Regex::Matches(content, '/IMG\\{(\\d+),(\\d+),([A-Za-z0-9+/=]+)\\} Do');
+
+            for (int m = 0; m < found.get_Count(); m++)
+            {
+                System.Text.RegularExpressions.Match    match = found.get_Item(m);
+                System.Text.RegularExpressions.GroupCollection parts = match.get_Groups();
+
+                images.addEnd([str2Int(parts.get_Item(1).get_Value()), str2Int(parts.get_Item(2).get_Value()), parts.get_Item(3).get_Value()]);
+                names += strFmt('/Im%1 %2 0 R ', images.elements(), imageBase + images.elements() - 1);
+                content = strReplace(content, match.get_Value(), strFmt('/Im%1 Do', images.elements()));
+            }
+
+            contents.addEnd(content);
+            xobjects.addEnd(names);
+        }
 
         for (int i = 0; i < pageCount; i++)
         {
@@ -456,18 +482,36 @@ internal final class FCC_HrAgentRenderer
         offsets.addEnd(document.get_Length());
         document.Append('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n');
 
-        int number = 4;
+        int             number = 4;
+        ListEnumerator  pages = contents.getEnumerator();
+        ListEnumerator  dictionaries = xobjects.getEnumerator();
 
-        while (pages.moveNext())
+        while (pages.moveNext() && dictionaries.moveNext())
         {
             str content = pages.current();
+            str names = dictionaries.current();
 
             offsets.addEnd(document.get_Length());
-            document.Append(int2Str(number) + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents '
-                + int2Str(number + 1) + ' 0 R >>\nendobj\n');
+            document.Append(int2Str(number) + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >>'
+                + (names ? ' /XObject << ' + names + '>>' : '') + ' >> /Contents ' + int2Str(number + 1) + ' 0 R >>\nendobj\n');
             offsets.addEnd(document.get_Length());
             document.Append(int2Str(number + 1) + ' 0 obj\n<< /Length ' + int2Str(strLen(content)) + ' >>\nstream\n' + content + 'endstream\nendobj\n');
             number += 2;
+        }
+
+        ListEnumerator imageEnumerator = images.getEnumerator();
+
+        while (imageEnumerator.moveNext())
+        {
+            int     imageWidth, imageHeight;
+            str     encoded;
+            [imageWidth, imageHeight, encoded] = imageEnumerator.current();
+            str     data = System.Text.Encoding::GetEncoding('iso-8859-1').GetString(System.Convert::FromBase64String(encoded));
+
+            offsets.addEnd(document.get_Length());
+            document.Append(int2Str(number) + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + int2Str(imageWidth) + ' /Height ' + int2Str(imageHeight)
+                + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + int2Str(strLen(data)) + ' >>\nstream\n' + data + '\nendstream\nendobj\n');
+            number++;
         }
 
         int             start = document.get_Length();
@@ -501,7 +545,7 @@ internal final class FCC_HrAgentRenderer
 
         while (lines.moveNext())
         {
-            content += strFmt('BT /F1 10 Tf 50 %1 Td (%2) Tj ET\n', 800 - line * 15, FCC_HrAgentRenderer::pdfText(lines.current()));
+            content += FCC_HrAgentRenderer::textCommand(lines.current(), 10, 50, 800 - line * 15, true);
             line++;
 
             if (line == LinesPerPage)
@@ -644,6 +688,92 @@ internal final class FCC_HrAgentRenderer
         }
 
         return FCC_HrAgentRenderer::pdfDocument(FCC_HrAgentRenderer::textPages(lines));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasArabic</Name>
+				<Source><![CDATA[
+    // True when the text holds Arabic letters, which the Latin-1 PDF font cannot print.
+    private static boolean hasArabic(str _text)
+    {
+        return System.Text.RegularExpressions.Regex::IsMatch(_text, '[\\u0600-\\u06FF\\u0750-\\u077F\\uFB50-\\uFDFF\\uFE70-\\uFEFF]');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pdfNumber</Name>
+				<Source><![CDATA[
+    // A number with a decimal point, whatever the user's regional settings.
+    private static str pdfNumber(real _value)
+    {
+        return num2Str(_value, 0, 2, 1, 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>arabicLine</Name>
+				<Source><![CDATA[
+    // An Arabic or mixed line drawn by the system text engine (correct letter shapes and right-to-left order) into a
+    // small image; the page content holds a placeholder that pdfDocument turns into an image object.
+    private static str arabicLine(str _text, int _size, real _x, real _y, boolean _alignRight)
+    {
+        int                     scale = 3;
+        int                     maxWidth = 1485;
+        System.Drawing.Font     font = new System.Drawing.Font('Arial', _size * scale, System.Drawing.FontStyle::Regular, System.Drawing.GraphicsUnit::Pixel);
+        System.Drawing.StringFormat format = new System.Drawing.StringFormat(System.Drawing.StringFormatFlags::DirectionRightToLeft);
+        System.Drawing.Bitmap   probe = new System.Drawing.Bitmap(1, 1);
+        System.Drawing.Graphics measure = System.Drawing.Graphics::FromImage(probe);
+        System.Drawing.SizeF    size = measure.MeasureString(_text, font, maxWidth, format);
+        real                    measuredWidth = size.get_Width();
+        real                    measuredHeight = size.get_Height();
+        int                     width = min(maxWidth, any2Int(roundUp(measuredWidth, 1)) + 8);
+        int                     height = any2Int(roundUp(measuredHeight, 1)) + 6;
+
+        measure.Dispose();
+        probe.Dispose();
+
+        System.Drawing.Bitmap   bitmap = new System.Drawing.Bitmap(width, height);
+        System.Drawing.Graphics canvas = System.Drawing.Graphics::FromImage(bitmap);
+
+        canvas.Clear(System.Drawing.Color::get_White());
+        canvas.set_TextRenderingHint(System.Drawing.Text.TextRenderingHint::AntiAliasGridFit);
+        canvas.DrawString(_text, font, System.Drawing.Brushes::get_Black(), new System.Drawing.RectangleF(0, 0, width, height), format);
+        canvas.Dispose();
+
+        System.IO.MemoryStream target = new System.IO.MemoryStream();
+
+        bitmap.Save(target, System.Drawing.Imaging.ImageFormat::get_Jpeg());
+        bitmap.Dispose();
+        font.Dispose();
+
+        real    widthPt = width / scale;
+        real    heightPt = height / scale;
+        real    x = _alignRight ? 545 - widthPt : _x;
+
+        return strFmt('q %1 0 0 %2 %3 %4 cm /IMG{%5,%6,%7} Do Q\n', FCC_HrAgentRenderer::pdfNumber(widthPt), FCC_HrAgentRenderer::pdfNumber(heightPt),
+            FCC_HrAgentRenderer::pdfNumber(x), FCC_HrAgentRenderer::pdfNumber(_y - 0.25 * _size - 2), width, height,
+            System.Convert::ToBase64String(target.ToArray()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>textCommand</Name>
+				<Source><![CDATA[
+    // One line of text at a position: Latin text as text, Arabic or mixed text as a drawn image, right-aligned.
+    private static str textCommand(str _text, int _size, real _x, real _y, boolean _alignRight = false)
+    {
+        if (FCC_HrAgentRenderer::hasArabic(_text))
+        {
+            return FCC_HrAgentRenderer::arabicLine(_text, _size, _x, _y, _alignRight);
+        }
+
+        return strFmt('BT /F1 %1 Tf %2 %3 Td (%4) Tj ET\n', _size, FCC_HrAgentRenderer::pdfNumber(_x), FCC_HrAgentRenderer::pdfNumber(_y),
+            FCC_HrAgentRenderer::pdfText(_text));
     }
 
 ]]></Source>

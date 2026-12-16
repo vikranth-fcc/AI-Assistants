@@ -785,7 +785,7 @@ internal final class FCC_HrAgentPersonalData
 			<Method>
 				<Name>build</Name>
 				<Source><![CDATA[
-    public static FCC_HrAgentTable build(str _datasetId, HcmWorkerRecId _worker, str _dataAreaId, str _filter = '')
+    public static FCC_HrAgentTable build(str _datasetId, HcmWorkerRecId _worker, str _dataAreaId, str _filter = '', TransDate _from = dateNull(), TransDate _to = dateNull())
     {
         FCC_HrAgentTable table;
 
@@ -801,6 +801,16 @@ internal final class FCC_HrAgentPersonalData
                 return FCC_HrAgentPersonalData::courseCatalogue(_dataAreaId, _filter);
             case 'MY_PAYSTATEMENTS':
                 return FCC_HrAgentPersonalData::payStatements(_worker, _dataAreaId);
+            case 'MY_ATTENDANCE':
+                Set own = new Set(Types::Int64);
+                own.add(_worker);
+                return FCC_HrAgentOrgData::attendance('ATTENDANCE_DAILY', _dataAreaId, _from, _to, own);
+            case 'TEAM_ATTENDANCE':
+                return FCC_HrAgentOrgData::attendance('ATTENDANCE_DAILY', _dataAreaId, _from, _to, FCC_HrAgentData::directReports(_worker));
+            case 'MY_LEAVE_TAKEN':
+                return FCC_HrAgentPersonalData::leaveTaken(_worker, _dataAreaId);
+            case 'MY_PAY_CALENDAR':
+                return FCC_HrAgentPersonalData::payCalendar(_worker, _dataAreaId);
             case 'MY_COMPENSATION':
                 return FCC_HrAgentPersonalData::compensation(_worker, _dataAreaId);
             case 'MY_BENEFITS':
@@ -917,6 +927,120 @@ internal final class FCC_HrAgentPersonalData
 
             _table.addRow(_prefix + [FCC_HrAgentTable::cellText(praise.CreatedDate), sender.Name, praise.Description]);
         }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>leaveTaken</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Own leave taken: approved or completed leave from 1 January of last year up to today, by month and leave type.
+    /// </summary>
+    public static FCC_HrAgentTable leaveTaken(HcmWorkerRecId _worker, str _dataAreaId)
+    {
+        TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        TransDate           start = mkDate(1, 1, year(today) - 1);
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('My leave taken',
+            strFmt('Your leave dated from %1 up to today, from requests that are approved or completed, by month and leave type; unit: %2. Future leave, and requests that are submitted, in review, draft, cancelled, or denied, are not counted.',
+                FCC_AgentGuard::toIsoDate(start), enum2Symbol(enumNum(LeaveAmountUnit), enum2int(HRMParameters::find().LeaveAmountUnit))),
+            ['Month', 'Leave type', 'Amount']);
+        Map                 groups = new Map(Types::String, Types::Real);
+        real                total;
+
+        table.sortBy(1, true);
+
+        changecompany(_dataAreaId)
+        {
+            LeaveRequest        leaveRequest;
+            LeaveRequestDetail  detail;
+
+            while select LeaveDate, Amount, LeaveType from detail
+                where detail.LeaveDate >= start
+                   && detail.LeaveDate <= today
+                join Status from leaveRequest
+                    where leaveRequest.RecId  == detail.Request
+                       && leaveRequest.Worker == _worker
+                       && (leaveRequest.Status == LeaveRequestApprovalStatus::Approved
+                        || leaveRequest.Status == LeaveRequestApprovalStatus::Completed)
+            {
+                str key = subStr(FCC_AgentGuard::toIsoDate(detail.LeaveDate), 1, 7) + '|' + LeaveType::find(detail.LeaveType).Type;
+
+                groups.insert(key, (groups.exists(key) ? groups.lookup(key) : 0) + detail.Amount);
+            }
+        }
+
+        MapEnumerator enumerator = groups.getEnumerator();
+
+        while (enumerator.moveNext())
+        {
+            container parts = str2con(enumerator.currentKey(), '|');
+
+            table.addRow([conPeek(parts, 1), conPeek(parts, 2), enumerator.currentValue()]);
+            total += enumerator.currentValue();
+        }
+
+        table.addKpi('Leave taken in the period', total);
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>payCalendar</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The next pay periods of the pay cycle of the worker's latest pay statement, with the default payment date.
+    /// </summary>
+    public static FCC_HrAgentTable payCalendar(HcmWorkerRecId _worker, str _dataAreaId)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('My next payment dates',
+            'The next pay periods of the pay cycle used on your latest posted pay statement in this company, with the default payment date set for each period. The date you are actually paid can differ. No pay statement, no dates.',
+            ['Pay cycle', 'Period start', 'Period end', 'Default payment date']);
+        TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+
+        table.keepOrder();
+
+        changecompany(_dataAreaId)
+        {
+            PayrollPayStatement statement;
+            PayrollPayPeriod    latest;
+
+            select firstonly PayPeriod from statement
+                order by statement.PaymentDate desc
+                where statement.Worker       == _worker
+                   && statement.PostedStatus == PayrollPayStatementPostedStatus::Posted;
+
+            if (statement.PayPeriod)
+            {
+                select firstonly PayCycle from latest
+                    where latest.RecId == statement.PayPeriod;
+
+                PayrollPayCycle cycle;
+                PayrollPayPeriod period;
+                int              shown;
+
+                select firstonly PayCycleId from cycle
+                    where cycle.RecId == latest.PayCycle;
+
+                while select PeriodStartDate, PeriodEndDate, DefaultPaymentDate from period
+                    order by period.DefaultPaymentDate
+                    where period.PayCycle           == latest.PayCycle
+                       && period.DefaultPaymentDate >= today
+                {
+                    table.addRow([cycle.PayCycleId, period.PeriodStartDate, period.PeriodEndDate, period.DefaultPaymentDate]);
+                    shown++;
+
+                    if (shown == 3)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        return table;
     }
 
 ]]></Source>

@@ -124,10 +124,12 @@ The author confirmed on 2026-12-11 that the tenant steps, including publishing a
 
 ## 10. Use the agent in Microsoft Teams
 
-The Finance Agent was published to Teams and Microsoft 365 on 2026-12-08. Use by a second user in Teams is **not verified**. Teams uses the same agent, tools, and D365 security; nothing new is built.
+The Finance Agent was published to Teams and Microsoft 365 on 2026-12-08. On 2026-12-15 the author shared the agent and the connector with the whole organization, uploaded the icons, and submitted the agent to the org catalog; **Teams administrator approval is pending** and use by a second user in Teams is **not verified**. Teams uses the same agent, tools, and D365 security; nothing new is built.
+
+**Teams listing text (set by the author 2026-12-15, About info):** the short description is "Ask finance questions and get figures from Dynamics 365." and the long description names the covered areas (vendor and customer balances, invoices, payments, bank reconciliation, general ledger). The agent disclaimer is on and says: the agent reads D365 with the user's own access, can make mistakes so important figures must be checked in D365, is read-only, asks users not to enter unneeded personal data, and that questions and answers may be logged. If request logging stops, remove the logging sentence.
 
 1. **Copilot Studio:** publish the agent, then **Channels → Microsoft 365 and Microsoft Teams → Add channel**.
-2. **Icons:** upload `finance-agent/assets/app-icons/` in the channel details (not yet done).
+2. **Icons:** upload `finance-agent/assets/app-icons/` in the channel's **Edit details** dialog, **About info** tab (manifest v1.0.22 checked 2026-12-15: `color.png` is ours, `outline.png` is still the old file, accent color is `#07687d`, descriptions are still the default text; the author found no separate icon page, and where the icon fields and accent color are in the dialog is **not verified**; upload the new dark blue `outline.png` again) and set the accent color to `#D2E6FD` so the Teams rail icon sits on a light background. If the portal has no field for them, the author's manifest was copied to `Documents\FinanceAgent\finance-agent-teams-app.zip` (version 1.0.23: new outline, accent `#D2E6FD`, new descriptions; not in Git because it holds environment details) for upload in the Teams admin center under **Manage apps** (update the existing app); a later Copilot Studio publish may overwrite it. Teams may reject a non-white outline; if so, keep the previous white outline and a dark accent.
 3. **Pilot users:** share the agent with them, and share the **connector** (Power Apps → Custom connectors → Share, **Can use**). They install it from the Teams link or **Built with Power Platform**.
 4. **Whole organization:** in **Availability options**, choose **Show to everyone in my org → Submit to org catalog**. A Teams administrator approves it under **Manage apps**.
 5. **First use:** each user creates the D365 connection with their own account.
@@ -196,7 +198,7 @@ For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side 
 | 1 | Condition: `format` is one of the four values; otherwise respond with the error `FORMAT_NOT_OFFERED` |
 | 2 | Compose: `json(triggerBody()?['text'])`, then add `outputFormat` = `format` (`addProperty`) |
 | 3 | **Finance Agent D365 Direct → Run financial query** with that body |
-| 4 | Condition: `errorCode` is empty; otherwise respond with `errorCode` and `errorMessage`, no file |
+| 4 | Condition, all three true: `errorCode` is empty, `fileContent` is not empty, and `isComplete` is true; otherwise respond with `errorCode` and `errorMessage` (or `REPORT_INCOMPLETE`), and create no file. Never save a blank or partial file (author rule, 2026-12-14). This guard is in the flow until the D365 guards are built (FIN-38) |
 | 5 | **OneDrive for Business → Create file**: folder `/Finance reports` (or `folder`), name `formatDateTime(utcNow(),'yyyyMMdd-HHmmss')-<fileName>`, content `base64ToBinary(fileContent)` |
 | 6 | **Create share link**: scope organization, type view |
 | 7 | Respond to Copilot: `link`, `fileName`, `matchedRowCount`, `isComplete` |

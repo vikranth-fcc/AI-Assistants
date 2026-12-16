@@ -32,7 +32,7 @@ testapp/
 │   ├── semantic-model/             Draft payables, receivables, and review metric definitions
 │   ├── assets/                     Source artwork of the Finance Assistant and the Finance agent app icons; `logo/fcc-logo.png`, the company logo for reports and printouts
 │   ├── assistant-text/             Draft window translations (Arabic, Hindi, Telugu, Malayalam, English)
-│   └── assistant-tests/            Browser tests of the Finance Assistant
+│   └── assistant-tests/            Browser tests of the Finance Assistant (simulated, and live per test account)
 ├── hr-agent/
 │   ├── assets/                     Source artwork of the HR Assistant and the HR agent app icons
 │   └── connector/                  HR Agent direct connector definition
@@ -126,6 +126,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 |---|---|
 | [overview.md](finance-agent/overview.md) | **Start here:** functional and technical overview, test status, limitations |
 | [capabilities.md](finance-agent/capabilities.md) | Which capabilities exist, what the figures mean, open decisions |
+| [demo-guide.md](finance-agent/demo-guide.md) | Presenter's guide: what the agent can do today, demo script, limits, expected questions |
 | [instructions.md](finance-agent/instructions.md) | How to set up the Copilot Studio instructions, the API path block, and trial results |
 | [main.md](finance-agent/agent-texts/main.md) | Paste-ready main instructions (published) |
 | [financial-close.md](finance-agent/agent-texts/financial-close.md) | Paste-ready text: Financial close |
@@ -139,6 +140,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [ledger-reports.md](finance-agent/agent-texts/ledger-reports.md) | Paste-ready text: Ledger reports |
 | [fixed-asset-reports.md](finance-agent/agent-texts/fixed-asset-reports.md) | Paste-ready text: Fixed asset reports |
 | [report-files.md](finance-agent/agent-texts/report-files.md) | Paste-ready text: Report files (PDF, XLSX, CSV, DOCX saved by a flow) |
+| [built-files.md](finance-agent/agent-texts/built-files.md) | Paste-ready text: Built files (small Excel, Word, or PDF built by the agent, with the logo from its knowledge) |
 | [tool-contracts.md](finance-agent/tool-contracts.md) | Readable tool contracts, error contract, orchestration rules |
 | [tool-contracts.json](../../finance-agent/tool-contracts.json) | JSON Schema (draft 2020-12) for the tools |
 | [environment-requirements.md](finance-agent/environment-requirements.md) | Azure, Entra ID, Power Platform, and D365 specifications; test user preparation |
@@ -148,6 +150,20 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [testing-and-release.md](finance-agent/testing-and-release.md) | Tests, governance, pilot, completion criteria |
 | [future-scope.md](finance-agent/future-scope.md) | Wider scenarios, rules for new tools and write operations |
 | [priority-agents.md](finance-agent/priority-agents.md) | Consultant feedback of 2026-12-02: AP invoice, bank reconciliation, AR collection; gap analysis and decisions |
+| [01-executive-assessment.md](finance-agent/evaluation/01-executive-assessment.md) | Evaluation: executive assessment of the Finance Agent (static audit) |
+| [02-architecture-review.md](finance-agent/evaluation/02-architecture-review.md) | Evaluation: architecture review of the Finance Agent (static audit) |
+| [03-functional-gap-analysis.md](finance-agent/evaluation/03-functional-gap-analysis.md) | Evaluation: functional gap analysis of the Finance Agent (static audit) |
+| [04-financial-accuracy-review.md](finance-agent/evaluation/04-financial-accuracy-review.md) | Evaluation: financial accuracy review of the Finance Agent (static audit) |
+| [05-security-and-ai-red-team.md](finance-agent/evaluation/05-security-and-ai-red-team.md) | Evaluation: security controls, red-team tests, and the evidence register (EV-01 to EV-26) (static audit, 2026-12-15) |
+| [06-groundedness-and-hallucination.md](finance-agent/evaluation/06-groundedness-and-hallucination.md) | Evaluation: groundedness controls and hallucination risks (static audit, 2026-12-15) |
+| [07-performance-and-reliability.md](finance-agent/evaluation/07-performance-and-reliability.md) | Evaluation: measurements on record, bottlenecks, failure handling (static audit, 2026-12-15) |
+| [08-logging-and-observability.md](finance-agent/evaluation/08-logging-and-observability.md) | Evaluation: logging coverage and recommended telemetry (static audit, 2026-12-15) |
+| [09-ai-tools-and-prompts.md](finance-agent/evaluation/09-ai-tools-and-prompts.md) | Evaluation: tool and prompt review (static audit, 2026-12-15) |
+| [10-user-experience-and-business-value.md](finance-agent/evaluation/10-user-experience-and-business-value.md) | Evaluation: persona fit and business value (static audit, 2026-12-15) |
+| [11-test-scenarios.md](finance-agent/evaluation/11-test-scenarios.md) | Evaluation: 148 designed test scenarios, not run (static audit, 2026-12-15) |
+| [12-prioritized-improvement-roadmap.md](finance-agent/evaluation/12-prioritized-improvement-roadmap.md) | Evaluation: P0 to P3 proposals (static audit, 2026-12-15) |
+| [13-evaluation-scorecard.md](finance-agent/evaluation/13-evaluation-scorecard.md) | Evaluation: weighted scorecard, coverage, release gates (static audit, 2026-12-15) |
+| [14-implementation-backlog.md](finance-agent/evaluation/14-implementation-backlog.md) | Evaluation: work items proposed from the findings (static audit, 2026-12-15) |
 | [tester-findings.md](finance-agent/tester-findings.md) | The 12 tester findings of 2026-12-10: vendor, bank, and customer reports; deployed to DEV, not tried with the agent |
 | [consultant-workbook.md](finance-agent/consultant-workbook.md) | The workbook of 2026-12-02 stored in full (all four sheets, one hidden): priorities, opportunity register, standard D365 process, 12 AI scenarios; possibly AI-generated starting hypothesis (see its provenance note); **desired, not built** |
 | [review-feedback.md](finance-agent/review-feedback.md) | Response to the 2026-12-01 review, **accepted order and progress** |
@@ -216,6 +232,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [code-review.md](prompts/code-review.md) | Senior-level X++ code review |
 | [testing.md](prompts/testing.md) | Test strategy and test case generation |
 | [bug-investigation.md](prompts/bug-investigation.md) | Production incident root-cause analysis |
+| [finance-assistant-evaluation.md](prompts/finance-assistant-evaluation.md) | Independent audit of the Finance Agent: 20 dimensions, scoring, red team, release gates (stored; run on request) |
 
 ## Finance Agent at a glance
 

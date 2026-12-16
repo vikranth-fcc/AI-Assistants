@@ -176,7 +176,7 @@ Share these through a secure channel. Do **not** commit them to this repository.
 
 | Decision | Default in this document |
 |---|---|
-| Publish channel | Teams, pilot group only |
+| Publish channel | Teams, whole organization through the org catalog (author decision 2026-12-15; administrator approval pending) |
 | Billing option | Pay-as-you-go |
 | Log retention | 30 days minimum |
 | Rate limiting | None for the pilot |

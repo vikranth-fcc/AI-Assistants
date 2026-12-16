@@ -343,6 +343,15 @@ def widget_tests(browser, shots):
     check("aging suggestion leaves the day limits to the user",
           "company usmf in USD" in value and value.endswith("with day limits ") and page.evaluate("fake.sent.length") == 0, value)
     check("listens while the user types", frame(page) == "open", frame(page))
+    page.fill("textarea", "x" * 8001)
+    check("a paste over 8,000 characters is kept whole, with a warning and no send",
+          len(page.input_value("textarea")) == 8001 and "8001" in page.inner_text(".fcc-fa-limit-note")
+          and "1 characters" in page.inner_text(".fcc-fa-limit-note") and page.locator("form button").is_disabled())
+    page.press("textarea", "Enter")
+    check("Enter does not send text over the limit", page.evaluate("fake.sent.length") == 0)
+    page.fill("textarea", "x" * 8000)
+    check("exactly 8,000 characters can be sent", page.inner_text(".fcc-fa-limit-note") == ""
+          and page.locator("form button").is_enabled())
     page.fill("textarea", "Show overdue invoices")
     page.press("textarea", "Enter")
     check("sends exactly what was typed", page.evaluate("fake.sent") == ["Show overdue invoices"])

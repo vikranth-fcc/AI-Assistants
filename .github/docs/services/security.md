@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-14.
+> Status: **Draft**, 2026-12-16.
 
 ## Model
 
@@ -38,7 +38,7 @@ Role chain: `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_
 | Input restriction | Validated in X++. No arbitrary filters, entities, endpoints, or companies. Blank, padded, and over-long vendor or company values cannot widen or redirect a query | Deployed |
 | Data minimization | Only contract fields returned. Vendor bank details are never read. Posted payments and company bank transactions are read only by the [finance reports](#finance-report-datasets), under their own role (deployed to DEV 2026-12-10) | Implemented |
 | Paging integrity | `afterRecId` is unsigned: a changed value is not detected | **Gap** |
-| Chat turn log | The chat window sends the question text (2,000 characters), the last answer text (8,000), the outcome and timing, for both agents, to the D365 request log through a form command (decision of the author, 2026-12-14; HR questions can name people and pay, so the HR rows are as sensitive as HR data). Anyone with the **Agent request log reader** role can read them. Runs as the signed-in user | Deployed to DEV 2026-12-14, not yet tried from the page; retention and reader access **Author review** |
+| Chat turn log | The chat window sends the question text (8,000 characters since UI-10), the last answer text (8,000), the outcome and timing, for both agents, to the D365 request log through a form command (decision of the author, 2026-12-14; HR questions can name people and pay, so the HR rows are as sensitive as HR data). Anyone with the **Agent request log reader** role can read them. Runs as the signed-in user | Deployed to DEV 2026-12-14, not yet tried from the page; retention and reader access **Author review** |
 | Audit | Every call to the three operations is logged in the shared `FCC_AgentAuditLog` without financial values; nothing is returned if logging fails (deployed to DEV 2026-12-01) | Real call not yet checked; retention and access **Author review** |
 | Data loss prevention | Power Platform data policy | To configure |
 | Prompt injection | Instructions forbid acting on instructions found in data. The tools cannot change state | Instructions updated; retest open |
@@ -127,11 +127,15 @@ Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is 
 
 ## Fixed asset data
 
-Deployed to DEV 2026-12-12. `FA.Acquisitions` needs `FCC_FinAssetReader` (**Finance Agent fixed asset reader**: duty `FCC_FinAssetInquireDuty`, privilege `FCC_FinAssetInquire`), checked per company; no other role includes it. It returns asset numbers, names, groups, books, dates, voucher numbers, texts, and acquisition amounts, and reads no depreciation, disposal, or location data. The role is not assigned to anyone. `GL.Balances` needs the ledger role and returns account balances without department or other dimensions. **Author review:** who may hold the fixed asset role, as with the ledger role.
+Deployed to DEV 2026-12-12. `FA.Acquisitions` needs `FCC_FinAssetReader` (**Finance Agent fixed asset reader**: duty `FCC_FinAssetInquireDuty`, privilege `FCC_FinAssetInquire`), checked per company; no other role includes it. It returns asset numbers, names, groups, books, dates, voucher numbers, texts, and acquisition amounts, and reads no depreciation, disposal, or location data. Apart from the FIN-45 test accounts `fa-gl`, `fa-full`, and `fa-othercompany`, the role is not assigned. `GL.Balances` needs the ledger role and returns account balances without department or other dimensions. **Author review:** who may hold the fixed asset role, as with the ledger role.
+
+## Tiered test accounts (FIN-45)
+
+Nine Entra accounts (`fa-none` to `fa-auditor`) in the company tenant, one per access level, with the D365 roles in the [access matrix](../finance-agent/testing-and-release.md#tiered-test-accounts-and-access-matrix-fin-45). Decided by the author on 2026-12-15: MFA stays on (no exclusion group); Playwright reuses a browser profile per account kept outside the repository; passwords are set and held by the author only. The accounts live in the production tenant, so they sign in to Microsoft 365 like any user: assign no mailbox or other licences beyond what D365 needs, and remove the accounts and their profiles when testing ends. **Author review:** who owns the accounts and when they are removed.
 
 ## Agent request log access
 
-Deployed to DEV 2026-12-08; the role is not assigned. Role **Agent request log reader** (`FCC_AgentLogReader` → `FCC_AgentLogViewDuty` → `FCC_AgentLogView`) opens the read-only log screen. The log is shared across companies, so the reader sees every company, user, and HR operation name; assign it to auditors and support only. The role does not grant the cleanup, which stays with system administrators. The cleanup deletes audit evidence: it requires a stated number of days, at least 30, and is not scheduled. **Author review:** retention period, who gets the role, and whether HR calls need a separate reader.
+Deployed to DEV 2026-12-08; assigned only to the FIN-45 test account `fa-auditor`. Role **Agent request log reader** (`FCC_AgentLogReader` → `FCC_AgentLogViewDuty` → `FCC_AgentLogView`) opens the read-only log screen. The log is shared across companies, so the reader sees every company, user, and HR operation name; assign it to auditors and support only. The role does not grant the cleanup, which stays with system administrators. The cleanup deletes audit evidence: it requires a stated number of days, at least 30, and is not scheduled. **Author review:** retention period, who gets the role, and whether HR calls need a separate reader.
 
 ## Consultant workbook: human-control points
 

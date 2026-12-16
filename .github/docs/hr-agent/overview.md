@@ -41,7 +41,7 @@ The model references the **Leave** module. Excel files use the EPPlus library th
 | `getUserContext` | Conversation defaults: today, the companies where the user holds an HR Agent role (companies with current employments only, at most 50), the roles in each, a suggested company, and the user's own employee number and name |
 | `searchEmployees`, `getEmploymentHistory`, `findCertifiedEmployees` | HR search |
 | `getHeadcountByDepartment`, `getTenureDistribution`, `getWorkforceMovement`, `getSkillInventory`, `getSpanOfControl` | HR analytics |
-| `getMyRoles`, `getHrData`, `generateHrReport` | Roles, [57 datasets](tool-contracts.md#datasets), files |
+| `getMyRoles`, `getHrData`, `generateHrReport` | Roles, [69 datasets](tool-contracts.md#datasets) (nine added 2026-12-15, deployed to DEV), files |
 | `generateHrDocument` | Draft letters, summaries, packets, briefing |
 | `submitHrRequest`, `getHrRequests`, `decideHrRequest` | In the X++ service only; **not in the connector**, so the agent cannot record or decide requests |
 
@@ -125,7 +125,7 @@ The author answered 18 of 27 business questions (workbook `hr-business-questions
 | 20: ratings and feedback are in D365 | `MY_REVIEWS`, `MY_FEEDBACK`, `TEAM_REVIEWS`, `TEAM_FEEDBACK`; `EMPLOYEE_REVIEWS`, `EMPLOYEE_FEEDBACK` for the HR manager only. A rating shows only when the review has a finished date; review comments are not returned |
 | 14: complaints go to the HR Manager | The instructions tell the employee that the HR Manager receives, investigates, and informs the department head and line manager. Nothing is recorded or sent |
 
-**Not done yet:** policy answers (answer 18: policies are in D365, **where is not known**); Arabic in PDF files (answer 25; PDF prints Latin only); the HR manager's alert about pending actions (answer 4: which actions, since the agent creates none); file download flow and file tests (answer 2). **Unanswered:** 3, 10, 13, 15, 16, 17, 23, 24, 26. Answer 7 ("up to his department level") does not say whether leave is shared across companies, so the requested company only is still shown.
+**Not done yet:** policy answers (answer 18: policies are in D365, **where is not known**); Arabic in PDF files (answer 25; **built 2026-12-15**: Arabic lines are drawn as images by the system text engine, see [tool contracts](tool-contracts.md#datasets); not yet tried through the agent); the HR manager's alert about pending actions (answer 4; `PENDING_HR_ACTIONS` lists waiting leave requests, a push alert is not built); file download flow and file tests (answer 2). **Unanswered:** 3, 10, 13, 15, 16, 17, 23, 24, 26. Answer 7 ("up to his department level") does not say whether leave is shared across companies, so the requested company only is still shown.
 
 ## Verification
 

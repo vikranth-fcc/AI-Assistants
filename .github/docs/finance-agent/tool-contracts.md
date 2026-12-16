@@ -16,6 +16,8 @@ All tools must:
 - Return only fields required by the tool contract.
 - Never accept arbitrary SQL, OData filters, table names, endpoints, or field names from the model.
 - Reject vendor account values that are blank or have leading or trailing spaces. A value longer than the D365 vendor account field matches no vendor; it is never shortened.
+- A text, date, or list field sent as `null` counts as empty (a missing filter). A number or true/false field sent as `null` is rejected by the service before the query runs (HTTP 400, `XppServicesDeserializationException`): a caller such as the report flow must send `0` or `false` for fields it leaves out.
+- A request with `outputFormat` returns a complete file or an error and no file: `REPORT_EMPTY`, `REPORT_INCOMPLETE`, or `REPORT_FAILED` (written 2026-12-15, not yet deployed). Never a blank or partial file.
 - Return structured errors without credentials, tokens, payment details, or unnecessary personal data.
 
 ## `getOverdueVendorInvoices`

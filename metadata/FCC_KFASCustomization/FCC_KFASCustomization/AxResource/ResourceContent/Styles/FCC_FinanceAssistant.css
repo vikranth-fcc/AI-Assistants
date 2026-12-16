@@ -85,6 +85,8 @@
 .fcc-fa select { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid #b7c8ea; border-radius: 8px; font: inherit; font-size: 12.5px; color: inherit; background: #fff; }
 .fcc-fa-voice-note { flex: none; margin: 0; padding: 4px 12px 0; font-size: 11.5px; color: #5a6a8c; }
 .fcc-fa-voice-note:empty { display: none; }
+.fcc-fa-limit-note { flex: none; margin: 0; padding: 4px 12px 0; font-size: 12px; font-weight: 600; color: #b3261e; }
+.fcc-fa-limit-note:empty { display: none; }
 .fcc-fa form { display: flex; gap: 8px; flex: none; margin: 0; padding: 8px 12px; }
 .fcc-fa textarea { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #b7c8ea; border-radius: 10px; font: inherit; color: inherit; background: #fff; resize: none; }
 .fcc-fa form button { align-self: stretch; padding: 0 16px; border: 0; border-radius: 10px; color: #fff; background: #1d5fd1; }

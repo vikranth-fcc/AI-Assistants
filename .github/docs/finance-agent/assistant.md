@@ -1,6 +1,6 @@
 # Finance Assistant: the agent inside D365
 
-> Status: **Deployed to DEV, live test in progress**, 2026-12-14. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
+> Status: **Deployed to DEV, live test in progress**, 2026-12-15. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
 
 **Contents:** [What users see](#1-what-users-see) · [Dictation](#dictation) · [Who sees it](#2-who-sees-it) · [How it works](#3-how-it-works) · [Setup](#4-setup) · [Security](#5-security) · [Testing](#6-testing) · [Limitations](#7-limitations-and-open-items) · [Timeout and availability](#8-d365-timeout-and-availability)
 
@@ -21,6 +21,8 @@ The **Finance Assistant** is a round button on the D365 screen, at first in the 
 | **Overdue invoices**, **Top balances**, **Aging** | Writes an editable question for the current company, its accounting currency, and today's date. Nothing is sent until the user sends it. Aging leaves the day limits to the user (BR-14) |
 | First opening | Asks for the window language, each shown in its own script; the D365 user language, else the browser language, is highlighted. Not asked when the administrator offers one language |
 | Globe button | Changes the window language at any time, without clearing a conversation. Arabic mirrors the window |
+| Wait for an answer | Up to 300 seconds (was 120; changed 2026-12-15, UI-11). After that the window says the agent did not answer in time and starts a new chat |
+| Type or paste a question | Up to 8,000 characters. Longer text is never cut: a red warning shows the length and by how many characters to shorten it, and **Send** stays off until it fits (deployed to DEV 2026-12-15, not yet tried in the window). The window had a silent 2,000-character cut before |
 | **New chat** | Clears the window and starts a new conversation |
 | **Close** or **Esc** | Closes the window. The conversation is kept until the page reloads |
 
@@ -143,7 +145,7 @@ The browser connects to the agent with the Microsoft 365 Agents SDK Copilot Stud
 
 The assistant changes nothing in the agent or its tools: see [the overview](overview.md).
 
-**Turn log (2026-12-14).** After each question the widget calls the control's X++ command `LogTurn`, which writes one `ChatTurn` row to the request log: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and, for both assistants, the question (up to 2,000 characters) and the last answer text (up to 8,000), as the user typed and read them. Changed 2026-12-14 (deployed to DEV; the log table gained two fields, synchronized). Credits are not sent; D365 cannot read them. A failure to log never disturbs the chat. Deployed to DEV; **not yet seen from the D365 page** (**Author review**). See [agent operations](../services/agent-operations.md#2-what-is-tracked).
+**Turn log (2026-12-14).** After each question the widget calls the control's X++ command `LogTurn`, which writes one `ChatTurn` row to the request log: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and, for both assistants, the question (up to 8,000 characters) and the last answer text (up to 8,000), as the user typed and read them. Changed 2026-12-14 (deployed to DEV; the log table gained two fields, synchronized). Credits are not sent; D365 cannot read them. A failure to log never disturbs the chat. Deployed to DEV; **not yet seen from the D365 page** (**Author review**). See [agent operations](../services/agent-operations.md#2-what-is-tracked).
 
 ## 4. Setup
 
