@@ -23,7 +23,8 @@ export default defineConfig({
     ['html', { outputFolder: path.join(runFolder, 'html'), open: 'never' }],
   ],
   use: {
-    channel: 'msedge',
+    // Google Chrome by default; HR_E2E_BROWSER=msedge uses Microsoft Edge.
+    channel: process.env.HR_E2E_BROWSER || 'chrome',
     viewport: { width: 1400, height: 900 },
     screenshot: 'only-on-failure',
     acceptDownloads: true,

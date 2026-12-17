@@ -192,3 +192,11 @@ IIS Express does not start with Windows. Start the `AOSService` site: `iisexpres
 ## Import users in D365 shows "Authorization Required"
 
 In DEV, **System administration > Users > Import users** cannot read Entra (2026-12-17). Create the user with **New** instead: user ID, user name, the sign-in address in **Email**, company, and the worker's person in **Person**; then assign roles. The test users of the HR Playwright tests were made this way.
+
+## HR Assistant: "Connection Required" that never completes
+
+A user without a licence gets "Connection Required - Set up connection". The link opens the connection page, **Create** runs a sign-in, and the dialog still shows "No connections available" with "Connection bindings unavailable" (seen 2026-12-17 with the unlicensed `hrtest-` users). After a Microsoft Teams Enterprise licence was assigned, the connection was saved on the next try. If the agent then says the user's "sign-in has expired" for a leave question, check the request log: a `getUserContext` row means the connection works, and the user most likely has no worker record (HRA-28).
+
+## HR Playwright tests: "Sign-in needed" in every case
+
+A browser context made from the stored sign-in file opens D365 but the HR Assistant asks to sign in again, and **Send** stays off. The assistant's own sign-in lives in the persona's Chrome profile, so each case opens that profile (`profiles\<persona>` under `HR_E2E_ROOT`); a profile can be open only once, so one persona's cases run one after another.

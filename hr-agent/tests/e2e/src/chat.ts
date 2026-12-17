@@ -16,10 +16,48 @@ const REPLY_TIMEOUT = 4 * 60_000;
 
 // ---------------------------------------------------------------- D365 window
 
+// Answers the first-run language picker (English) and sends the text with the Send button once it is enabled;
+// the button stays disabled until the chat connection is ready.
+export async function sendD365(page: Page, text: string): Promise<void> {
+  const english = page.locator(`${ROOT} .fcc-fa-languages button[lang="en"]`);
+  if (await english.first().isVisible().catch(() => false)) {
+    await english.first().click();
+    await page.waitForTimeout(1_000);
+  }
+  const input = page.locator(`${ROOT} form textarea`);
+  await input.fill(text);
+  const send = page.locator(`${ROOT} form button[type="submit"]`);
+  // Send stays off while the window asks to sign in; the sign-in button can appear after the
+  // panel opened. Press it whenever it is there (the stored sign-in completes the pop-up).
+  const enabledSend = send.and(page.locator(':enabled'));
+  for (let i = 0; i < 8 && !(await enabledSend.isVisible().catch(() => false)); i++) {
+    const signIn = page.locator(`${ROOT} .fcc-fa-signin:enabled`).last();
+    if (await signIn.isVisible().catch(() => false)) {
+      const popup = page.waitForEvent('popup', { timeout: 15_000 }).catch(() => undefined);
+      await signIn.click({ timeout: 10_000 }).catch(() => undefined);
+      const p = await popup;
+      if (p) await p.waitForEvent('close', { timeout: 60_000 }).catch(() => undefined);
+    }
+    await enabledSend.waitFor({ timeout: 15_000 }).catch(() => undefined);
+  }
+  await enabledSend.waitFor({ timeout: 10_000 });
+  await send.click();
+  // The question shows as the user's bubble once it is really sent.
+  await page.locator(`${ROOT} .fcc-fa-message.fcc-fa-user`).last().waitFor({ timeout: 30_000 });
+}
+
 export async function askD365(page: Page, question: string): Promise<Reply> {
-  await page.goto(d365Url('USMF'), { waitUntil: 'domcontentloaded' });
-  if (/login\.microsoftonline\.com/.test(page.url())) {
-    throw new Error('Not signed in: run npm run sign-in for this persona.');
+  await page.goto(d365Url('USMF'), { waitUntil: 'commit' });
+  // A stored sign-in passes through the Microsoft sign-in page and comes back on its own;
+  // only an account or password box there means the persona is not signed in.
+  const d365Host = new URL(d365Url('USMF')).host;
+  for (let i = 0; i < 60; i++) {
+    if (new URL(page.url()).host === d365Host && /Finance and Operations/i.test(await page.title().catch(() => ''))) break;
+    if (/login\.microsoftonline\.com/.test(page.url())
+        && await page.locator('input[name="loginfmt"]:visible, input[name="passwd"]:visible').count().catch(() => 0)) {
+      throw new Error('Not signed in: run npm run sign-in for this persona.');
+    }
+    await page.waitForTimeout(2_000);
   }
   const launcher = page.locator(`${ROOT} .fcc-fa-launcher`);
   try {
@@ -49,29 +87,32 @@ export async function askD365(page: Page, question: string): Promise<Reply> {
   const restart = page.locator(`${ROOT} button[aria-label='New chat']`);
   if (await restart.isEnabled()) await restart.click();
 
-  const agent = page.locator(`${ROOT} .fcc-fa-message.fcc-fa-agent`);
-  const before = await agent.count();
   const downloads: Download[] = [];
   page.on('download', (d) => downloads.push(d));
 
-  await input.fill(question);
-  await input.press('Enter');
+  await sendD365(page, question);
+  // The reply is every agent bubble after the question's bubble; done when nothing is pending.
+  // Those bubbles are marked data-reply so that text, links and download buttons are read from them only.
   await page.waitForFunction(
-    ([root, n]) => {
-      const all = document.querySelectorAll(root + ' .fcc-fa-message.fcc-fa-agent');
+    (root) => {
+      const bubbles = Array.from(document.querySelectorAll(root + ' .fcc-fa-message'));
+      let last = -1;
+      bubbles.forEach((b, i) => { if (b.classList.contains('fcc-fa-user')) last = i; });
+      const replies = bubbles.slice(last + 1).filter((b) => b.classList.contains('fcc-fa-agent'));
+      replies.forEach((b) => b.setAttribute('data-reply', '1'));
       const busy = document.querySelector(root + ' .fcc-fa-waiting');
       const restartButton = document.querySelector(root + " button[aria-label='New chat']") as HTMLButtonElement | null;
-      return all.length > (n as number) && !busy && !!restartButton && !restartButton.disabled;
+      return last >= 0 && replies.length > 0 && !busy && !!restartButton && !restartButton.disabled;
     },
-    [ROOT, before] as const,
+    ROOT,
     { timeout: REPLY_TIMEOUT, polling: 1000 },
   );
 
-  const texts = (await agent.allInnerTexts()).slice(before);
-  const links = await page.$$eval(`${ROOT} .fcc-fa-message.fcc-fa-agent a[href]`, (as) =>
-    as.map((a) => (a as HTMLAnchorElement).href));
+  const AFTER = `${ROOT} .fcc-fa-message[data-reply]`;
+  const texts = await page.locator(AFTER).allInnerTexts();
+  const links = await page.$$eval(`${AFTER} a[href]`, (as) => as.map((a) => (a as HTMLAnchorElement).href));
   // Files that came inside the reply: press each download button once.
-  const buttons = page.locator(`${ROOT} .fcc-fa-message.fcc-fa-agent .fcc-fa-download`);
+  const buttons = page.locator(`${AFTER} .fcc-fa-download`);
   for (let i = 0; i < (await buttons.count()); i++) {
     const wait = page.waitForEvent('download', { timeout: 30_000 }).catch(() => undefined);
     await buttons.nth(i).click();

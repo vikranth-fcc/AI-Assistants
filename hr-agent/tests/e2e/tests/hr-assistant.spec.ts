@@ -1,16 +1,23 @@
-// One test per case in cases.json, each in a fresh browser context and a fresh conversation,
-// signed in as the case's persona. Reply text, screenshot and files are saved for every case.
-import { test } from '@playwright/test';
+// One test per case in cases.json, each in a fresh conversation, signed in as the case's persona.
+// Each case opens the persona's own browser profile (made by the sign-in step): the HR Assistant's
+// sign-in lives there and is not carried by a storage-state file. A profile can be open only once,
+// so one persona's cases run in order and different personas run in parallel.
+// Reply text, screenshot and files are saved for every case.
+import { chromium, test } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { askD365, askTeams, type Reply } from '../src/chat.ts';
 import { evaluate, type Case } from '../src/checks.ts';
-import { authFile, hasAuth, runFolder, selectedCases, selectedPersonas, teamsAppUrl, type Persona } from '../src/env.ts';
+import { hasAuth, root, runFolder, selectedCases, selectedPersonas, teamsAppUrl, type Persona } from '../src/env.ts';
 
 const cases: Case[] = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cases.json'), 'utf8'));
 
-for (const c of cases) {
-  test(`${c.id} [${c.persona}] ${c.question.slice(0, 60)}`, async ({ browser }, info) => {
+const personas = [...new Set(cases.map((c) => c.persona))];
+for (const p of personas) test.describe(`persona ${p}`, () => {
+  // In order inside one worker; a failing case does not stop the next one.
+  test.describe.configure({ mode: 'default' });
+  for (const c of cases.filter((x) => x.persona === p)) {
+  test(`${c.id} [${c.persona}] ${c.question.slice(0, 60)}`, async ({}, info) => {
     const channel = info.project.name as 'd365' | 'teams';
     const persona = c.persona as Persona;
     test.skip(!selectedPersonas.includes(persona), 'persona not selected');
@@ -20,8 +27,12 @@ for (const c of cases) {
 
     const folder = path.join(runFolder, channel, `${c.id}-try${info.retry + 1}`);
     fs.mkdirSync(folder, { recursive: true });
-    const context = await browser.newContext({ storageState: authFile(persona), acceptDownloads: true });
-    const page = await context.newPage();
+    const context = await chromium.launchPersistentContext(path.join(root, 'profiles', persona), {
+      channel: process.env.HR_E2E_BROWSER || 'chrome', headless: false, acceptDownloads: true,
+      viewport: { width: 1400, height: 900 },
+    });
+    context.setDefaultTimeout(30_000);
+    const page = context.pages()[0] || (await context.newPage());
     let reply: Reply | undefined;
     const files: { name: string; path: string }[] = [];
     try {
@@ -49,4 +60,5 @@ for (const c of cases) {
     await info.attach('reply', { body: row.reply, contentType: 'text/plain' });
     if (!outcome.pass) throw new Error(outcome.failures.join('; '));
   });
-}
+  }
+});
