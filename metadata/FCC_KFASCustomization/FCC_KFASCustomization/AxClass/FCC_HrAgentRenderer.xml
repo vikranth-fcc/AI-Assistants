@@ -331,6 +331,19 @@ internal final class FCC_HrAgentRenderer
         FCC_HrAgentRenderer::setCell(metadata, 6, 1, 'Details sorted by');
         FCC_HrAgentRenderer::setCell(metadata, 6, 2, _table.sortDescription());
 
+        // Column widths: the first column of the summary holds the long labels; details columns are sized by the column count.
+        summary.Column(1).set_Width(48);
+        summary.Column(2).set_Width(28);
+        metadata.Column(1).set_Width(24);
+        metadata.Column(2).set_Width(80);
+        charts.Column(1).set_Width(30);
+        charts.Column(2).set_Width(16);
+
+        for (int i = 1; i <= conLen(columns); i++)
+        {
+            details.Column(i).set_Width(i == 1 ? 24 : 20);
+        }
+
         package.SaveAs(stream);
         str result = System.Convert::ToBase64String(stream.ToArray());
         package.Dispose();

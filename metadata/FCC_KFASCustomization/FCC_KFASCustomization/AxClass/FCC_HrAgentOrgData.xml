@@ -1792,7 +1792,7 @@ internal final class FCC_HrAgentOrgData
             Map         months = seriesEnumerator.currentValue();
             str         lineType = conPeek(parts, 2);
             str         code = conPeek(parts, 3);
-            str         description = conPeek(parts, 4);
+            str         description = conLen(parts) >= 4 ? conPeek(parts, 4) : '';
             real        previous;
             boolean     first = true;
 

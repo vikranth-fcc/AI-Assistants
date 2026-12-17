@@ -753,6 +753,40 @@ internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
     }
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>payrollBreakdownReadsPostedStatementLines</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The breakdown must not fail when pay statement lines have no description (benefit lines), and its workbook must open.
+    /// </summary>
+    [SysTestMethod]
+    public void payrollBreakdownReadsPostedStatementLines()
+    {
+        PayrollPayStatement statement;
+        TransDate           periodFrom = mkDate(1, 11, 2016);
+        TransDate           to = mkDate(30, 11, 2016);
+
+        changecompany('USMF')
+        {
+            select firstonly RecId from statement
+                where statement.PostedStatus == PayrollPayStatementPostedStatus::Posted
+                   && statement.PaymentDate >= periodFrom
+                   && statement.PaymentDate <= to;
+        }
+
+        if (!statement.RecId)
+        {
+            return;
+        }
+
+        FCC_HrAgentTable table = FCC_HrAgentOrgData::payrollBreakdown('USMF', periodFrom, to, '');
+
+        this.assertTrue(table.rows().elements() > 0);
+        this.assertTrue(strLen(FCC_HrAgentRenderer::excel(table, 'USMF', 'test')) > 0);
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>
