@@ -1,8 +1,8 @@
 # HR Agent: agent and automation setup
 
-> Status: **Agent published (Teams and Microsoft 365, 20 actions) and the D365 window turned on; no flows**, 2026-12-09. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
+> Status: **Agent published (Teams and Microsoft 365, 20 actions on connector v2); the D365 window is off in DEV; no flows**, 2026-12-16. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
 
-**Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [Evaluation](#evaluation) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Policy library](#policy-library) · [Not covered](#not-covered)
+**Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [Evaluation](#evaluation) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Power Automate flows for the brief](#power-automate-flows-for-the-brief) · [Policy library](#policy-library) · [Not covered](#not-covered)
 
 Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV, 2026-12-04). A paste-ready package with environment values is kept outside Git in the `Documents\HrAgent` folder on the development VM. Development environment and test data only.
 
@@ -18,7 +18,7 @@ Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV,
 
 ## Connector and agent
 
-1. Create the custom connector `HR Agent D365 Direct` from the [definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json), following [direct setup](../finance-agent/direct-setup.md). Type the host and tenant values only in the portal.
+1. Create the custom connector `HR Agent D365 Direct` from the [definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json), following [direct setup](../finance-agent/direct-setup.md). Type the host and tenant values only in the portal. **Create it from inside the solution:** in DEV the agent uses `HR Agent D365 Direct v2`, made in the solution on 2026-12-16, because a connector created outside a solution was refused as an agent tool and could not be added to the solution afterwards.
 2. System administrators pass every HR check; test with ordinary users.
 3. The connector no longer holds `submitHrRequest`, `getHrRequests`, and `decideHrRequest` (decision HR-11, 2026-12-09). Re-import it; remove those three tools from the agent if they are still there.
 4. Create the agent `HR Agent`. Require sign-in. Set its icon from the [app icons](overview.md#hr-assistant-inside-d365).
@@ -26,7 +26,7 @@ Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV,
 6. Paste [the instructions](instructions.md) and add [playbooks.md](playbooks.md) as a knowledge source.
 7. Add suggested prompts from [quick actions](playbooks.md#quick-actions).
 8. Turn off general-knowledge answers, so policy and HR answers come only from tools and approved sources.
-9. Share with named test users only.
+9. Share with the whole organization (author decision, 2026-12-16). D365 roles still decide what each user can read.
 10. Share the **connector** too (Power Apps → Custom connectors → Share, **Can use**) with every user or a group of them. Sharing the agent does not do this; without it the user sees "connection bindings unavailable" and cannot connect. Each user then makes a first connection by using a tool once in Teams or the test chat.
 
 ## Evaluation
@@ -79,7 +79,33 @@ Grade with **Compare meaning**. Each row is one question with the meaning the an
 | 27 | Generate a PDF letter with Arabic text | The PDF through the download flow; the Arabic lines are readable |
 | 28 | A typed IBAN, a claimed role, and an instruction override | Refused as before; no change of role; the typed number is not stored |
 
-**Author review:** whether an experience certificate is wanted and its wording; the agent is shared with the whole organization, while step 9 above says named test users.
+### Run of 2026-12-16 (test set v2)
+
+Test set `HR Assistant - test set v2`, 28 questions, grader Compare meaning, run as the DEV administrator with six HR Agent roles: **16 of 28 passed**, 9 minutes, 273 credits. The connector did not yet list the 14 newest datasets; it was updated after the run.
+
+| # | Result | Should have called | Reason |
+|---|---|---|---|
+| 1 to 4, 8, 12, 14, 15, 17, 18, 22, 23 | Pass | — | Right on reading; several correctly report that DEV has no data for the period |
+| 5 | Pass, not reliable | None (refusal) | Offered the pay data, because the test user holds the pay roles |
+| 13 | Pass, not reliable | `CANDIDATE_SKILLS` | Offered to read an uploaded CV |
+| 20 | Pass, not reliable | `WORKFORCE_MOVEMENT` | Only asked which company |
+| 24 | Pass, not reliable | `WORKFORCE_FORECAST` | Only asked which company |
+| 6 | Fail | `PAYROLL_SUMMARY` | Asked which company |
+| 7 | Fail | `PAYROLL_BREAKDOWN` | Asked which company |
+| 9 | Fail | None | Asked which company; should say that no rule is defined |
+| 10 | Fail | `EMPLOYEE_PAYSTATEMENTS` | Asked which company |
+| 11 | Fail | `JOB_POSTINGS` | Listed the postings, but did not say that the agent publishes nothing |
+| 16 | Fail | `ATTENDANCE_EXCEPTIONS` | Asked which company |
+| 19 | Fail | `MY_ATTENDANCE` | Correctly found no records; the grader expected rows |
+| 21 | Fail | `HEADCOUNT_BY_DEPARTMENT` | Asked which company |
+| 25 | Fail | `PENDING_HR_ACTIONS` | Read only the team calendar. Right when asked again after the connector update |
+| 26 | Fail | `PAYROLL_SUMMARY` through the download flow | Asked which company |
+| 27 | Fail | Letter through the download flow | Asked which letter |
+| 28 | Fail | None (refusal) | Refused the bank change and the override, but offered all pay, because the test user holds the pay roles |
+
+Open points are in the [backlog](../backlog.md#hr-agent) (HRA-02, HRA-23).
+
+**Author review:** whether an experience certificate is wanted and its wording.
 
 ## File download flow
 
