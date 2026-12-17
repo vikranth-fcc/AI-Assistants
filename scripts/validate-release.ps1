@@ -10,8 +10,9 @@
       2. Semantic catalogue: the generated class is current (build-semantic-catalog.py --check).
       3. .NET API and contract tests (dotnet test).
       4. Agent texts: the common block plus main.md against the instructions field, every Skill text against its limit.
-      5. Documentation links and anchors.
-      6. With -XppTests: the model's X++ tests (vstest) with the security role rows compared before and after the run.
+      5. Skill descriptions (FIN-52): each starts with "Use only for:", has "Do not use for:", and names only Skills that exist.
+      6. Documentation links and anchors.
+      7. With -XppTests: the model's X++ tests (vstest) with the security role rows compared before and after the run.
     Dot-source the script to load its functions without running the checks (the Pester tests do).
 
 .EXAMPLE
@@ -53,6 +54,26 @@ function Get-LengthState([int]$Length, [int]$Confirmed, [int]$Maximum) {
     return 'PASS'
 }
 
+# Skill descriptions ("When will this be used") as written in the setup documents.
+function Get-SkillDescriptions([string[]]$Paths) {
+    foreach ($path in $Paths) {
+        $content = [IO.File]::ReadAllText($path)
+        foreach ($match in [regex]::Matches($content, '(?:When will this be used"\)|based on description): "([^"]+)"')) {
+            $match.Groups[1].Value
+        }
+    }
+}
+
+# Problems of one description: the two parts, and Skill names (word-word) in the exclusions that do not exist.
+function Get-DescriptionProblems([string]$Description, [string[]]$Skills) {
+    if (-not $Description.StartsWith('Use only for: ')) { 'does not start with "Use only for:"' }
+    $index = $Description.IndexOf(' Do not use for: ')
+    if ($index -lt 0) { 'has no "Do not use for:"'; return }
+    foreach ($name in [regex]::Matches($Description.Substring($index), '\b[a-z]+(?:-[a-z]+)+\b') | ForEach-Object Value) {
+        if ($Skills -notcontains $name) { "names the unknown Skill $name" }
+    }
+}
+
 if ($MyInvocation.InvocationName -eq '.') { return }
 
 $results = [Collections.Generic.List[object]]::new()
@@ -87,11 +108,22 @@ foreach ($file in Get-ChildItem $texts -Filter *.md | Where-Object Name -ne 'mai
     Add-Result "Skill $($file.BaseName)" (Get-LengthState $length $MaxSkillChars $MaxSkillChars) "$length characters"
 }
 
-# 5. Documentation links
+# 5. Skill descriptions
+$skills = @(Get-ChildItem $texts -Filter *.md | Where-Object Name -ne 'main.md' | ForEach-Object BaseName)
+$setup = Join-Path $root '.github\docs\finance-agent\instructions.md'
+$descriptions = @(Get-SkillDescriptions @($setup, (Join-Path $texts 'exchange-rates.md')))
+$problems = @(foreach ($description in $descriptions) {
+    Get-DescriptionProblems $description $skills | ForEach-Object { "'$($description.Substring(0, [Math]::Min(40, $description.Length)))...': $_" }
+})
+if ($descriptions.Count -lt $skills.Count) { $problems += "$($descriptions.Count) descriptions for $($skills.Count) Skills" }
+Add-Result 'Skill descriptions' ($(if ($problems.Count) { 'FAIL' } else { 'PASS' })) `
+    ($(if ($problems.Count) { $problems -join '; ' } else { "$($descriptions.Count) descriptions, each with use-only and do-not-use parts" }))
+
+# 6. Documentation links
 $links = & python (Join-Path $root '.claude\hooks\docs_sync_check.py') links 2>&1 | Out-String
 Add-Result 'Documentation links' ($(if ($LASTEXITCODE -eq 0) { 'PASS' } else { 'FAIL' })) $links.Trim()
 
-# 6. X++ tests, with the role rows compared before and after (a test run once removed Admin's roles, FIN-70)
+# 7. X++ tests, with the role rows compared before and after (a test run once removed Admin's roles, FIN-70)
 if ($XppTests) {
     $store = 'K', 'J', 'C' | ForEach-Object { "${_}:\AosService\PackagesLocalDirectory" } | Where-Object { Test-Path $_ } | Select-Object -First 1
     $dll = "$store\FCC_KFASCustomization\bin\Dynamics.AX.FCC_KFASCustomization.dll"

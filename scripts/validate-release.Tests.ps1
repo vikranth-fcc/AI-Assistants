@@ -37,3 +37,34 @@ Describe 'Get-LengthState' {
     It 'warns above the confirmed length' { Get-LengthState 8898 8897 10000 | Should Be 'WARN' }
     It 'fails above the maximum' { Get-LengthState 10001 8897 10000 | Should Be 'FAIL' }
 }
+
+Describe 'Get-DescriptionProblems' {
+    $skills = 'vendor-reports', 'sales-orders'
+
+    It 'accepts both parts with known Skills' {
+        @(Get-DescriptionProblems 'Use only for: balances. Do not use for: orders (sales-orders); aging (vendor-reports).' $skills).Count | Should Be 0
+    }
+    It 'reports a missing use-only part' {
+        Get-DescriptionProblems 'Balances. Do not use for: orders (sales-orders).' $skills | Should Be 'does not start with "Use only for:"'
+    }
+    It 'reports a missing do-not-use part' {
+        Get-DescriptionProblems 'Use only for: balances. Not for orders.' $skills | Should Be 'has no "Do not use for:"'
+    }
+    It 'reports an unknown Skill in the exclusions' {
+        Get-DescriptionProblems 'Use only for: balances. Do not use for: aging (vendor-aging).' $skills | Should Be 'names the unknown Skill vendor-aging'
+    }
+}
+
+Describe 'Get-SkillDescriptions' {
+    It 'reads both ways the setup documents write a description' {
+        $file = Join-Path $TestDrive 'setup.md'
+        [IO.File]::WriteAllText($file, 'Skill `a`. Description ("When will this be used"): "first." | When will this be used | The agent chooses, based on description: "second." |')
+        @(Get-SkillDescriptions @($file)) -join '|' | Should Be 'first.|second.'
+    }
+    It 'finds a description for every Finance Skill in the real documents' {
+        $root = Split-Path $PSScriptRoot -Parent
+        $texts = Join-Path $root '.github\docs\finance-agent\agent-texts'
+        $count = @(Get-SkillDescriptions @((Join-Path $root '.github\docs\finance-agent\instructions.md'), (Join-Path $texts 'exchange-rates.md'))).Count
+        $count | Should Be @(Get-ChildItem $texts -Filter *.md | Where-Object Name -ne 'main.md').Count
+    }
+}

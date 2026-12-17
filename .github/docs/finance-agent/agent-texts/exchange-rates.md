@@ -2,7 +2,7 @@
 
 > Status: **Draft**, 2026-12-17 (FIN-66). Common to every agent: the same text, with the agent's own tool names, goes into each agent that has the `getExchangeRates` operation ([agent blueprint](../../standards/agent-blueprint.md#2-what-stays-the-same-what-differs)). The only copy of this text; change it here, then paste it into Copilot Studio. Settings and status: [instructions](../instructions.md#2q-exchange-rates-skill-draft-not-tried).
 
-Skill name `exchange-rates`. Description ("When will this be used"): "Exchange rates between currencies on a date, and converting an amount from one currency to another, from the D365 currency module. Also which rate D365 uses for a reporting currency. Not for amounts of invoices, balances or sales: those reports convert themselves with reportingCurrencyCode." Tools: the exchange rate tool, and companies/currencies/today.
+Skill name `exchange-rates`. Description ("When will this be used"): "Use only for: exchange rates between currencies on a date, and converting an amount from one currency to another, from the D365 currency module; also which rate D365 uses for a reporting currency. Do not use for: amounts of invoices, balances or sales (those reports convert themselves with reportingCurrencyCode)." Tools: the exchange rate tool, and companies/currencies/today.
 
 ```text
 # Exchange rates
