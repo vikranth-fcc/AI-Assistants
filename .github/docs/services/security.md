@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-16.
+> Status: **Draft**, 2026-12-17.
 
 ## Model
 
@@ -60,7 +60,7 @@ Use this path with test data and test users. The agent, connectors, app registra
 
 `FCC_FinanceAgentSecurityTest`: 31 tests passed in DEV (2026-12-01, in the 59 of 59 run). API tests, including token validation: 176 of 176 passed (2026-12-03).
 
-The service reads vendor tables on the user's behalf after its own role check; the privilege grants no table access. The role must be assigned directly (parent roles are not followed). System administrators pass the check.
+The role checks (`FCC_AgentGuard`, `FCC_FinanceAgentGuard`) read the roles of `FCC_AgentCheckedUser::current()`: always the signed-in user, except inside an open test transaction where a test can name a stand-in id with the prefix `FCCTEST` that belongs to no user (FIN-70); a real user id is never accepted as a stand-in. The service reads vendor tables on the user's behalf after its own role check; the privilege grants no table access. The role must be assigned directly (parent roles are not followed). System administrators pass the check.
 
 **Author review:** security-owner approval of this authorization design.
 

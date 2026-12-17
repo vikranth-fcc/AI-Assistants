@@ -1,0 +1,120 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentTestRoles</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Test helper (FIN-70): gives and removes agent roles of a stand-in user only, never of the signed-in user. The
+/// guards read the stand-in's roles through <c>FCC_AgentCheckedUser</c> while the test transaction is open. Call
+/// <c>reset</c> in tearDown.
+/// </summary>
+internal final class FCC_AgentTestRoles
+{
+    private const str StandIn = 'FCCTEST-ROLES';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>standIn</Name>
+				<Source><![CDATA[
+    public static UserId standIn()
+    {
+        return StandIn;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>noRoles</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The guards now see a user without any role.
+    /// </summary>
+    public static void noRoles()
+    {
+        SecurityUserRole securityUserRole;
+
+        FCC_AgentCheckedUser::useStandIn(StandIn);
+
+        if (!FCC_AgentCheckedUser::isStandIn(StandIn))
+        {
+            throw error('The stand-in must not be a real user.');
+        }
+
+        // Only rows of the stand-in, which is no real user.
+        delete_from securityUserRole
+            where securityUserRole.User == StandIn;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>onlyRole</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The guards now see a user with exactly this role, for every company.
+    /// </summary>
+    public static void onlyRole(str _roleAotName)
+    {
+        FCC_AgentTestRoles::noRoles();
+        FCC_AgentTestRoles::give(_roleAotName);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>give</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gives the stand-in one more role. Call noRoles or onlyRole first.
+    /// </summary>
+    public static SecurityUserRole give(
+        str                     _roleAotName,
+        RoleAssignmentStatus    _status    = RoleAssignmentStatus::Enabled,
+        utcdatetime             _validFrom = DateTimeUtil::addDays(DateTimeUtil::utcNow(), -1),
+        utcdatetime             _validTo   = DateTimeUtil::minValue())
+    {
+        SecurityRole        securityRole;
+        SecurityUserRole    securityUserRole;
+
+        if (FCC_AgentCheckedUser::current() != StandIn)
+        {
+            throw error('Call noRoles or onlyRole first: roles are given only to the stand-in.');
+        }
+
+        select firstonly RecId from securityRole
+            where securityRole.AotName == _roleAotName;
+
+        if (!securityRole.RecId)
+        {
+            throw error(strFmt('Role %1 must exist. Synchronize the database.', _roleAotName));
+        }
+
+        securityUserRole.User             = StandIn;
+        securityUserRole.SecurityRole     = securityRole.RecId;
+        securityUserRole.AssignmentStatus = _status;
+        securityUserRole.ValidFrom        = _validFrom;
+        securityUserRole.ValidTo          = _validTo;
+        securityUserRole.doInsert();
+
+        return securityUserRole;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reset</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The guards read the signed-in user again. Call it in tearDown.
+    /// </summary>
+    public static void reset()
+    {
+        FCC_AgentCheckedUser::clearStandIn();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

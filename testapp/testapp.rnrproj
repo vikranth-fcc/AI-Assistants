@@ -676,6 +676,16 @@
       <Name>FCC_FinCloseStatusTest</Name>
       <Link>Classes\FCC_FinCloseStatusTest</Link>
     </Content>
+    <Content Include="AxClass\FCC_AgentCheckedUser">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentCheckedUser</Name>
+      <Link>Classes\FCC_AgentCheckedUser</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentTestRoles">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentTestRoles</Name>
+      <Link>Classes\FCC_AgentTestRoles</Link>
+    </Content>
     <Content Include="AxClass\FCC_AgentGuard">
       <SubType>Content</SubType>
       <Name>FCC_AgentGuard</Name>

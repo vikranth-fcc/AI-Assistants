@@ -6,6 +6,8 @@
 /// <summary>
 /// Tests for the D365 page links returned with query results.
 /// </summary>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 internal final class FCC_FinD365LinkTest extends SysTestCase
 {
 }

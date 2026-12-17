@@ -10,6 +10,8 @@
 /// <remarks>
 /// Each test runs in a transaction that is always rolled back. Run as a system administrator.
 /// </remarks>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 internal final class FCC_FinLedgerSalesTest extends SysTestCase
 {
     private const str TestCurrency = 'XTS';

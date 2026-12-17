@@ -12,6 +12,8 @@
 /// Each test runs in a transaction that is always rolled back. Run as a system administrator. The
 /// rows are inserted directly, so these tests check the calculations, not D365 posting.
 /// </remarks>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 internal final class FCC_FinReportTest extends SysTestCase
 {
     private const str TestCurrency = 'XTS';

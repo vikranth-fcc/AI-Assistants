@@ -9,6 +9,8 @@
 /// <remarks>
 /// Each test runs in a transaction that is always rolled back. Run as a system administrator.
 /// </remarks>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 internal final class FCC_FinQueryEngineTest extends SysTestCase
 {
     private const str TestCurrency = 'XTS';
@@ -31,6 +33,7 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
 				<Source><![CDATA[
     public void tearDown()
     {
+        FCC_AgentTestRoles::reset();
         ttsabort;
         super();
     }
@@ -419,18 +422,10 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
     [SysTestMethod]
     public void userWithoutARoleIsDenied()
     {
-        SecurityUserRole securityUserRole;
-
         this.sample();
 
-        // Roles are removed only inside the test transaction, which tearDown rolls back.
-        this.assertTrue(appl.ttsLevel() > 0, 'Role removal needs the open test transaction.');
-
-        while select forupdate securityUserRole
-            where securityUserRole.User == curUserId()
-        {
-            securityUserRole.doDelete();
-        }
+        // The guards read a stand-in user without roles, never the signed-in user (FIN-70).
+        FCC_AgentTestRoles::noRoles();
 
         this.assertEquals('AUTHORIZATION_DENIED', this.query(this.request('Vendor')).parmErrorCode());
     }

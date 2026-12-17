@@ -114,6 +114,7 @@ Source is under `metadata/FCC_KFASCustomization/`. These objects are not referen
 | `FCC_HrAgentTable`, `FCC_HrAgentRenderer` | Classes | Result table and file output |
 | `FCC_HrAgent*Request`, `*Response`, `*Row`, `…CaseQuery`, `…ResponseBase`, row classes | Data contracts | Inputs and outputs |
 | `FCC_AgentGuard` | Class | Shared input and company role checks |
+| `FCC_AgentCheckedUser`, `FCC_AgentTestRoles` | Classes | FIN-70: the user whose roles the guards read (the signed-in user; inside a test transaction a stand-in `FCCTEST...` id that no user has), and the test helper that gives and removes roles of the stand-in only |
 | `FCC_AgentAuditLog` | Table | Shared request log |
 | `FCC_HrAgentCase` | Table | HR requests and escalations |
 | `FCC_HrAgentSelfInquire`, `…DirectoryInquire`, `…CatalogInquire`, `…MovementInquire` | Privileges | Operation access |

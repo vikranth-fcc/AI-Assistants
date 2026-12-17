@@ -131,7 +131,7 @@ internal final class FCC_FinanceAgentGuard
     /// </remarks>
     public static boolean canReadCompany(
         str         _dataAreaId,
-        UserId      _userId = curUserId(),
+        UserId      _userId = FCC_AgentCheckedUser::current(),
         utcdatetime _utcNow = DateTimeUtil::utcNow())
     {
         CompanyInfo companyInfo;

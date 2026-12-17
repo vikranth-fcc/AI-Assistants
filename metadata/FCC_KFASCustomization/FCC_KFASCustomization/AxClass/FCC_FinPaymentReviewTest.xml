@@ -10,6 +10,8 @@
 /// Each test runs in a transaction that is always rolled back. Run as a system administrator.
 /// Test records use the currency XTS and their own journal number.
 /// </remarks>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 internal final class FCC_FinPaymentReviewTest extends SysTestCase
 {
     private const str TestCurrency = 'XTS';
@@ -46,6 +48,7 @@ internal final class FCC_FinPaymentReviewTest extends SysTestCase
 				<Source><![CDATA[
     public void tearDown()
     {
+        FCC_AgentTestRoles::reset();
         ttsabort;
         super();
     }
@@ -189,29 +192,7 @@ internal final class FCC_FinPaymentReviewTest extends SysTestCase
     // Leaves the test user with exactly one role.
     private void onlyRole(str _roleAotName)
     {
-        SecurityRole        securityRole;
-        SecurityUserRole    securityUserRole;
-
-        // Roles are removed only inside the test transaction, which tearDown rolls back.
-        this.assertTrue(appl.ttsLevel() > 0, 'Role removal needs the open test transaction.');
-
-        while select forupdate securityUserRole
-            where securityUserRole.User == curUserId()
-        {
-            securityUserRole.doDelete();
-        }
-
-        select firstonly RecId from securityRole
-            where securityRole.AotName == _roleAotName;
-
-        this.assertTrue(securityRole.RecId != 0, strFmt('Role %1 must exist. Synchronize the database.', _roleAotName));
-
-        securityUserRole.clear();
-        securityUserRole.User             = curUserId();
-        securityUserRole.SecurityRole     = securityRole.RecId;
-        securityUserRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
-        securityUserRole.ValidFrom        = DateTimeUtil::addDays(DateTimeUtil::utcNow(), -1);
-        securityUserRole.doInsert();
+        FCC_AgentTestRoles::onlyRole(_roleAotName);
     }
 
 ]]></Source>
