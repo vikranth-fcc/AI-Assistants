@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-15.
+> Status: **Draft**, 2026-12-17.
 
 ## Model
 
@@ -132,6 +132,10 @@ Deployed to DEV 2026-12-12. `FA.Acquisitions` needs `FCC_FinAssetReader` (**Fina
 ## Tiered test accounts (FIN-45)
 
 Nine Entra accounts (`fa-none` to `fa-auditor`) in the company tenant, one per access level, with the D365 roles in the [access matrix](../finance-agent/testing-and-release.md#tiered-test-accounts-and-access-matrix-fin-45). Decided by the author on 2026-12-15: MFA stays on (no exclusion group); Playwright reuses a browser profile per account kept outside the repository; passwords are set and held by the author only. The accounts live in the production tenant, so they sign in to Microsoft 365 like any user: assign no mailbox or other licences beyond what D365 needs, and remove the accounts and their profiles when testing ends. **Author review:** who owns the accounts and when they are removed.
+
+## HR persona test accounts (HRA-26)
+
+Ten Entra accounts with the prefix `hrtest-` (2026-12-17), one per HR persona, for the [HR Playwright tests](../hr-agent/agent-setup.md#playwright-tests). Same rules as the Finance tiered accounts: created in the company tenant without any licence, MFA on, passwords set and held by the author only, sign-ins stored outside the repository. Each D365 user holds one `FCC_HrAgent*` role limited to `USMF` (the no-role account holds only System user); the employee and manager accounts are linked to demo workers. The roles are re-checked against a stored list after each run, because roles once disappeared from the DEV administrator (HRA-22). **Author review:** who owns the accounts, whether Teams or OneDrive seats are assigned, and when the accounts are removed.
 
 ## Agent request log access
 

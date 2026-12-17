@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> Status: **Draft**, 2026-12-15. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
+> Status: **Draft**, 2026-12-17. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
 
 ## First step: identify the path
 
@@ -188,3 +188,7 @@ A build fails with "A reference to 'Dynamics.AX.Retail' is required to compile t
 ## D365 does not answer after a VM restart
 
 IIS Express does not start with Windows. Start the `AOSService` site: `iisexpress.exe /config:<user>\Documents\IISExpress\config\applicationHost.config /site:AOSService`. Check it with the environment host name: `https://localhost/` answers 503 from another Windows service on port 443 even when D365 is up.
+
+## Import users in D365 shows "Authorization Required"
+
+In DEV, **System administration > Users > Import users** cannot read Entra (2026-12-17). Create the user with **New** instead: user ID, user name, the sign-in address in **Email**, company, and the worker's person in **Person**; then assign roles. The test users of the HR Playwright tests were made this way.

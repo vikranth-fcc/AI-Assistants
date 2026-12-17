@@ -24,3 +24,9 @@ __pycache__/
 # OS
 Thumbs.db
 Desktop.ini
+
+# HR Assistant Playwright tests: dependencies, sign-ins and results stay out of Git
+hr-agent/tests/e2e/node_modules/
+hr-agent/tests/e2e/.auth/
+hr-agent/tests/e2e/test-results/
+hr-agent/tests/e2e/playwright-report/

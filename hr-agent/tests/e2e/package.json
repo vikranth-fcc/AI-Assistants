@@ -1,0 +1,16 @@
+{
+  "name": "hr-assistant-e2e",
+  "private": true,
+  "description": "Playwright tests of the HR Assistant under one test user per persona. See .github/docs/hr-agent/agent-setup.md#playwright-tests.",
+  "scripts": {
+    "sign-in": "playwright test --project=sign-in --headed --workers=1",
+    "test": "playwright test --project=d365",
+    "test:teams": "playwright test --project=teams --workers=1",
+    "summary": "node --experimental-strip-types src/summary.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

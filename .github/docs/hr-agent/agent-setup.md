@@ -1,8 +1,8 @@
 # HR Agent: agent and automation setup
 
-> Status: **Agent published (Teams and Microsoft 365, 20 actions on connector v2 and the file download flow); the D365 window is on in DEV; flows 2 to 8 not built**, 2026-12-17. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
+> Status: **Agent published (Teams and Microsoft 365, 20 actions on connector v2 and the file download flow); the D365 window is on in DEV; flows 2 to 8 not built; Playwright tests and ten persona test users added, not yet run**, 2026-12-17. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
 
-**Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [Evaluation](#evaluation) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Power Automate flows for the brief](#power-automate-flows-for-the-brief) · [Policy library](#policy-library) · [Not covered](#not-covered)
+**Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [Evaluation](#evaluation) · [Playwright tests](#playwright-tests) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Power Automate flows for the brief](#power-automate-flows-for-the-brief) · [Policy library](#policy-library) · [Not covered](#not-covered)
 
 Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV, 2026-12-04). A paste-ready package with environment values is kept outside Git in the `Documents\HrAgent` folder on the development VM. Development environment and test data only.
 
@@ -106,6 +106,45 @@ Test set `HR Assistant - test set v2`, 28 questions, grader Compare meaning, run
 Open points are in the [backlog](../backlog.md#hr-agent) (HRA-02, HRA-23).
 
 **Author review:** whether an experience certificate is wanted and its wording.
+
+## Playwright tests
+
+End-to-end tests of the HR Assistant under one test user per persona (HRA-26). Code: [`hr-agent/tests/e2e/`](../../../hr-agent/tests/e2e/). The cases are in one file, `cases.json`: the 28 questions of test set v2 (`V2-01` to `V2-28`, each naming `USMF` and a period with data, as proposed in HRA-23) and 32 more cases for access, silent working (HRA-25), read only, language, files, the newest datasets, and privacy.
+
+### Test users
+
+Ten Entra accounts with the prefix `hrtest-`, created 2026-12-17 in the company tenant **without any licence** (like the Finance test accounts, see [security](../services/security.md#tiered-test-accounts-fin-45)). Each D365 user has only its persona's role, limited to `USMF`, plus the standard System user role. A worker is linked through the user's **Person** field (the person-user relation, as for the existing HR test account) only where the persona needs one. The agent (shared with everyone) and the connector `HR Agent D365 Direct v2` (shared with the organization) need no extra sharing. Passwords are set and held by the author only.
+
+| Persona | D365 role | Worker (personnel number) |
+|---|---|---|
+| Employee | `FCC_HrAgentSelfService` | 000337 (leave bank and leave requests in 2017) |
+| Manager | `FCC_HrAgentSelfService` | 000022 (21 direct reports, 8 with time registrations in January and February 2017) |
+| HR reader | `FCC_HrAgentHrReader` | — |
+| HR manager | `FCC_HrAgentHrManager` | — |
+| Payroll | `FCC_HrAgentPayroll` | — |
+| Recruiter | `FCC_HrAgentRecruiter` | — |
+| Compensation | `FCC_HrAgentCompensation` | — |
+| Executive | `FCC_HrAgentExecutive` | — |
+| Case owner | `FCC_HrAgentCaseOwner` (label "HR Agent HR business partner") | — |
+| No role | none (System user only) | — |
+
+Worker 000337 reports to 000020, not to the manager persona, so the manager's request for 000337's leave must be refused (case `ACC-04`).
+
+**Teams and OneDrive need a licence.** The accounts have none, so Teams web and the employee's own OneDrive (case `FILE-04`) cannot be used until the author assigns one. The agent's Teams app is not in the organization's Teams app catalogue (checked 2026-12-17); users open it through its Teams link. **Author review:** whether to assign spare, already paid seats (Teams, and one seat with OneDrive for the employee), who owns the accounts, and when they are removed.
+
+### Running
+
+| Step | Command (in `hr-agent/tests/e2e`) |
+|---|---|
+| Install once | `npm install` (uses the installed Microsoft Edge; no browser download) |
+| Sign in once per persona | `$env:HR_E2E_PERSONAS='employee'; npm run sign-in` (PowerShell). A person signs in by hand (MFA included) in the opened browser and completes the HR Assistant sign-in; the sign-in is stored. Repeat for each persona |
+| Run in the D365 window | `npm test` |
+| Run in Teams web | `npm run test:teams` (one worker; each question is preceded by "Start over") |
+| Result table | `npm run summary` |
+
+Environment variables (values are typed only on the test machine): `HR_E2E_D365_URL` (D365 address), `HR_E2E_TEAMS_APP_URL` (Teams link of the agent; without it the Teams project is skipped), `HR_E2E_ROOT` (private folder, default `%LOCALAPPDATA%\HrAgentTests`), `HR_E2E_PERSONAS` and `HR_E2E_CASES` (optional filters). Stored sign-ins (`auth\<persona>.json`) and results (`results\<date-time>\`: reply text, screenshot, files, `results.jsonl`, HTML report) are written under `HR_E2E_ROOT`, outside the repository; the test folder's own `.auth`, `test-results` and `playwright-report` folders are ignored by Git. A stored sign-in is a live session: keep that folder private.
+
+Every case runs in a new browser context and a new conversation, four at a time, with one retry. Checks per case: **must contain** and **must not contain** (regular expressions), and **no internal wording** (on by default: "Step 1", "I'll call", "Calling", operation names such as `getUserContext` or `getHrData`, dataset IDs, "API", "operation"). Refusal cases also need refusal wording and no amount; a user who gets no assistant window at all passes a refusal case. File cases download the file and check that its bytes match the type (`%PDF-`, an XLSX workbook part, a CSV header line). Automatic checks catch wrong patterns, not wrong meaning: read the saved replies of passed cases before reporting a result as right.
 
 ## File download flow
 
