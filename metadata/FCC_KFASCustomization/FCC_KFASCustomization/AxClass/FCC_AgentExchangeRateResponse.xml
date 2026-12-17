@@ -20,6 +20,7 @@ public final class FCC_AgentExchangeRateResponse
     str     calculationBasis;
     boolean isComplete;
     List    rates;
+    str correlationId;
 }
 ]]></Declaration>
 		<Methods>
@@ -159,6 +160,21 @@ public final class FCC_AgentExchangeRateResponse
         }
 
         return rates;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCorrelationId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The id of the request log row of this call (FIN-54).
+    /// </summary>
+    [DataMember('correlationId')]
+    public str parmCorrelationId(str _correlationId = correlationId)
+    {
+        correlationId = _correlationId;
+        return correlationId;
     }
 
 ]]></Source>

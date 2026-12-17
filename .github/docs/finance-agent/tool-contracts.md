@@ -12,7 +12,7 @@ All tools must:
 - Enforce D365 Finance roles, duties, privileges, and company access.
 - Require an explicit `dataAreaId` or resolve it from the authenticated user's permitted context; never accept an unrestricted company wildcard.
 - Apply server-side validation for dates, amounts, currencies, statuses, page size, and result limits.
-- Return a `correlationId`, `sourceSystem`, `dataAreaId`, `retrievedAtUtc`, and `isComplete` value.
+- Return a `correlationId`, `sourceSystem`, `dataAreaId`, `retrievedAtUtc`, and `isComplete` value. On the direct connector every operation returns `correlationId`, the id of its request log row (FIN-54).
 - Return only fields required by the tool contract.
 - Never accept arbitrary SQL, OData filters, table names, endpoints, or field names from the model.
 - Reject vendor account values that are blank or have leading or trailing spaces. A value longer than the D365 vendor account field matches no vendor; it is never shortened.
@@ -229,6 +229,7 @@ General ledger (FIN-23), **deployed to DEV 2026-12-11; 172 of 172 model X++ test
 | `mainAccounts` | Up to 100 account numbers. Empty means expense accounts. In `GL.Transactions` a named account may be of any type |
 | `department` | One department dimension value |
 | `increasesOnly` | `GL.Expenses` only |
+| `agentTextVersion` | Optional, all datasets: the version marker of the agent text (for example `FA-2026-12-17.1`), up to 40 characters of plain text, otherwise `INVALID_PARAMETER`. Only written to the request log (`Text=…;` first in `Detail`); it changes no result (FIN-54) |
 | `outputFormat` | All datasets, for the report flow only (the agent leaves it empty): `Pdf`, `Xlsx`, `Csv`, or `Docx`. The response then carries `fileName`, `fileMimeType`, and `fileContent` (base64) and the totals, and an empty `rows`. The service reads the pages of the query itself, up to 5,000 rows and 60 pages; `isComplete` is false when more rows match. PDF, XLSX, and DOCX carry the company logo and the facts of the query; every format holds every column (the PDF splits a wide table into column groups) and ends with the totals of every matching row. CSV holds the table, then an empty line, a `Totals` line, and the total rows. Datasets without a total per currency (open invoices, vendor ledger, sales orders, payment review) get one total row from `totalOutstandingAmount`, `totalPaymentAmount` and `totalInvoiceLineCount`, in the response currency. Other values give `INVALID_PARAMETER` |
 | `excludeYearEndEntries` | `GL.Expenses` and `GL.Transactions` only. Default false: opening, closing, and adjustment entries (period types other than operating, current posting layer) count. True leaves them out |
 | `minimumOutstandingAmount` | `GL.Transactions`: line amount without its sign. `GL.Expenses`: smallest increase to list |

@@ -51,6 +51,7 @@ public final class FCC_FinQueryRequest
     str assetGroup;
     str rankBy;
     str dimensionName;
+    str agentTextVersion;
 }
 ]]></Declaration>
 		<Methods>
@@ -661,6 +662,21 @@ public final class FCC_FinQueryRequest
     {
         dimensionName = System.String::IsNullOrEmpty(_dimensionName) ? '' : _dimensionName;
         return dimensionName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAgentTextVersion</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Optional: the version marker of the agent text that built the request (FIN-54). Only logged; it changes no result.
+    /// </summary>
+    [DataMember('agentTextVersion')]
+    public str parmAgentTextVersion(str _agentTextVersion = agentTextVersion)
+    {
+        agentTextVersion = System.String::IsNullOrEmpty(_agentTextVersion) ? '' : _agentTextVersion;
+        return agentTextVersion;
     }
 
 ]]></Source>

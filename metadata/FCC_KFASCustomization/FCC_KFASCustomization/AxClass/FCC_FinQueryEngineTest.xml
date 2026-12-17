@@ -467,6 +467,56 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>agentTextVersionIsLoggedFirst</Name>
+				<Source><![CDATA[
+    // FIN-54: the version marker of the agent text is kept on the log row; it changes no result.
+    [SysTestMethod]
+    public void agentTextVersionIsLoggedFirst()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest request = this.request('Vendor', 2);
+
+        request.parmAgentTextVersion('FA-2026-12-17.1');
+
+        FCC_FinQueryResponse response = this.query(request);
+        FCC_AgentAuditLog log = this.logged(response);
+
+        this.assertEquals('', response.parmErrorCode(), response.parmErrorMessage());
+        this.assertTrue(response.parmCorrelationId() != '');
+        this.assertEquals(response.parmCorrelationId(), log.CorrelationId);
+        this.assertEquals('Text=FA-2026-12-17.1;', subStr(log.Detail, 1, 21), log.Detail);
+        this.assertEquals(2, log.ReturnedRows);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>badAgentTextVersionIsRefusedAndNotLogged</Name>
+				<Source><![CDATA[
+    // FIN-54: a version that is not short plain text is refused and never written to the log.
+    [SysTestMethod]
+    public void badAgentTextVersionIsRefusedAndNotLogged()
+    {
+        FCC_FinQueryRequest request = this.request('Vendor');
+
+        request.parmAgentTextVersion('FA\tsecret');
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('INVALID_PARAMETER', response.parmErrorCode());
+        this.assertEquals(0, strScan(this.logged(response).Detail, 'secret', 1, 1000));
+
+        request.parmAgentTextVersion(strRep('v', 41));
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request.parmAgentTextVersion(strRep('v', 40));
+        this.assertEquals('', FCC_FinQueryValidator::validate(request));
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

@@ -88,7 +88,7 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
 | `FCC_FinQueryEngineTest` | SysTest class | Query, security, and log tests |
 
-`FCC_FinAuditLog` fields (unchanged): `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. Finance entries now appear in `FCC_AgentAuditLog` with `Agent` = `Finance`, the dataset in `Subject`, and `GroupBy=…;Metrics=…` in `Detail`. No amounts, vendors, or other business values are stored. **Author review:** retention and who may read the tables.
+`FCC_FinAuditLog` fields (unchanged): `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. Finance entries now appear in `FCC_AgentAuditLog` with `Agent` = `Finance`, the dataset in `Subject`, and `Text=…;GroupBy=…;Metrics=…` in `Detail` (`Text` is the optional `agentTextVersion` of a `runFinancialQuery` request, the version marker of the agent text, FIN-54). No amounts, vendors, or other business values are stored. **Author review:** retention and who may read the tables.
 
 ### 1.4 Earlier objects in the same model
 

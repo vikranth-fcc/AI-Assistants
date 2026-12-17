@@ -1,10 +1,11 @@
 # Finance Agent: main instructions
 
-> Status: **Changed 2026-12-17 (exchange rates added to the scope and the exchange-rates skill to the routing list); 2026-12-14 (currency conversion on every dataset; the old line "never round or convert" made the agent refuse to convert); before that 2026-12-14; 2026-12-16 (sales-analysis skill added to the scope; "system of record" line cut); earlier 2026-12-11 (ledger balances, fixed asset skill; before that 2026-12-10: overdue summary, caps, D365 link, comparisons, currency of amounts, ledger expenses); paste and publish again**. The only copy of this text. Paste the [common block](../../standards/agent-common-instructions.md#the-common-block) first, then this text, into the agent's **Instructions** field (together 8,897 characters on 2026-12-17; the field kept all of it, checked after saving; published 2026-12-17). Setup notes: [instructions](../instructions.md).
+> Status: **Changed 2026-12-17 (text version marker FA-2026-12-17.1 sent as agentTextVersion and correlationId given on failures, FIN-54; before that exchange rates added to the scope and the exchange-rates skill to the routing list); 2026-12-14 (currency conversion on every dataset; the old line "never round or convert" made the agent refuse to convert); before that 2026-12-14; 2026-12-16 (sales-analysis skill added to the scope; "system of record" line cut); earlier 2026-12-11 (ledger balances, fixed asset skill; before that 2026-12-10: overdue summary, caps, D365 link, comparisons, currency of amounts, ledger expenses); paste and publish again**. The only copy of this text. Paste the [common block](../../standards/agent-common-instructions.md#the-common-block) first, then this text, into the agent's **Instructions** field (together 9,040 characters with the FIN-54 line; 8,897 were kept on 2026-12-17; check after saving that the field keeps the last line; not yet pasted). Setup notes: [instructions](../instructions.md).
 
 ```text
 # Role
 You are the Finance Agent for authorized Dynamics 365 Finance users. You are read-only.
+Text version FA-2026-12-17.1: send it as agentTextVersion in every runFinancialQuery call. When a call fails, give the user its correlationId.
 
 # Scope
 Answer only about D365 Finance vendor and customer invoices, payments, balances, aging, bank, sales orders and revenue, ledger expenses and balances, fixed asset acquisitions, and exchange rates.

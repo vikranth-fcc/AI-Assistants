@@ -1,6 +1,6 @@
 # Integration Services
 
-> Status: **Draft**, 2026-12-16.
+> Status: **Draft**, 2026-12-17.
 
 ## Principles
 
@@ -81,6 +81,7 @@ Each interface entry must state:
 - Both paths call fixed custom service operations. Callers never supply filters, entities, or fields.
 - Always filter by a single explicit `dataAreaId`. Page with a maximum of 100 records.
 - API path: log the `correlationId`; the API forwards it to D365 as `x-ms-client-request-id`.
+- Direct connector: every Finance action returns the `correlationId` of its D365 log row; `runFinancialQuery` accepts `agentTextVersion`, kept on the log row (FIN-54).
 - API path: throttling (HTTP 429) and 502/503 get one retry after one second, then `UPSTREAM_UNAVAILABLE`. `Retry-After` is not yet honored.
 - See [technical design](../technical-design.md#2-current-design-direct-connector) for both paths.
 

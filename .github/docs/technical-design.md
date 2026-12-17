@@ -90,7 +90,7 @@ Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and output
 
 ### 2.4 Known gaps against the API path
 
-In DEV (since 2026-12-01) each call to them, including refusals and failures, writes the shared `FCC_AgentAuditLog` with a correlation ID that is not returned to the caller, and no data is returned if the log cannot be written. There is no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
+In DEV (since 2026-12-01) each call to them, including refusals and failures, writes the shared `FCC_AgentAuditLog` with a correlation ID that every response returns as `correlationId` (all seven operations since FIN-54, 2026-12-17), and no data is returned if the log cannot be written. There is no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
 
 ## 3. Finance Assistant inside D365
 

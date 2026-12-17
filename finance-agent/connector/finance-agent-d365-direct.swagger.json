@@ -106,6 +106,7 @@
     "ContextResponse": {
       "type": "object",
       "properties": {
+        "correlationId": { "type": "string", "description": "Id of the request log row of this call." },
         "errorCode": { "type": "string", "description": "Empty when successful" },
         "errorMessage": { "type": "string", "description": "Message for the user when errorCode is not empty" },
         "sourceSystem": { "type": "string", "description": "Source system" },
@@ -180,6 +181,7 @@
     "OverdueResponse": {
       "type": "object",
       "properties": {
+        "correlationId": { "type": "string", "description": "Id of the request log row of this call." },
         "errorCode": { "type": "string", "description": "Empty on success." },
         "errorMessage": { "type": "string" },
         "dataAreaId": { "type": "string" },
@@ -206,6 +208,7 @@
     "BalancesResponse": {
       "type": "object",
       "properties": {
+        "correlationId": { "type": "string", "description": "Id of the request log row of this call." },
         "errorCode": { "type": "string", "description": "Empty on success." },
         "errorMessage": { "type": "string" },
         "dataAreaId": { "type": "string" },
@@ -253,6 +256,7 @@
     "AgingResponse": {
       "type": "object",
       "properties": {
+        "correlationId": { "type": "string", "description": "Id of the request log row of this call." },
         "errorCode": { "type": "string", "description": "Empty on success." },
         "errorMessage": { "type": "string" },
         "sourceSystem": { "type": "string" },
@@ -307,6 +311,7 @@
     "CloseResponse": {
       "type": "object",
       "properties": {
+        "correlationId": { "type": "string", "description": "Id of the request log row of this call." },
         "errorCode": { "type": "string", "description": "Empty on success." },
         "errorMessage": { "type": "string" },
         "dataAreaId": { "type": "string" },
@@ -396,6 +401,7 @@
     "ExchangeRateResponse": {
       "type": "object",
       "properties": {
+        "correlationId": { "type": "string", "description": "Id of the request log row of this call." },
         "errorCode": {
           "type": "string",
           "description": "Empty when successful; INVALID_PARAMETER, AUTHORIZATION_DENIED, NO_DATA"
@@ -590,6 +596,11 @@
               "description": "The currency the user wants the amounts in, for example KWD, for any dataset. D365 converts with its exchange rates: ledger datasets at the rate of each fiscal period end, the others at the as-of date. Leave empty to keep each amount in its own currency. If no rate is set up nothing is converted: read the RateMissing flag and the calculationBasis, and tell the user."
             },
             "overdueOnly": { "type": "boolean", "default": false, "x-ms-summary": "Overdue only", "description": "True to include only lines due before the as-of date. Not allowed for AgingBucket." },
+            "agentTextVersion": {
+              "type": "string",
+              "x-ms-summary": "Agent text version",
+              "description": "The version marker of the agent text (for example FA-2026-12-17.1). Only written to the request log; up to 40 characters of plain text."
+            },
             "disputeScope": {
               "type": "string",
               "enum": ["", "All", "Undisputed", "DisputedOnly"],

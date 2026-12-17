@@ -70,8 +70,8 @@ public final class FCC_FinanceAgentService
         str errorCode = response.parmErrorCode();
 
         // When the log cannot be written, the call fails and no data is returned.
-        this.logCall('getOverdueVendorInvoices', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
-            errorCode ? 0 : response.parmItems().elements());
+        response.parmCorrelationId(this.logCall('getOverdueVendorInvoices', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmItems().elements()));
 
         return response;
     }
@@ -103,8 +103,8 @@ public final class FCC_FinanceAgentService
         str errorCode = response.parmErrorCode();
 
         // When the log cannot be written, the call fails and no data is returned.
-        this.logCall('summarizeVendorBalances', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
-            errorCode ? 0 : response.parmItems().elements());
+        response.parmCorrelationId(this.logCall('summarizeVendorBalances', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmItems().elements()));
 
         return response;
     }
@@ -140,8 +140,8 @@ public final class FCC_FinanceAgentService
         str errorCode = response.parmErrorCode();
 
         // When the log cannot be written, the call fails and no data is returned.
-        this.logCall('summarizeVendorAging', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
-            errorCode ? 0 : response.parmItems().elements());
+        response.parmCorrelationId(this.logCall('summarizeVendorAging', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmItems().elements()));
 
         return response;
     }
@@ -177,8 +177,8 @@ public final class FCC_FinanceAgentService
         str errorCode = response.parmErrorCode();
 
         // When the log cannot be written, the call fails and no data is returned.
-        this.logCall('getFinancialCloseStatus', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
-            errorCode ? 0 : response.parmTasks().elements());
+        response.parmCorrelationId(this.logCall('getFinancialCloseStatus', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmTasks().elements()));
 
         return response;
     }
@@ -369,8 +369,8 @@ public final class FCC_FinanceAgentService
         str errorCode = response.parmErrorCode();
 
         // When the log cannot be written, the call fails and no data is returned.
-        this.logCall('getUserContext', '', errorCode ? errorCode : 'SUCCESS',
-            errorCode ? 0 : response.parmCompanies().elements());
+        response.parmCorrelationId(this.logCall('getUserContext', '', errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmCompanies().elements()));
 
         return response;
     }
@@ -420,8 +420,8 @@ public final class FCC_FinanceAgentService
         str errorCode = response.parmErrorCode();
 
         // When the log cannot be written, the call fails and no data is returned.
-        this.logCall('getExchangeRates', company, errorCode ? errorCode : 'SUCCESS',
-            errorCode ? 0 : response.parmRates().elements());
+        response.parmCorrelationId(this.logCall('getExchangeRates', company, errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmRates().elements()));
 
         return response;
     }
@@ -566,10 +566,15 @@ public final class FCC_FinanceAgentService
 			<Method>
 				<Name>logCall</Name>
 				<Source><![CDATA[
-    private void logCall(str _operation, str _companyRequested, str _outcome, int _returnedRows)
+    // Writes the request log row and returns its correlation id, which the response carries (FIN-54).
+    private str logCall(str _operation, str _companyRequested, str _outcome, int _returnedRows)
     {
-        FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome, _returnedRows, guid2Str(newGuid()),
+        str correlationId = guid2Str(newGuid());
+
+        FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome, _returnedRows, correlationId,
             '', '', '', this.elapsedMs());
+
+        return correlationId;
     }
 
 ]]></Source>

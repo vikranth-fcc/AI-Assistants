@@ -97,6 +97,12 @@ internal final class FCC_FinQueryValidator
             return 'INVALID_PARAMETER';
         }
 
+        // The text version is logged, so it must be short plain text (FIN-54).
+        if (_request.parmAgentTextVersion() != '' && !FCC_AgentGuard::isPlainText(_request.parmAgentTextVersion(), 40))
+        {
+            return 'INVALID_PARAMETER';
+        }
+
         // A dispute filter applies to customer invoice lines only; elsewhere it is rejected, not ignored.
         str disputeScope = _request.parmDisputeScope();
 

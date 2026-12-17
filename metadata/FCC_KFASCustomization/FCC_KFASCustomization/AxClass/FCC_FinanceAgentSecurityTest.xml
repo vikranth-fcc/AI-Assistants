@@ -868,6 +868,42 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>testResponsesCarryTheLogCorrelationId</Name>
+				<Source><![CDATA[
+    // FIN-54: every operation returns the correlation id of its own request log row.
+    [SysTestMethod]
+    public void testResponsesCarryTheLogCorrelationId()
+    {
+        this.openInvoice('FAA', 10);
+        FCC_AgentTestRoles::onlyRole(roleStr(FCC_FinanceAgentReader));
+
+        container ids = [
+            this.overdue('').parmCorrelationId(),
+            this.balances(5).parmCorrelationId(),
+            this.aging([30]).parmCorrelationId(),
+            new FCC_FinanceAgentService().getUserContext().parmCorrelationId()];
+        container operations = ['getOverdueVendorInvoices', 'summarizeVendorBalances', 'summarizeVendorAging', 'getUserContext'];
+
+        for (int i = 1; i <= conLen(operations); i++)
+        {
+            str id = conPeek(ids, i);
+
+            this.assertTrue(id != '', conPeek(operations, i));
+            this.assertEquals(this.lastLog(conPeek(operations, i)).CorrelationId, id, conPeek(operations, i));
+        }
+
+        // Refusals carry their log id too.
+        FCC_AgentTestRoles::noRoles();
+
+        FCC_FinanceAgentVendorAgingResponse denied = this.aging([30]);
+
+        this.assertEquals('AUTHORIZATION_DENIED', denied.parmErrorCode());
+        this.assertEquals(this.lastLog('summarizeVendorAging').CorrelationId, denied.parmCorrelationId());
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>
