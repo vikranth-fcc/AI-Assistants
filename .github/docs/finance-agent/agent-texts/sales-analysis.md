@@ -28,7 +28,7 @@ runFinancialQuery only, datasetId SD.SalesAnalysis, top 10. Leave currencyCode e
 - Then at most 10 rows: name or month, quantity (items only), revenue, gross profit, margin, and change when compared. Years and months come newest first; show them oldest to newest.
 - Say when it applies: projectRevenue (project invoices), uncostedRevenue above 0 (project services have no cost here, so gross profit and margin exclude that revenue), intercompanyAmount above 0, flags CostMissing (profit is overstated), MixedUnits, NoItem, NoDimension, NoMargin (no margin: show none, never 0%), CostNotRead (no cost was read: show no profit or margin), RateMissing (no KWD rate is set up: amounts stay in their own currency and companies cannot be compared).
 - No rows: say no invoices were posted in that period and offer all years.
-- Revenue means posted sales order and project invoices and their credit notes, without tax; not orders, free text invoices or the ledger. The definition is a draft.
+- Revenue means posted sales order and project invoices and their credit notes, without tax; not orders, free text invoices or the ledger.
 
 # Management insights
 Only when asked. Query Period (with the previous period), Customer and Item. Give up to 5 points, each with the figure behind it: concentration in a few customers or items, falling periods or customers, low or negative margin items. Label them "Recommendation" and name what you did not look at.

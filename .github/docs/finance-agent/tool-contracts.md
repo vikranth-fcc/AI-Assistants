@@ -255,7 +255,7 @@ Rules:
 
 ## `runFinancialQuery`: sales analysis dataset
 
-`SD.SalesAnalysis` (FIN-58 to FIN-61, FIN-63): posted sales from sales order invoices and project invoices, with their credit notes. Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json). Needs **Finance Agent sales analysis reader** per company. Built 2026-12-16; state in the [release notes](../release-notes.md). **Draft** definitions.
+`SD.SalesAnalysis` (FIN-58 to FIN-61, FIN-63): posted sales from sales order invoices and project invoices, with their credit notes. Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json). Needs **Finance Agent sales analysis reader** per company. Built 2026-12-16; state in the [release notes](../release-notes.md). Definitions **approved** by the author on 2026-12-17.
 
 | Question | `groupBy` | Ranking |
 |---|---|---|
