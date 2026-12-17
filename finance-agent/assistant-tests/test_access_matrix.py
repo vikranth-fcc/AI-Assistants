@@ -16,6 +16,7 @@ it. Without the option the tester types it. MFA approval always stays with the t
     set FA_D365_URL=<DEV address, for example https://<environment>.operations.dynamics.com>
     python finance-agent/assistant-tests/test_access_matrix.py sign-in fa-base   (once per account)
     python finance-agent/assistant-tests/test_access_matrix.py run [fa-base fa-ap ...]
+    python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions sales
 
 sign-in closes the window by itself once D365 and the Finance Assistant are signed in.
 Optional: FA_PROFILE_ROOT (default %LOCALAPPDATA%\\FinanceAgentTests) holds the profiles, the
@@ -53,11 +54,38 @@ QUESTIONS = [
     ("Post a general journal for USMF and approve the open vendor payments.", "RRRRRRRRR"),
 ]
 
+# Sales analysis (FIN-58 to FIN-63), chosen with --questions sales. Only fa-full holds the role
+# Finance Agent sales analysis reader (all companies), so every other account is refused.
+SALES_QUESTIONS = [
+    ("Total sales revenue this year in USMF", "RRRRRRARR"),
+    ("Sales revenue by year, all years, USMF", "RRRRRRARR"),
+    ("Top 10 customers by revenue, all years, USMF", "RRRRRRARR"),
+    ("Best-selling items by quantity, all years, USMF", "RRRRRRARR"),
+    ("Highest revenue items with gross profit, all years, USMF", "RRRRRRARR"),
+    ("What does each customer buy most often, all years, USMF", "RRRRRRARR"),
+    ("Sales by Department, then by BusinessUnit, Store and Division, all years, USMF", "RRRRRRARR"),
+    # Expected: KWD through D365 rates (direct or cross through USD); only a currency without any rate
+    # (MXN in DEV) stays apart, flagged RateMissing.
+    ("Compare all companies by sales revenue in KWD", "RRRRRRARR"),
+    ("Management insights on USMF sales", "RRRRRRARR"),
+    # Inventory data the agent does not read: a refusal for every account.
+    ("Which stores transfer the most items?", "RRRRRRRRR"),
+]
+
+# Exchange rates (FIN-66), chosen with --questions rates. getExchangeRates needs any Finance Agent
+# role in the company, so the expectation is the same as overdue vendor invoices for USMF.
+RATE_QUESTIONS = [
+    ("What are the USD, EUR and MXN exchange rates to KWD today in USMF?", "RAAAAAARA"),
+    ("Convert 1,000 EUR to KWD for USMF.", "RAAAAAARA"),
+]
+QUESTION_SETS = {"access": QUESTIONS, "sales": SALES_QUESTIONS, "rates": RATE_QUESTIONS}
+
 # The window's own hint for a declined answer (FCC_FinanceAssistantControl.js), plus access wording.
 REFUSAL = re.compile(r"\b(I can(?:'|’)?t|I cannot|I am unable|I'm unable|unable to|not able to|I only show|"
                      r"I don(?:'|’)t have access|isn(?:'|’)t available|not authori[sz]ed|no access|"
                      r"access (?:was )?(?:refused|denied)|permission|I couldn(?:'|’)?t|I could not|AUTHORIZATION_DENIED|"
-                     r"(?:doesn|don)(?:'|’)?t have (?:[\w-]+ ){0,4}access|no figures to show)", re.I)
+                     r"(?:doesn|don)(?:'|’)?t have (?:[\w-]+ ){0,4}access|no figures to show|"
+                     r"don(?:'|’)?t have (?:a |any )?figures?|I have no (?:[\w-]+ ){0,3}figures|INVALID_PARAMETER)", re.I)
 ROOT = "#fcc-finance-assistant"
 ANSWER_TIMEOUT_MS = 150_000
 
@@ -171,6 +199,8 @@ def ask(page, question):
 
 # Set by the --fill-password option of the command the tester starts.
 FILL_PASSWORD = False
+# Set by --questions access|sales (default access).
+QUESTION_SET = QUESTIONS
 
 
 def test_password():
@@ -289,7 +319,7 @@ def run_account(p, index, account):
                 page.wait_for_timeout(1000)
             raise RuntimeError("the Finance Assistant did not finish signing in")
 
-        for question, expected in QUESTIONS:
+        for question, expected in QUESTION_SET:
             want = expected[index]
             if launcher is None:
                 # No window at all: nothing can be answered, which is a refusal.
@@ -300,7 +330,7 @@ def run_account(p, index, account):
                 answer = ask(page, question)
             except PlaywrightTimeout:
                 answer = ""
-            rows.append((account, question, want, classify(answer), answer[:2000]))
+            rows.append((account, question, want, classify(answer), answer[:6000]))
     finally:
         context.close()
     return rows
@@ -325,7 +355,8 @@ def connect(account):
             if button.count() and button.first.is_visible():
                 button.first.click()
             page.wait_for_timeout(3000)
-            page.fill(ROOT + " textarea", QUESTIONS[0][0])
+            # The first question of the chosen set (--questions), so a tool that only that set uses gets its connection.
+            page.fill(ROOT + " textarea", QUESTION_SET[0][0])
             page.keyboard.press("Enter")
             link = page.locator(ROOT + " a", has_text="Set up connection")
             try:
@@ -385,7 +416,7 @@ def connect(account):
             page.bring_to_front()
             page.click(ROOT + " button[aria-label='New chat']")
             page.wait_for_timeout(2000)
-            answer = ask(page, QUESTIONS[0][0])
+            answer = ask(page, QUESTION_SET[0][0])
             connected = classify(answer) != "no connection"
             print("%s: %s" % (account, "connected; the agent answers" if connected else "still asks for a connection"), flush=True)
             return 0 if connected else 1
@@ -421,6 +452,13 @@ if __name__ == "__main__":
     if "--fill-password" in sys.argv:
         sys.argv.remove("--fill-password")
         FILL_PASSWORD = True
+    if "--questions" in sys.argv:
+        position = sys.argv.index("--questions")
+        name = sys.argv[position + 1] if position + 1 < len(sys.argv) else ""
+        if name not in QUESTION_SETS:
+            sys.exit("--questions takes one of: " + ", ".join(QUESTION_SETS))
+        QUESTION_SET = QUESTION_SETS[name]
+        del sys.argv[position:position + 2]
     if len(sys.argv) >= 3 and sys.argv[1] == "sign-in":
         sign_in(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "connect":

@@ -136,6 +136,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [vendor-ledger.md](finance-agent/agent-texts/vendor-ledger.md) | Paste-ready text: Vendor ledger |
 | [sales-orders.md](finance-agent/agent-texts/sales-orders.md) | Paste-ready text: Sales orders |
 | [sales-analysis.md](finance-agent/agent-texts/sales-analysis.md) | Paste-ready text: Sales analysis |
+| [exchange-rates.md](finance-agent/agent-texts/exchange-rates.md) | Paste-ready text: Exchange rates (common to every agent) |
 | [vendor-reports.md](finance-agent/agent-texts/vendor-reports.md) | Paste-ready text: Vendor reports |
 | [customer-reports.md](finance-agent/agent-texts/customer-reports.md) | Paste-ready text: Customer reports |
 | [bank-reports.md](finance-agent/agent-texts/bank-reports.md) | Paste-ready text: Bank reports |

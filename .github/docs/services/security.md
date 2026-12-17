@@ -87,6 +87,12 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 `getUserContext` (deployed to DEV 2026-12-04; tests passed) is granted by the three privileges `FCC_FinanceAgentInquire`, `FCC_FinReceivablesInquire`, and `FCC_FinApReviewInquire` (and `FCC_FinPaymentReviewInquire`). It lists only companies in which the caller holds one of those agent roles for the company, or is a system administrator. It returns company IDs, names, and accounting currencies, no finance data, and grants nothing: every inquiry checks the role again. Every call is logged.
 
+## Exchange rates
+
+`getExchangeRates` (FIN-66, deployed to DEV 2026-12-16) needs any Finance Agent role, or System administrator, in the requested company, checked in X++ on every call, and is logged in `FCC_AgentAuditLog`. It returns exchange rates only, which are reference data; it changes nothing. The service operation is granted (Invoke) by the nine Finance Agent privileges that grant `getUserContext`: `FCC_FinanceAgentInquire`, `FCC_FinApReviewInquire`, `FCC_FinAssetInquire`, `FCC_FinBankInquire`, `FCC_FinLedgerInquire`, `FCC_FinPaymentReviewInquire`, `FCC_FinReceivablesInquire`, `FCC_FinSalesAnalysisInquire`, `FCC_FinSalesInquire` (author approval 2026-12-17; deployed with security sync). Without such a grant D365 answers 401 before the X++ check runs, and nothing is logged.
+
+**Test safety (2026-12-16):** the Finance test classes that remove the current user's role assignments now first assert that the test transaction is open. On 2026-12-16 a test run removed the `Admin` user's role assignments for real in the initial partition: a test class that let D365 raise caught "exchange rate not found" errors ran just before `FCC_FinAgentContextTest.aUserWithoutRolesGetsNoCompany`. The HR test classes `FCC_HrAgentServiceTest` and `FCC_HrAgentCatalogServiceTest` remove roles the same way and do not have this guard yet. Admin's System administrator role was given back on 2026-12-17 with the author's approval.
+
 ## HR user context
 
 `FCC_HrAgentService.getUserContext` (deployed to DEV 2026-12-04) is granted by `FCC_HrAgentCatalogInquire`, which every HR Agent role includes. It returns the caller's companies and HR roles and the caller's own employee number and name; nothing about other people. Every call is logged.
@@ -124,6 +130,10 @@ Company bank account IDs, names, balances, and transactions are returned; accoun
 ## General ledger datasets
 
 Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is assigned to the test user. `GL.Expenses`, `GL.Transactions`, and `GL.Balances` (deployed 2026-12-12) need `FCC_FinLedgerReader` (**Finance Agent ledger reader**: duty `FCC_FinLedgerInquireDuty`, privilege `FCC_FinLedgerInquire`), checked per company. No other role includes ledger access. The role opens voucher lines of any main account that the user names, with the voucher line text, which can hold personal data. The `PaidFromAccount` grouping (deployed 2026-12-11) returns the expense lines, with their text, of vouchers that post to a named account; it needs the same role. Dimension restrictions are not evaluated; only main account and department are offered. Assign it only to test users until a security owner approves it (E-8).
+
+## Sales analysis data
+
+`SD.SalesAnalysis` needs `FCC_FinSalesAnalysisReader` (**Finance Agent sales analysis reader**: duty `FCC_FinSalesAnalysisInquireDuty`, privilege `FCC_FinSalesAnalysisInquire`), checked per company; no other role includes it. It returns customer and item names, revenue, **cost and margin**. The company comparison reads only companies for which the caller holds the role. Financial dimension security is not evaluated for the financial dimension grouping (the same open point as FIN-50).
 
 ## Fixed asset data
 

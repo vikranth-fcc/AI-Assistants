@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-14. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-16. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -131,6 +131,14 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 **Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when the user has access to it, else empty; it is always listed), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`, `paymentReview`, and `bank`, deployed to DEV 2026-12-10). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly. Since 2026-12-16 each company also has `salesAnalysis` (the user may query `SD.SalesAnalysis`).
 
+## `getExchangeRates`
+
+**Direct connector only** (FIN-66; deployed to DEV 2026-12-16, X++ tests passed; called directly as Admin 2026-12-17; not yet tried with the agent). `isComplete` is false only when the answer was cut; a currency without a rate is still a complete answer, flagged on its row. Common to every agent: the shared class `FCC_AgentExchangeRate` does the work, each agent's service adds its own role check and log entry. Input: `dataAreaId` (its ledger's default exchange rate type is used), `toCurrencyCode`, `fromCurrencyCodes` (up to 50; empty: every currency with a rate in that rate type), `asOfDate` (empty: today), `amount` (optional, 0 or more). Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `dataAreaId`, `asOfDate`, `rateType`, `toCurrencyCode`, `calculationBasis`, `isComplete`, and `rates` (`fromCurrencyCode`, `toCurrencyCode`, `rate` for one unit with 6 decimals, `inverseRate`, `method` `Same`, `Direct` or `Cross`, `viaCurrencyCode`, `amount`, `convertedAmount` rounded as D365 rounds the target currency, `flags` `RateMissing`).
+
+- **Rates:** the rate of the pair as stored in the currency module, in either direction. Without one, a cross rate through USD, EUR or the company's accounting currency when both legs exist (DEV: EUR to KWD goes through USD). Nothing else is guessed.
+- **Errors:** `INVALID_PARAMETER` (company, currency code, date or amount), `AUTHORIZATION_DENIED` (no Finance Agent role in the company), `NO_DATA` (no currency has a rate). Rates are reference data; the operation never changes them.
+- **Reports:** `reportingCurrencyCode` on `runFinancialQuery` uses the same rates. A currency without any rate no longer stops the conversion: its rows and total stay in their own currency, flagged `RateMissing`, apart from the converted total.
+
 ## `getReconciliationExceptions`
 
 Return unresolved finance integration or reconciliation exceptions for a bounded company and date range. Include source reference, exception category, status, age, and remediation state where authorized.
@@ -251,18 +259,18 @@ Rules:
 
 | Question | `groupBy` | Ranking |
 |---|---|---|
-| Revenue by fiscal year or period | `Year`, `Period` | By date |
+| Revenue by year or month (financial year January to December) | `Year`, `Period` | Newest first, so the first page holds the latest |
 | Top customers | `Customer` | `rankBy`: `Revenue` (default), `GrossProfit`, `Invoices` |
 | Best-selling or highest revenue items | `Item` | The same, and `Quantity` |
-| What each customer buys | `CustomerItem` | Largest customer first; up to 5 items each, unless `customerAccounts` names one |
-| Store, division, business unit, department | `Dimension` with `dimensionName` | By `rankBy` |
-| Company comparison | `Company` (`reportingCurrencyCode` required) | By converted value |
+| What each customer buys | `CustomerItem` | Largest customer first, with its one leading item by `rankBy`; every item of the customer when `customerAccounts` names one |
+| Store, division, business unit, department | `Dimension` with `dimensionName`: up to 4 names separated by commas | In the order asked, each dimension ranked by `rankBy` on its own; the total counts each line once |
+| Company comparison | `Company` (`reportingCurrencyCode` required) | By converted value. Revenue only: cost is not read (flag `CostNotRead`) unless `rankBy` is `GrossProfit` |
 
 - **Request:** `asOfDate` required; `fromDate` empty means all history; `currencyCode` empty (or the accounting currency); `top` 1 to 100 with `afterRecId` as the offset. `compareFromDate` and `compareAsOfDate` (both, with a `fromDate` after them; not with `Year` or `Period`) add `previousAmount`, `changeAmount`, `changePercent`. `dimensionName` belongs to `Dimension` only.
 - **Response:** rows hold `lineAmount` (revenue), `projectRevenue`, `uncostedRevenue`, `costAmount`, `grossProfit`, `marginPercent`, `intercompanyAmount`, `transactionCount` (invoices), `invoiceLineCount`; items `itemId`, `itemName`, `quantity`; dimensions `dimensionName`, `dimensionValue`, `dimensionValueName`. `totals` has one row per accounting currency; currencies are not added unless `reportingCurrencyCode` converts them at the as-of date rate, also for amounts of earlier years.
-- **Gross profit:** project hour, expense, fee, and on-account lines have no cost here; their revenue is `uncostedRevenue` and is left out of profit and margin. Flags: `CostMissing` (an item line without a stock movement: profit is overstated), `MixedUnits`, `NoItem`, `NoDimension`, `NoFiscalPeriod`, `NoPreviousAmount`, `RateMissing`.
-- **Errors:** `DIMENSION_NOT_FOUND` lists the financial dimensions that exist.
-- **Company:** reads only the companies for which the user holds the role; the request company anchors the check. Intercompany revenue is included and shown in `intercompanyAmount`, not eliminated.
+- **Gross profit:** project hour, expense, fee, and on-account lines have no cost here; their revenue is `uncostedRevenue` and is left out of profit and margin. Flags: `CostMissing` (an item line without a stock movement: profit is overstated), `CostNotRead` (company comparison without cost), `NoMargin` (no costed revenue, so no margin; `marginPercent` 0 is not a value), `MixedUnits`, `NoItem`, `NoDimension`, `NoPreviousAmount`, `RateMissing`.
+- **Errors:** `DIMENSION_NOT_FOUND` names the missing dimension and lists those that exist; a repeated name or more than 4 is `INVALID_PARAMETER`.
+- **Company:** reads only the companies for which the user holds the role; the request company anchors the check. Intercompany revenue is included and shown in `intercompanyAmount`, not eliminated. A company without invoices in the period has no row and no total, so its currency needs no exchange rate.
 - **Not included:** tax, header charges and discounts, free text invoices, sales orders not invoiced, stock on hand and transfers.
 
 ## `runFinancialQuery`: D365 page link
