@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> Status: **Draft**, 2026-12-16 (AOSService app pool restart after a build). This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
+> Status: **Draft**, 2026-12-17 (FIN-48 total row deployment). This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
 
 ## 1. Promotion path
 
@@ -141,6 +141,8 @@ Used in DEV on 2026-12-01 to deploy Finance changes while the HR Agent stays out
 The close status adds a model reference (`ApplicationWorkspaces`), so its deployment (2026-12-01) also updated the model descriptor in the package store. The descriptor also carries the **Leave** reference of the HR Agent, which is harmless without HR objects.
 
 Left out on 2026-12-01: all `FCC_Hr*` objects, `FCC_AgentAuditLog`, the system administration menu extension, and the assistant page file, which loads the HR files. These still differ between Git and DEV.
+
+**Total row in report files and the incomplete-file test** (FIN-48, FIN-38, deployed to DEV 2026-12-17; build 0 errors, 19 warnings; 16 of 16 `FCC_FinReportFileTest` tests passed; backup `backup-20261217-fin48-totals`, script `logs\deploy-20261217-fin48-totals.ps1`, both outside Git): changed `FCC_FinReportFile` and `FCC_FinReportFileTest` only. No table, security, connector, or agent text change. The script takes a `-Filter` for the test classes and compares the role rows before and after the run. Rollback: the backup folder.
 
 **Report files** (FIN-38, deployed to DEV 2026-12-14; build 0 errors; 202 of 202 model X++ tests passed; backup `backup-20261214-1800-reportfile`, script `deploy-20261214-reportfile.ps1`, both outside Git): new `FCC_FinReportTable`, `FCC_FinReportFile`, `FCC_FinReportFileTest`, and the image resource `FCC_FinReportLogo` (`AxResource\ResourceContent\Images`); changed `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryValidator`, `FCC_FinIntelligenceService`. No table or security change. Re-import the connector, then follow [direct setup, section 13](finance-agent/direct-setup.md#13-report-files-fin-38-to-fin-40). Rollback: the backup folder.
 

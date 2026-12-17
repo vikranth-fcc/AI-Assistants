@@ -207,7 +207,7 @@ For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side 
 
 **Connections.** Both connections (the D365 connector and OneDrive) are set to **Run only users provide their own connections**, never the author's. D365 then applies the signed-in user's own roles and companies, and the file lands in that user's OneDrive. A SharePoint library is the alternative: replace step 5 with **SharePoint → Create file** and name the site and folder; decide who may read it (**Author review**).
 
-**Limits (not measured).** The file holds at most 5,000 rows; the service reads up to 60 pages of the query. Every format holds every column: the PDF splits a wide table into column groups that repeat the first column, and wraps long text in its cell; DOCX, Excel, and CSV hold all columns. The PDF prints Latin text only. Keep the call under about 90 seconds; test a large report. D365 writes the request log row for each call; the file itself is not stored in D365.
+**Limits (not measured).** The file holds at most 5,000 rows; the service reads up to 60 pages of the query. Every format holds every column: the PDF splits a wide table into column groups that repeat the first column, and wraps long text in its cell; DOCX, Excel, and CSV hold all columns. Every format ends with the totals of every matching row, also the open invoice datasets (FIN-48). The PDF prints Latin text only. Keep the call under about 90 seconds; test a large report. D365 writes the request log row for each call; the file itself is not stored in D365.
 
 **3. Skill.** Paste [report-files.md](agent-texts/report-files.md) as the skill `report-files` ([settings](instructions.md#2n-report-files-skill-draft-not-tried)), add the flow as its tool, publish.
 

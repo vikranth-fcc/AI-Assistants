@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-16. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-17. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -229,7 +229,7 @@ General ledger (FIN-23), **deployed to DEV 2026-12-11; 172 of 172 model X++ test
 | `mainAccounts` | Up to 100 account numbers. Empty means expense accounts. In `GL.Transactions` a named account may be of any type |
 | `department` | One department dimension value |
 | `increasesOnly` | `GL.Expenses` only |
-| `outputFormat` | All datasets, for the report flow only (the agent leaves it empty): `Pdf`, `Xlsx`, `Csv`, or `Docx`. The response then carries `fileName`, `fileMimeType`, and `fileContent` (base64) and the totals, and an empty `rows`. The service reads the pages of the query itself, up to 5,000 rows and 60 pages; `isComplete` is false when more rows match. PDF, XLSX, and DOCX carry the company logo, the facts of the query, and the totals; every format holds every column (the PDF splits a wide table into column groups); CSV holds the table only. Other values give `INVALID_PARAMETER` |
+| `outputFormat` | All datasets, for the report flow only (the agent leaves it empty): `Pdf`, `Xlsx`, `Csv`, or `Docx`. The response then carries `fileName`, `fileMimeType`, and `fileContent` (base64) and the totals, and an empty `rows`. The service reads the pages of the query itself, up to 5,000 rows and 60 pages; `isComplete` is false when more rows match. PDF, XLSX, and DOCX carry the company logo and the facts of the query; every format holds every column (the PDF splits a wide table into column groups) and ends with the totals of every matching row. CSV holds the table, then an empty line, a `Totals` line, and the total rows. Datasets without a total per currency (open invoices, vendor ledger, sales orders, payment review) get one total row from `totalOutstandingAmount`, `totalPaymentAmount` and `totalInvoiceLineCount`, in the response currency. Other values give `INVALID_PARAMETER` |
 | `excludeYearEndEntries` | `GL.Expenses` and `GL.Transactions` only. Default false: opening, closing, and adjustment entries (period types other than operating, current posting layer) count. True leaves them out |
 | `minimumOutstandingAmount` | `GL.Transactions`: line amount without its sign. `GL.Expenses`: smallest increase to list |
 | `currencyCode` | Empty (the ledger accounting currency) or any currency code: amounts are converted at the exchange rate of each fiscal period end, balances at the as-of date. The total carries `CurrencyConverted`, or `RateMissing` when a rate is not set up: the amounts then stay in the accounting currency and the total's `description` names the pair and date |
