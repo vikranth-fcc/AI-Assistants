@@ -1,6 +1,6 @@
 # HR Agent: agent and automation setup
 
-> Status: **Agent published (Teams and Microsoft 365, 20 actions on connector v2); the D365 window is off in DEV; no flows**, 2026-12-16. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
+> Status: **Agent published (Teams and Microsoft 365, 20 actions on connector v2 and the file download flow); the D365 window is on in DEV; flows 2 to 8 not built**, 2026-12-17. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
 
 **Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [Evaluation](#evaluation) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Power Automate flows for the brief](#power-automate-flows-for-the-brief) · [Policy library](#policy-library) · [Not covered](#not-covered)
 
@@ -120,6 +120,22 @@ Open points are in the [backlog](../backlog.md#hr-agent) (HRA-02, HRA-23).
 | Never | Save to a shared location, mail it to others, or keep the base64 text in run history (turn on secure inputs and outputs) |
 
 Calling the report inside the flow keeps large file content out of the model's context. **Author review:** the file size limit of the chosen path; a report holds up to 5,000 rows.
+
+### Built in DEV (2026-12-17)
+
+Flow `Save HR report`, a tool of the agent, published 2026-12-17.
+
+| Part | As built |
+|---|---|
+| Inputs | Kind (`Report` or `Document`), Company, Item (dataset or document type); optional FromDate, ToDate, Filter (report filter, or the personnel or application number of a document), Format (XLSX when empty) |
+| D365 step | `generateHrReport` or `generateHrDocument` of connector v2; 80 second limit, no retry |
+| Check | Saves only when `errorCode` is empty and there is content; also answers after a D365 failure or timeout |
+| Output | Folder `HR Assistant` in the OneDrive of the user, file name with a time stamp; returns Status, FileName, Link, Message |
+| Link | Opens the user's own OneDrive. No sharing link is made, because an organization link would let any colleague with the link open the file |
+| Identity | **Run-only users: both connections set to "Provided by run-only user".** The default uses the maker's connection, which would give every user the maker's D365 rights. Check this setting after every change of the flow |
+| Run history | Secure outputs on the trigger and secure inputs and outputs on the D365 and OneDrive steps; no HR data is shown |
+
+Tested as the DEV administrator in `USMF`: headcount by department as CSV, HTML, XLSX, and PDF, an employment verification letter, and a failing report. **Not tested:** a second user, and Arabic text (no Arabic data in DEV). The flow is in the default solution, not yet in a solution of its own.
 
 ## Escalation notice flow
 

@@ -6,7 +6,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ## Unreleased
 
-**Current as of:** 2026-12-16
+**Current as of:** 2026-12-17
 **Environment Targets:** development only. Nothing is in UAT or production.
 
 ### What is in this release
@@ -46,7 +46,8 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 - **Finance Assistant button for Finance Agent roles** (2026-12-14, deployed to DEV): `FCC_FinanceAssistantAccess.hasFinanceAccess()` also returns true for a user with an enabled, valid role whose AOT name starts with `FCC_Fin`, as the HR check does. Cause: a test user with only the Finance Agent reader roles and external vendor roles opened no finance page, so no button. **Built and deployed to DEV 2026-12-14** (xppc: 0 errors, 19 warnings, none in this class; no database synchronization needed, no table or security object changed). **Open:** the SysTests were not run; the existing test covers only the system administrator, and no role-based test exists; try with the external vendor-type test user after signing in again (**Author review**: confirm this wider visibility; it grants no data access).
 
-- **HR Agent tenant setup** (2026-12-16, portal only; no X++ change): connector `HR Agent D365 Direct v2` in the solution with 20 actions and 69 datasets and the end user's sign-in, shared with the organization; the sign-in app got the second redirect address and federated credential; instructions pasted, memory off, agent published with the 20 actions. Through the agent `MY_LEAVE_TAKEN`, `PENDING_HR_ACTIONS`, `ATTENDANCE_EXCEPTIONS`, and `CANDIDATE_JOB_MATCH` answered (preview). **Compared with D365 (`USMF`):** pay statements of 2016-11-30, leave taken January to April 2017, and pending leave are equal. **Defects:** `PAYROLL_BREAKDOWN` fails with HTTP 500 when the period has pay statements (HRA-11); the request log menu item opens the wrong form (HRA-21). **Open:** file download flow, D365 window (off in DEV), second user, rerun of the evaluation.
+- **HR Agent tenant setup** (2026-12-16, portal only; no X++ change): connector `HR Agent D365 Direct v2` in the solution with 20 actions and 69 datasets and the end user's sign-in, shared with the organization; the sign-in app got the second redirect address and federated credential; instructions pasted, memory off, agent published with the 20 actions. Through the agent `MY_LEAVE_TAKEN`, `PENDING_HR_ACTIONS`, `ATTENDANCE_EXCEPTIONS`, and `CANDIDATE_JOB_MATCH` answered (preview). **Compared with D365 (`USMF`):** pay statements of 2016-11-30, leave taken January to April 2017, and pending leave are equal. **Defects:** `PAYROLL_BREAKDOWN` fails with HTTP 500 when the period has pay statements (HRA-11); the request log menu item opens the wrong form (HRA-21). **Open:** second user, rerun of the evaluation.
+- **HR file download flow and D365 window** (HRA-04, HRA-05; 2026-12-17, portal and D365 setup only; no X++ change): flow `Save HR report` built, added to the agent, and published; files go to the user's own OneDrive without sharing, each user with their own sign-in. CSV, HTML, XLSX, PDF, and a letter opened. **Show the HR Assistant to users** turned on in DEV; sign-in and chat work for the DEV administrator. **Open:** test with a second user, Arabic text in a PDF (no data in DEV), narrow first column in the XLSX summary. Details in [agent setup](hr-agent/agent-setup.md#file-download-flow).
 - **HR evaluation v2 run** (HRA-02, 2026-12-16): 16 of 28 passed, 273 credits; results and causes in [agent setup](hr-agent/agent-setup.md#run-of-2026-12-16-test-set-v2).
 
 **Added**
