@@ -10,6 +10,9 @@ import { authFile, d365Url, root, selectedPersonas, teamsAppUrl } from '../src/e
 
 const ROOT = '#fcc-hr-assistant';
 const log = (s: string) => process.stdout.write(s + '\n');
+// The question that makes the connections; HR_E2E_SIGNIN_QUESTION can ask for a file so that the
+// OneDrive connection of the file flow is made too.
+const firstQuestion = process.env.HR_E2E_SIGNIN_QUESTION || 'What is my annual leave balance in USMF?';
 
 // Opens the agent's "Set up connection" link and completes the connection page as the signed-in user:
 // picks this user's account if asked and presses the page's confirm button. Each step is saved as a
@@ -178,7 +181,7 @@ for (const persona of selectedPersonas) {
 
       // The first HR question makes the user's own connector connection; the agent may ask to allow it.
       log(`>>> [${persona}] asking one question; allow the connection in the chat if it asks.`);
-      await sendD365(page, 'What is my annual leave balance in USMF?');
+      await sendD365(page, firstQuestion);
       log(`>>> [${persona}] question sent.`);
       // A real answer is an agent bubble after the latest question, with nothing pending, no sign-in
       // button and no connection request. A sign-in card is clicked here; the pop-up completes on its
@@ -202,7 +205,7 @@ for (const persona of selectedPersonas) {
           connectTries++;
           log(`>>> [${persona}] connection required: opening "Set up connection" (try ${connectTries}).`);
           await setUpConnection(page, persona);
-          await sendD365(page, 'What is my annual leave balance in USMF?');
+          await sendD365(page, firstQuestion);
           log(`>>> [${persona}] question sent again.`);
           continue;
         }

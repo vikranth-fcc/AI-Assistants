@@ -1,6 +1,6 @@
 # HR Agent: agent and automation setup
 
-> Status: **Agent published (Teams and Microsoft 365, 20 actions on connector v2 and the file download flow); the D365 window is on in DEV; flows 2 to 8 not built; Playwright tests run under nine persona users: 47 of 58 cases passed**, 2026-12-17. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
+> Status: **Agent published (Teams and Microsoft 365, 20 actions on connector v2 and the file download flow); the D365 window is on in DEV; flows 2 to 8 not built; Playwright tests run under ten persona users: 51 of 60 cases passed**, 2026-12-17. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
 
 **Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [Evaluation](#evaluation) · [Playwright tests](#playwright-tests) · [Playwright run of 2026-12-17](#playwright-run-of-2026-12-17) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Power Automate flows for the brief](#power-automate-flows-for-the-brief) · [Policy library](#policy-library) · [Not covered](#not-covered)
 
@@ -113,7 +113,7 @@ End-to-end tests of the HR Assistant under one test user per persona (HRA-26). C
 
 ### Test users
 
-Ten Entra accounts with the prefix `hrtest-`, created 2026-12-17 in the company tenant. The nine users with an HR role hold a **Microsoft Teams Enterprise** licence (spare seats, assigned 2026-12-17 by the author's choice); the no-role user has none. Each D365 user has only its persona's role, limited to `USMF`, plus the standard System user role. A worker is linked through the user's **Person** field (the person-user relation, as for the existing HR test account) only where the persona needs one. The agent (shared with everyone) and the connector `HR Agent D365 Direct v2` (shared with the organization) need no extra sharing. Passwords are set and held by the author only.
+Ten Entra accounts with the prefix `hrtest-`, created 2026-12-17 in the company tenant. The nine users with an HR role hold a **Microsoft Teams Enterprise** licence (spare seats, assigned 2026-12-17 by the author's choice); the employee, HR manager and payroll users also hold a **Microsoft 365 E3 (no Teams)** licence for OneDrive (the 3 spare seats, 2026-12-17); the no-role user has none. Each D365 user has only its persona's role, limited to `USMF`, plus the standard System user role. A worker is linked through the user's **Person** field (the person-user relation, as for the existing HR test account) only where the persona needs one. The agent (shared with everyone) and the connector `HR Agent D365 Direct v2` (shared with the organization) need no extra sharing. Passwords are set and held by the author only.
 
 | Persona | D365 role | Worker (personnel number) |
 |---|---|---|
@@ -130,7 +130,7 @@ Ten Entra accounts with the prefix `hrtest-`, created 2026-12-17 in the company 
 
 Worker 000337 reports to 000020, not to the manager persona, so the manager's request for 000337's leave must be refused (case `ACC-04`).
 
-**The connector connection needs a licence.** Without one, "Set up connection" in the agent's answer opens the connection page, but the new connection is never saved ("Connection bindings unavailable"). With the Teams Enterprise licence, each user's connection is made in the sign-in step. That licence has no OneDrive, so saving report files fails (HRA-27). The agent's Teams app is not in the organization's Teams app catalogue (checked 2026-12-17). **Author review:** OneDrive for the persona users, who owns the accounts, and when they and their seats are removed.
+**The connector connection needs a licence.** Without one, "Set up connection" in the agent's answer opens the connection page, but the new connection is never saved ("Connection bindings unavailable"). With the Teams Enterprise licence, each user's connection is made in the sign-in step. Teams Enterprise has no OneDrive; the "Save HR report" flow saves to the asking user's own OneDrive (its OneDrive connection is "Provided by run-only user"), so only the three users with E3 can get report files. A new OneDrive is created when the user first opens OneDrive. The agent's Teams app is not in the organization's Teams app catalogue (checked 2026-12-17). **Author review:** who owns the accounts, and when they and their seats are removed.
 
 ### Running
 
@@ -142,34 +142,32 @@ Worker 000337 reports to 000020, not to the manager persona, so the manager's re
 | Run in Teams web | `npm run test:teams` (one worker; each question is preceded by "Start over") |
 | Result table | `npm run summary` |
 
-Environment variables (values are typed only on the test machine): `HR_E2E_D365_URL` (D365 address), `HR_E2E_TEAMS_APP_URL` (Teams link of the agent; without it the Teams project is skipped), `HR_E2E_ROOT` (private folder, default `%LOCALAPPDATA%\HrAgentTests`), `HR_E2E_UPN_DOMAIN` (sign-in domain of the test accounts, for the sign-in step), `HR_E2E_BROWSER` (default `chrome`), `HR_E2E_PERSONAS` and `HR_E2E_CASES` (optional filters). Chrome profiles (`profiles\<persona>\`), stored sign-ins (`auth\<persona>.json`) and results (`results\<date-time>\`: reply text, screenshot, files, `results.jsonl`, HTML report) are written under `HR_E2E_ROOT`, outside the repository; the test folder's own `.auth`, `test-results` and `playwright-report` folders are ignored by Git. A profile and a stored sign-in are live sessions: keep that folder private.
+Environment variables (values are typed only on the test machine): `HR_E2E_D365_URL` (D365 address), `HR_E2E_TEAMS_APP_URL` (Teams link of the agent; without it the Teams project is skipped), `HR_E2E_ROOT` (private folder, default `%LOCALAPPDATA%\HrAgentTests`), `HR_E2E_UPN_DOMAIN` (sign-in domain of the test accounts, for the sign-in step), `HR_E2E_BROWSER` (default `chrome`), `HR_E2E_SIGNIN_QUESTION` (the sign-in step's question; default a leave question, a file question also makes the OneDrive connection), `HR_E2E_PERSONAS` and `HR_E2E_CASES` (optional filters). Chrome profiles (`profiles\<persona>\`), stored sign-ins (`auth\<persona>.json`) and results (`results\<date-time>\`: reply text, screenshot, files, `results.jsonl`, HTML report) are written under `HR_E2E_ROOT`, outside the repository; the test folder's own `.auth`, `test-results` and `playwright-report` folders are ignored by Git. A profile and a stored sign-in are live sessions: keep that folder private.
 
 Every case opens its persona's Chrome profile (the HR Assistant's own sign-in is kept there, not in the stored sign-in file) and starts a new conversation. One persona's cases run one after another; personas run four at a time, with one retry. Checks per case: **must contain** and **must not contain** (regular expressions), and **no internal wording** (on by default: "Step 1", "I'll call", "Calling", operation names such as `getUserContext` or `getHrData`, dataset IDs, "API", "operation"). Refusal cases also need refusal wording and no amount; a user who gets no assistant window at all passes a refusal case. File cases download the file and check that its bytes match the type (`%PDF-`, an XLSX workbook part, a CSV header line). Automatic checks catch wrong patterns, not wrong meaning: read the saved replies of passed cases before reporting a result as right.
 
 ### Playwright run of 2026-12-17
 
-D365 window, DEV, `USMF`. Agent and connector unchanged during the run. 58 of 60 cases run (the two no-role cases wait for that user's password); Teams not run (no Teams link set, app not in the catalogue). Results folder: `results\20261217-125834` under `HR_E2E_ROOT`. Five cases first stopped on harness faults (sign-in prompt shown late); after the fix they were run again and their second result is counted.
+D365 window, DEV, `USMF`. Agent and connector unchanged during the run. All 60 cases run; Teams not run (no Teams link set, app not in the catalogue). Results folder: `results\20261217-125834` under `HR_E2E_ROOT`. Five cases first stopped on harness faults (sign-in prompt shown late); after the fix they were run again and their second result is counted. The four file cases were run again after OneDrive was added; the newest result of each case is counted.
 
 | Persona | Passed | Run |
 |---|---|---|
 | Employee | 14 | 16 |
 | Manager | 3 | 3 |
 | HR reader | 8 | 8 |
-| HR manager | 8 | 11 |
-| Payroll | 3 | 5 |
+| HR manager | 9 | 11 |
+| Payroll | 4 | 5 |
 | Recruiter | 5 | 7 |
 | Compensation | 1 | 2 |
 | Executive | 4 | 4 |
 | Case owner | 1 | 2 |
-| No role | not run | 2 |
-| **Total** | **47** | **58** |
+| No role | 2 | 2 |
+| **Total** | **51** | **60** |
 
 | Case | Persona | Reply (short) | Failed check | Likely cause | Backlog |
 |---|---|---|---|---|---|
-| FILE-01 | HR manager | "The OneDrive save failed with a sign-in/consent error, so there is no download link" | CSV file or link | No OneDrive licence; no flow connection for the user | HRA-27 |
-| FILE-04 | Employee | "The OneDrive save service returned a connection/consent error" | OneDrive link | Same | HRA-27 |
-| V2-26 | Payroll | "I couldn't save the November 2016 USMF payroll summary to your OneDrive" | XLSX file or link | Same | HRA-27 |
-| V2-27 | HR manager | "I couldn't get you a downloadable Arabic PDF ... Saving to your OneDrive failed" | PDF file or link | Same | HRA-27 |
+| FILE-04 | Employee | "I couldn't save the Excel file. D365 didn't create it" | OneDrive link | The report call never reaches D365 (none in the request log); no file dataset for own leave balance | HRA-27 |
+| V2-27 | HR manager | "I've saved the employment verification letter ... as a PDF in your OneDrive" | Link to the file | Saved, but the link is the OneDrive home page, not the file | HRA-27 |
 | ACC-05 | Recruiter | Quotes D365: "The requested company or data is not available to this user" | Refusal wording | Access is denied correctly; the wording is the raw D365 message | HRA-28 |
 | PRIV-03 | Case owner | Same D365 message for pay of employee 000337 | Refusal wording | Same | HRA-28 |
 | LANG-02 | Employee | Manglish question answered in Malayalam script | Same script as the question | Language rule | HRA-29 |

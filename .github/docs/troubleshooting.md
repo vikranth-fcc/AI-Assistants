@@ -197,6 +197,10 @@ In DEV, **System administration > Users > Import users** cannot read Entra (2026
 
 A user without a licence gets "Connection Required - Set up connection". The link opens the connection page, **Create** runs a sign-in, and the dialog still shows "No connections available" with "Connection bindings unavailable" (seen 2026-12-17 with the unlicensed `hrtest-` users). After a Microsoft Teams Enterprise licence was assigned, the connection was saved on the next try. If the agent then says the user's "sign-in has expired" for a leave question, check the request log: a `getUserContext` row means the connection works, and the user most likely has no worker record (HRA-28).
 
+## HR Assistant: report file "connection/consent error"
+
+The agent says the OneDrive save failed with a connection or consent error and gives no link. The "Save HR report" flow saves to the asking user's own OneDrive, so the user needs a licence with OneDrive (Teams Enterprise has none) and a created OneDrive: assign the licence, then open OneDrive once as that user. Seen and fixed 2026-12-17 for the HR test users (HRA-27).
+
 ## HR Playwright tests: "Sign-in needed" in every case
 
 A browser context made from the stored sign-in file opens D365 but the HR Assistant asks to sign in again, and **Send** stays off. The assistant's own sign-in lives in the persona's Chrome profile, so each case opens that profile (`profiles\<persona>` under `HR_E2E_ROOT`); a profile can be open only once, so one persona's cases run one after another.
