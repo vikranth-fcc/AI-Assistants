@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-14. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-17. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -144,6 +144,7 @@ Standing instructions from the author:
 
 | Check | Command |
 |---|---|
+| **All release checks (FIN-51)** | `scripts/validate-release.ps1` (add `-XppTests` for the X++ tests with the role-row check); PASS, WARN or FAIL per check, exit 1 on a failure. Its own tests: `Invoke-Pester .\scripts` (Pester 3.4) |
 | Assistant browser tests | `python finance-agent/assistant-tests/test_widget.py` (needs Playwright and Microsoft Edge) |
 | Semantic catalog | `python scripts/build-semantic-catalog.py --check` |
 | Documentation links | `python .claude/hooks/docs_sync_check.py links` |
