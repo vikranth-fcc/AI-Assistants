@@ -33,9 +33,9 @@ Describe 'Get-InstructionLength' {
 }
 
 Describe 'Get-LengthState' {
-    It 'passes up to the confirmed length' { Get-LengthState 8897 8897 10000 | Should Be 'PASS' }
-    It 'warns above the confirmed length' { Get-LengthState 8898 8897 10000 | Should Be 'WARN' }
-    It 'fails above the maximum' { Get-LengthState 10001 8897 10000 | Should Be 'FAIL' }
+    It 'passes up to the confirmed length' { Get-LengthState 9449 9449 10000 | Should Be 'PASS' }
+    It 'warns above the confirmed length' { Get-LengthState 9450 9449 10000 | Should Be 'WARN' }
+    It 'fails above the maximum' { Get-LengthState 10001 9449 10000 | Should Be 'FAIL' }
 }
 
 Describe 'Get-DescriptionProblems' {

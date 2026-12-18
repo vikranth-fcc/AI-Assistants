@@ -23,8 +23,8 @@
 param(
     [switch]$XppTests,
     [string]$IgnoreModelPattern = '\\FCC_Hr',
-    # The largest common block plus main text that the instructions field was seen to keep (2026-12-17).
-    [int]$ConfirmedInstructionChars = 8897,
+    # The largest common block plus main text that the instructions field was seen to keep (2026-12-18; the field drops only the trailing line ends).
+    [int]$ConfirmedInstructionChars = 9452,
     [int]$MaxInstructionChars = 10000,
     [int]$MaxSkillChars = 8000,
     [string]$TestFilter = 'FullyQualifiedName~FCC_Fin'
