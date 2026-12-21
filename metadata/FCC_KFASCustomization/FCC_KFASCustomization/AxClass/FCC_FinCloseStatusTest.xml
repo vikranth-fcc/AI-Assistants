@@ -11,6 +11,8 @@
 /// Results are compared with the figures before the test data is added, because the company may
 /// already hold close projects.
 /// </remarks>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 internal final class FCC_FinCloseStatusTest extends SysTestCase
 {
 }
@@ -32,6 +34,7 @@ internal final class FCC_FinCloseStatusTest extends SysTestCase
 				<Source><![CDATA[
     public void tearDown()
     {
+        FCC_AgentTestRoles::reset();
         ttsabort;
         super();
     }
@@ -124,6 +127,10 @@ internal final class FCC_FinCloseStatusTest extends SysTestCase
     [SysTestMethod]
     public void openOnlyLeavesOutCompleteTasksAndLimitsTheList()
     {
+        // Counts before the test tasks: the company may hold close tasks of its own (USMF does).
+        int allBefore  = this.closeStatus(false).parmMatchedTaskCount();
+        int openBefore = this.closeStatus(true).parmMatchedTaskCount();
+
         LedgerPeriodCloseProject active = this.project('FCCTACT');
 
         this.task(active, 'FCCTEST done', LedgerPeriodCloseTaskStatus::Complete);
@@ -146,7 +153,8 @@ internal final class FCC_FinCloseStatusTest extends SysTestCase
 
         this.assertEquals(0, doneShown);
         this.assertEquals(1, openShown);
-        this.assertEquals(everything.parmMatchedTaskCount() - 1, openTasks.parmMatchedTaskCount());
+        this.assertEquals(allBefore + 2, everything.parmMatchedTaskCount());
+        this.assertEquals(openBefore + 1, openTasks.parmMatchedTaskCount());
         this.assertEquals(1, one.parmTasks().elements());
         this.assertFalse(one.parmIsComplete());
         this.assertTrue(openTasks.parmIsComplete());
@@ -180,18 +188,13 @@ internal final class FCC_FinCloseStatusTest extends SysTestCase
     [SysTestMethod]
     public void invalidAndUnauthorizedRequestsAreRefusedAndLogged()
     {
-        SecurityUserRole securityUserRole;
-
         this.assertEquals('INVALID_PARAMETER', this.closeStatus(false, 0).parmErrorCode());
         this.assertEquals('INVALID_PARAMETER', this.closeStatus(false, 101).parmErrorCode());
         this.assertEquals('INVALID_PARAMETER', this.closeStatus(false, 10, 'not a company').parmErrorCode());
         this.assertEquals('AUTHORIZATION_DENIED', this.closeStatus(false, 10, 'q9q9').parmErrorCode());
 
-        while select forupdate securityUserRole
-            where securityUserRole.User == curUserId()
-        {
-            securityUserRole.doDelete();
-        }
+        // The guards read a stand-in user without roles, never the signed-in user (FIN-70).
+        FCC_AgentTestRoles::noRoles();
 
         FCC_FinCloseStatusResponse denied = this.closeStatus();
         FCC_AgentAuditLog log;

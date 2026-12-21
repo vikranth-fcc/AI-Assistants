@@ -91,19 +91,19 @@ public final class FCC_FinIntelligenceService
             }
             catch (Exception::CLRError)
             {
-                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED', this.elapsedMs());
+                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED', this.elapsedMs(), this.loggedTextVersion(_request));
                 throw error('The financial query failed.');
             }
             catch (Exception::Error)
             {
-                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED', this.elapsedMs());
+                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED', this.elapsedMs(), this.loggedTextVersion(_request));
                 throw error('The financial query failed.');
             }
         }
 
         // When the log cannot be written, the call fails and no data is returned.
         FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response,
-            response.parmErrorCode() ? response.parmErrorCode() : 'SUCCESS', this.elapsedMs());
+            response.parmErrorCode() ? response.parmErrorCode() : 'SUCCESS', this.elapsedMs(), this.loggedTextVersion(_request));
 
         return response;
     }
@@ -229,6 +229,19 @@ public final class FCC_FinIntelligenceService
         _response.parmFileName('');
         _response.parmFileMimeType('');
         _response.parmFileContent('');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>loggedTextVersion</Name>
+				<Source><![CDATA[
+    // The agent text version, when it is valid plain text; otherwise nothing is logged for it.
+    private str loggedTextVersion(FCC_FinQueryRequest _request)
+    {
+        str version = _request.parmAgentTextVersion();
+
+        return FCC_AgentGuard::isPlainText(version, 40) ? version : '';
     }
 
 ]]></Source>

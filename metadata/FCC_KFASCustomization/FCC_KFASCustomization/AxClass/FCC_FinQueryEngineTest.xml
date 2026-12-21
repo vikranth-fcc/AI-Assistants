@@ -9,6 +9,8 @@
 /// <remarks>
 /// Each test runs in a transaction that is always rolled back. Run as a system administrator.
 /// </remarks>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 internal final class FCC_FinQueryEngineTest extends SysTestCase
 {
     private const str TestCurrency = 'XTS';
@@ -31,6 +33,7 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
 				<Source><![CDATA[
     public void tearDown()
     {
+        FCC_AgentTestRoles::reset();
         ttsabort;
         super();
     }
@@ -419,15 +422,10 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
     [SysTestMethod]
     public void userWithoutARoleIsDenied()
     {
-        SecurityUserRole securityUserRole;
-
         this.sample();
 
-        while select forupdate securityUserRole
-            where securityUserRole.User == curUserId()
-        {
-            securityUserRole.doDelete();
-        }
+        // The guards read a stand-in user without roles, never the signed-in user (FIN-70).
+        FCC_AgentTestRoles::noRoles();
 
         this.assertEquals('AUTHORIZATION_DENIED', this.query(this.request('Vendor')).parmErrorCode());
     }
@@ -465,6 +463,56 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
 
         this.assertEquals('INVALID_PARAMETER', response.parmErrorCode());
         this.assertEquals('', this.logged(response).CompanyRequested);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>agentTextVersionIsLoggedFirst</Name>
+				<Source><![CDATA[
+    // FIN-54: the version marker of the agent text is kept on the log row; it changes no result.
+    [SysTestMethod]
+    public void agentTextVersionIsLoggedFirst()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest request = this.request('Vendor', 2);
+
+        request.parmAgentTextVersion('FA-2026-12-17.1');
+
+        FCC_FinQueryResponse response = this.query(request);
+        FCC_AgentAuditLog log = this.logged(response);
+
+        this.assertEquals('', response.parmErrorCode(), response.parmErrorMessage());
+        this.assertTrue(response.parmCorrelationId() != '');
+        this.assertEquals(response.parmCorrelationId(), log.CorrelationId);
+        this.assertEquals('Text=FA-2026-12-17.1;', subStr(log.Detail, 1, 21), log.Detail);
+        this.assertEquals(2, log.ReturnedRows);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>badAgentTextVersionIsRefusedAndNotLogged</Name>
+				<Source><![CDATA[
+    // FIN-54: a version that is not short plain text is refused and never written to the log.
+    [SysTestMethod]
+    public void badAgentTextVersionIsRefusedAndNotLogged()
+    {
+        FCC_FinQueryRequest request = this.request('Vendor');
+
+        request.parmAgentTextVersion('FA\tsecret');
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('INVALID_PARAMETER', response.parmErrorCode());
+        this.assertEquals(0, strScan(this.logged(response).Detail, 'secret', 1, 1000));
+
+        request.parmAgentTextVersion(strRep('v', 41));
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request.parmAgentTextVersion(strRep('v', 40));
+        this.assertEquals('', FCC_FinQueryValidator::validate(request));
     }
 
 ]]></Source>

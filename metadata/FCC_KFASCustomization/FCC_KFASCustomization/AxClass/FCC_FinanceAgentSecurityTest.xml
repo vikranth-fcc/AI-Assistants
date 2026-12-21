@@ -9,6 +9,8 @@
 /// <remarks>
 /// Each test runs in a transaction that is always rolled back.
 /// </remarks>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 {
     private const str TestUser  = 'FAGuardTest';
@@ -38,6 +40,7 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 				<Source><![CDATA[
     public void tearDown()
     {
+        FCC_AgentTestRoles::reset();
         ttsabort;
         super();
     }
@@ -593,20 +596,15 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
     [SysTestMethod]
     public void testServiceChecksTheSignedInUsersRoles()
     {
-        SecurityUserRole securityUserRole;
-
         this.openInvoice('FAA', 10);
 
-        while select forupdate securityUserRole
-            where securityUserRole.User == curUserId()
-        {
-            securityUserRole.doDelete();
-        }
+        // The guards read a stand-in user without roles, never the signed-in user (FIN-70).
+        FCC_AgentTestRoles::noRoles();
 
         this.assertEquals('AUTHORIZATION_DENIED', this.balances(5).parmErrorCode());
         this.assertEquals('AUTHORIZATION_DENIED', this.overdue('').parmErrorCode());
 
-        this.assign(roleStr(FCC_FinanceAgentReader), curUserId());
+        this.assign(roleStr(FCC_FinanceAgentReader), FCC_AgentTestRoles::standIn());
 
         this.assertEquals(1, this.balances(5).parmItems().elements());
         this.assertEquals(1, this.overdue('').parmItems().elements());
@@ -727,19 +725,14 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
     [SysTestMethod]
     public void testAgingRejectsBadLimitsAndUnauthorizedUsers()
     {
-        SecurityUserRole securityUserRole;
-
         this.assertEquals('INVALID_PARAMETER', this.aging(conNull()).parmErrorCode());
         this.assertEquals('INVALID_PARAMETER', this.aging([60, 30]).parmErrorCode());
         this.assertEquals('INVALID_PARAMETER', this.aging([0]).parmErrorCode());
         this.assertEquals('INVALID_PARAMETER', this.aging([3651]).parmErrorCode());
         this.assertEquals('INVALID_PARAMETER', this.aging([1, 2, 3, 4, 5, 6, 7]).parmErrorCode());
 
-        while select forupdate securityUserRole
-            where securityUserRole.User == curUserId()
-        {
-            securityUserRole.doDelete();
-        }
+        // The guards read a stand-in user without roles, never the signed-in user (FIN-70).
+        FCC_AgentTestRoles::noRoles();
 
         FCC_FinanceAgentVendorAgingResponse response = this.aging([30]);
 
@@ -771,17 +764,12 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
     [SysTestMethod]
     public void testSuccessfulCallsAreLogged()
     {
-        SecurityUserRole securityUserRole;
-
         this.openInvoice('FAA', 10);
 
-        while select forupdate securityUserRole
-            where securityUserRole.User == curUserId()
-        {
-            securityUserRole.doDelete();
-        }
+        // The guards read a stand-in user without roles, never the signed-in user (FIN-70).
+        FCC_AgentTestRoles::noRoles();
 
-        this.assign(roleStr(FCC_FinanceAgentReader), curUserId());
+        this.assign(roleStr(FCC_FinanceAgentReader), FCC_AgentTestRoles::standIn());
 
         this.overdue('');
         this.balances(5);
@@ -833,6 +821,85 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 
         this.assertEquals('INVALID_PARAMETER', log.Outcome);
         this.assertEquals('', log.CompanyRequested);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testStandInNeverTouchesTheSignedInUser</Name>
+				<Source><![CDATA[
+    // FIN-70: role tests use a stand-in that is no real user; the signed-in user's role rows stay as they are.
+    [SysTestMethod]
+    public void testStandInNeverTouchesTheSignedInUser()
+    {
+        SecurityUserRole securityUserRole;
+
+        select count(RecId) from securityUserRole
+            where securityUserRole.User == curUserId();
+
+        int64 before = securityUserRole.RecId;
+
+        this.assertFalse(FCC_AgentCheckedUser::isStandIn(curUserId()), 'The signed-in user is never a stand-in.');
+        this.assertFalse(FCC_AgentCheckedUser::isStandIn('NOPREFIX'), 'A stand-in needs the test prefix.');
+        this.assertTrue(FCC_AgentCheckedUser::isStandIn(FCC_AgentTestRoles::standIn()));
+        this.assertEquals(curUserId(), FCC_AgentCheckedUser::current());
+
+        FCC_AgentTestRoles::noRoles();
+
+        this.assertEquals(FCC_AgentTestRoles::standIn(), FCC_AgentCheckedUser::current());
+        this.assertFalse(FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinanceAgentReader), curext()));
+        this.assertFalse(FCC_FinanceAgentGuard::canReadCompany(curext()));
+
+        FCC_AgentTestRoles::onlyRole(roleStr(FCC_FinanceAgentReader));
+
+        this.assertTrue(FCC_FinanceAgentGuard::canReadCompany(curext()));
+        this.assertFalse(FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), curext()));
+
+        securityUserRole.clear();
+        select count(RecId) from securityUserRole
+            where securityUserRole.User == curUserId();
+
+        this.assertEquals(before, securityUserRole.RecId, 'The signed-in user keeps every role row.');
+
+        FCC_AgentTestRoles::reset();
+
+        this.assertEquals(curUserId(), FCC_AgentCheckedUser::current());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testResponsesCarryTheLogCorrelationId</Name>
+				<Source><![CDATA[
+    // FIN-54: every operation returns the correlation id of its own request log row.
+    [SysTestMethod]
+    public void testResponsesCarryTheLogCorrelationId()
+    {
+        this.openInvoice('FAA', 10);
+        FCC_AgentTestRoles::onlyRole(roleStr(FCC_FinanceAgentReader));
+
+        container ids = [
+            this.overdue('').parmCorrelationId(),
+            this.balances(5).parmCorrelationId(),
+            this.aging([30]).parmCorrelationId(),
+            new FCC_FinanceAgentService().getUserContext().parmCorrelationId()];
+        container operations = ['getOverdueVendorInvoices', 'summarizeVendorBalances', 'summarizeVendorAging', 'getUserContext'];
+
+        for (int i = 1; i <= conLen(operations); i++)
+        {
+            str id = conPeek(ids, i);
+
+            this.assertTrue(id != '', conPeek(operations, i));
+            this.assertEquals(this.lastLog(conPeek(operations, i)).CorrelationId, id, conPeek(operations, i));
+        }
+
+        // Refusals carry their log id too.
+        FCC_AgentTestRoles::noRoles();
+
+        FCC_FinanceAgentVendorAgingResponse denied = this.aging([30]);
+
+        this.assertEquals('AUTHORIZATION_DENIED', denied.parmErrorCode());
+        this.assertEquals(this.lastLog('summarizeVendorAging').CorrelationId, denied.parmCorrelationId());
     }
 
 ]]></Source>

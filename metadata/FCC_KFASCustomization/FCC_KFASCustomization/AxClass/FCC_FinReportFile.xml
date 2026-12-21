@@ -5,7 +5,8 @@
 		<Declaration><![CDATA[
 /// <summary>
 /// Builds the report file of a query response in one of four formats: PDF, XLSX, CSV, or DOCX. PDF, XLSX and DOCX
-/// carry the company logo (model resource <c>FCC_FinReportLogo</c>) and the facts of the query; CSV holds the table only.
+/// carry the company logo (model resource <c>FCC_FinReportLogo</c>) and the facts of the query; CSV holds the table and
+/// the totals. Every format ends with the totals of every matching row (FIN-48).
 /// The rows of the response are replaced by the file, so the caller reads the totals and the file, not the rows.
 /// It changes no business data.
 /// </summary>
@@ -30,7 +31,7 @@ internal final class FCC_FinReportFile
     {
         str                 format = _request.parmOutputFormat();
         FCC_FinReportTable  table = FCC_FinReportTable::fromRows(_response.parmRows());
-        FCC_FinReportTable  totals = FCC_FinReportTable::fromRows(_response.parmTotals());
+        FCC_FinReportTable  totals = FCC_FinReportTable::fromRows(FCC_FinReportFile::totalRows(_response));
         List                meta = FCC_FinReportFile::metaLines(_response, table.rowCount());
         str                 title = _response.parmDatasetId() + ' / ' + _response.parmGroupBy();
         str                 content;
@@ -40,7 +41,7 @@ internal final class FCC_FinReportFile
         switch (format)
         {
             case 'Csv':
-                content = FCC_FinReportFile::csv(table);
+                content = FCC_FinReportFile::csv(table, totals);
                 extension = 'csv';
                 mimeType = 'text/csv';
                 break;
@@ -71,6 +72,46 @@ internal final class FCC_FinReportFile
         _response.parmFileMimeType(mimeType);
         _response.parmFileContent(content);
         _response.parmRows(new List(Types::Class));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>totalRows</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The total rows of the file (FIN-48). Report datasets give one total row per currency. The other datasets
+    /// (open invoices, vendor ledger, sales, payment review) give one total of every matching row on the response;
+    /// it becomes one row in the currency of the response.
+    /// </summary>
+    public static List totalRows(FCC_FinQueryResponse _response)
+    {
+        List totals = _response.parmTotals();
+        List single = new List(Types::Class);
+
+        if (totals && totals.elements() > 0)
+        {
+            return totals;
+        }
+
+        if (_response.parmTotalOutstandingAmount() == 0
+            && _response.parmTotalPaymentAmount() == 0
+            && _response.parmTotalInvoiceLineCount() == 0)
+        {
+            return single;
+        }
+
+        FCC_FinQueryRow total = new FCC_FinQueryRow();
+
+        total.parmCurrencyCode(_response.parmCurrencyCode() != ''
+            ? _response.parmCurrencyCode()
+            : _response.parmAccountingCurrencyCode());
+        total.parmOutstandingAmount(_response.parmTotalOutstandingAmount());
+        total.parmPaymentAmount(_response.parmTotalPaymentAmount());
+        total.parmInvoiceLineCount(_response.parmTotalInvoiceLineCount());
+        single.addEnd(total);
+
+        return single;
     }
 
 ]]></Source>
@@ -141,30 +182,49 @@ internal final class FCC_FinReportFile
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>csv</Name>
+				<Name>csvTable</Name>
 				<Source><![CDATA[
-    private static str csv(FCC_FinReportTable _table)
+    private static void csvTable(System.Text.StringBuilder _builder, FCC_FinReportTable _table)
     {
-        System.Text.StringBuilder   builder = new System.Text.StringBuilder();
-        System.IO.MemoryStream      stream = new System.IO.MemoryStream();
-        System.Text.Encoding        encoding = System.Text.Encoding::get_UTF8();
-        int                         columns = _table.columnCount();
+        int columns = _table.columnCount();
 
         for (int c = 1; c <= columns; c++)
         {
-            builder.Append((c > 1 ? ',' : '') + FCC_FinReportFile::csvValue(_table.header(c), false));
+            _builder.Append((c > 1 ? ',' : '') + FCC_FinReportFile::csvValue(_table.header(c), false));
         }
 
-        builder.Append('\r\n');
+        _builder.Append('\r\n');
 
         for (int r = 1; r <= _table.rowCount(); r++)
         {
             for (int c = 1; c <= columns; c++)
             {
-                builder.Append((c > 1 ? ',' : '') + FCC_FinReportFile::csvValue(_table.cellPlain(r, c), _table.isNumber(c)));
+                _builder.Append((c > 1 ? ',' : '') + FCC_FinReportFile::csvValue(_table.cellPlain(r, c), _table.isNumber(c)));
             }
 
+            _builder.Append('\r\n');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>csv</Name>
+				<Source><![CDATA[
+    private static str csv(FCC_FinReportTable _table, FCC_FinReportTable _totals)
+    {
+        System.Text.StringBuilder   builder = new System.Text.StringBuilder();
+        System.IO.MemoryStream      stream = new System.IO.MemoryStream();
+        System.Text.Encoding        encoding = System.Text.Encoding::get_UTF8();
+
+        FCC_FinReportFile::csvTable(builder, _table);
+
+        // Totals of every matching row, after one empty line, as in the other formats.
+        if (_totals.rowCount() > 0)
+        {
             builder.Append('\r\n');
+            builder.Append('Totals\r\n');
+            FCC_FinReportFile::csvTable(builder, _totals);
         }
 
         // The byte order mark lets Excel read the file as UTF-8.

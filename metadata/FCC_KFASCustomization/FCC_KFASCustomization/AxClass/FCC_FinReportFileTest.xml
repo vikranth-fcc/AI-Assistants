@@ -4,8 +4,8 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Report files (FIN-38): the table is read from the rows, the four formats are real files that carry the logo,
-/// text is never a formula, and the rows leave the response.
+/// Report files (FIN-38, FIN-48): the table is read from the rows, the four formats are real files that carry the
+/// logo, every format ends with the totals, text is never a formula, and the rows leave the response.
 /// </summary>
 /// <remarks>
 /// The files are built from rows made in the test, so no data is posted and no company data is read.
@@ -24,11 +24,24 @@ internal final class FCC_FinReportFileTest extends SysTestCase
         super();
         ttsbegin;
 
+        // Inside the test transaction, which tearDown rolls back.
+        this.assignRole(roleStr(FCC_FinanceAgentReader));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>assignRole</Name>
+				<Source><![CDATA[
+    private void assignRole(str _role)
+    {
         SecurityRole        role;
         SecurityUserRole    userRole;
 
+        this.assertTrue(appl.ttsLevel() > 0, 'Roles are given only inside the test transaction.');
+
         select firstonly RecId from role
-            where role.AotName == roleStr(FCC_FinanceAgentReader);
+            where role.AotName == _role;
 
         this.assertNotEqual(0, role.RecId);
 
@@ -173,6 +186,7 @@ internal final class FCC_FinReportFileTest extends SysTestCase
         this.assertEquals(true, strScan(text, '"Contoso, Ltd"', 1, strLen(text)) > 0, subStr(text, 1, 400));
         this.assertEquals(true, strScan(text, "'=SUM(1+1)", 1, strLen(text)) > 0, subStr(text, 1, 400));
         this.assertEquals(true, strScan(text, '-50.00', 1, strLen(text)) > 0, subStr(text, 1, 400));
+        this.assertEquals(true, strScan(text, '\r\nTotals\r\nCurrency code,Outstanding amount\r\nUSD,1184.75', 1, strLen(text)) > 0, text);
     }
 
 ]]></Source>
@@ -319,6 +333,352 @@ internal final class FCC_FinReportFileTest extends SysTestCase
         this.assertEquals(true, response.parmFileContent() != '');
         this.assertEquals(0, response.parmRows().elements());
         this.assertEquals('AP-OpenVendorInvoices-Vendor-', subStr(response.parmFileName(), 1, 29));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceEmptyResultMakesNoFile</Name>
+				<Source><![CDATA[
+    // A request that matches nothing gives no file, no rows, and the code REPORT_EMPTY (FIN-38).
+    [SysTestMethodAttribute]
+    public void testServiceEmptyResultMakesNoFile()
+    {
+        FCC_FinQueryRequest request = this.serviceRequest('Vendor', 10, 'Pdf');
+
+        request.parmVendorAccounts(new List(Types::String));
+        request.parmVendorAccounts().addEnd('ZZ-NO-SUCH-VENDOR');
+
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(request);
+
+        this.assertEquals('REPORT_EMPTY', response.parmErrorCode(), response.parmErrorMessage());
+        this.assertEquals('', response.parmFileContent());
+        this.assertEquals('', response.parmFileName());
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals(false, response.parmIsComplete());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testPdfPrintsLongTextInFull</Name>
+				<Source><![CDATA[
+    // A long name is wrapped in its cell, never cut: the last word is in the PDF, and so is the Word text.
+    [SysTestMethodAttribute]
+    public void testPdfPrintsLongTextInFull()
+    {
+        str longName;
+
+        for (int i = 1; i <= 60; i++)
+        {
+            longName += strFmt('word%1 ', i);
+        }
+
+        longName += 'ENDMARKER';
+
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+        FCC_FinQueryResponse response = this.response();
+
+        response.parmRows().addEnd(this.row('V-9', longName, 10));
+        response.parmMatchedRowCount(4);
+        request.parmOutputFormat('Pdf');
+        FCC_FinReportFile::attach(request, response);
+
+        System.String pdf = System.Text.Encoding::GetEncoding('iso-8859-1').GetString(this.bytes(response));
+
+        this.assertEquals(true, pdf.IndexOf('ENDMARKER', System.StringComparison::Ordinal) >= 0, 'PDF keeps the end of the long name');
+        this.assertEquals(true, pdf.IndexOf('word1 ', System.StringComparison::Ordinal) >= 0, 'PDF keeps the start');
+
+        response = this.response();
+        response.parmRows().addEnd(this.row('V-9', longName, 10));
+        request.parmOutputFormat('Docx');
+        FCC_FinReportFile::attach(request, response);
+
+        System.IO.MemoryStream stream = new System.IO.MemoryStream(this.bytes(response));
+        System.IO.Compression.ZipArchive zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode::Read);
+        System.IO.StreamReader reader = new System.IO.StreamReader(zip.GetEntry('word/document.xml').Open());
+        str xml = reader.ReadToEnd();
+
+        reader.Dispose();
+        zip.Dispose();
+
+        this.assertEquals(true, strScan(xml, 'ENDMARKER', 1, strLen(xml)) > 0, 'Word keeps the end of the long name');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testWideTableKeepsEveryColumn</Name>
+				<Source><![CDATA[
+    // 21 filled columns: the table has all of them, and the PDF and Word file print every header and value.
+    [SysTestMethodAttribute]
+    public void testWideTableKeepsEveryColumn()
+    {
+        FCC_FinQueryRow row = this.row('V-1', 'Contoso', 100);
+
+        row.parmCustomerAccount('C-1');
+        row.parmCustomerName('Customer one');
+        row.parmInvoiceNumber('INV-1');
+        row.parmInvoiceDate('2026-01-01');
+        row.parmDueDate('2026-02-01');
+        row.parmDisputeStatus('None');
+        row.parmPurchaseOrderNumber('PO-1');
+        row.parmItemId('ITEM-1');
+        row.parmPackingSlipId('PS-1');
+        row.parmReceiptDate('2026-01-15');
+        row.parmBankAccountId('BANK-1');
+        row.parmBankName('Wide bank');
+        row.parmVoucher('VOU-1');
+        row.parmTransactionDate('2026-01-20');
+        row.parmPaymentMethod('CHECK');
+        row.parmPaymentReference('REF-LAST');
+        row.parmLineAmount(5);
+        row.parmUnitPrice(2.5);
+
+        FCC_FinQueryResponse response = this.response();
+        List rows = new List(Types::Class);
+
+        rows.addEnd(row);
+        response.parmRows(rows);
+        response.parmMatchedRowCount(1);
+
+        FCC_FinReportTable table = FCC_FinReportTable::fromRows(rows);
+
+        this.assertEquals(21, table.columnCount());
+
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmOutputFormat('Pdf');
+        FCC_FinReportFile::attach(request, response);
+
+        System.String pdf = System.Text.Encoding::GetEncoding('iso-8859-1').GetString(this.bytes(response));
+
+        this.assertEquals(true, pdf.IndexOf('REF-LAST', System.StringComparison::Ordinal) >= 0, 'PDF prints the last text column');
+        this.assertEquals(true, pdf.IndexOf('Wide bank', System.StringComparison::Ordinal) >= 0, 'PDF prints a middle column');
+        this.assertEquals(true, pdf.IndexOf('ITEM-1', System.StringComparison::Ordinal) >= 0, 'PDF prints a column beyond the first twelve');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>scalarTotalResponse</Name>
+				<Source><![CDATA[
+    // An open invoice response as the query engine gives it: no total per currency, one total on the response.
+    private FCC_FinQueryResponse scalarTotalResponse()
+    {
+        FCC_FinQueryResponse response = this.response();
+
+        response.parmTotals(new List(Types::Class));
+        response.parmTotalOutstandingAmount(1184.75);
+        response.parmTotalInvoiceLineCount(7);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fileText</Name>
+				<Source><![CDATA[
+    // The text of a file: the CSV, the PDF, the Word document, or the Excel sheet and its strings.
+    private str fileText(FCC_FinQueryResponse _response, str _format)
+    {
+        System.Byte[] bytes = this.bytes(_response);
+
+        switch (_format)
+        {
+            case 'Csv':
+                return System.Text.Encoding::get_UTF8().GetString(bytes);
+
+            case 'Pdf':
+                return System.Text.Encoding::GetEncoding('iso-8859-1').GetString(bytes);
+        }
+
+        System.IO.MemoryStream stream = new System.IO.MemoryStream(bytes);
+        System.IO.Compression.ZipArchive zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode::Read);
+        str text;
+
+        for (int i = 0; i < zip.get_Entries().get_Count(); i++)
+        {
+            System.IO.Compression.ZipArchiveEntry entry = zip.get_Entries().get_Item(i);
+            str name = entry.get_FullName();
+
+            if (name == 'word/document.xml' || name == 'xl/sharedStrings.xml' || strScan(name, 'xl/worksheets/', 1, strLen(name)) == 1)
+            {
+                System.IO.StreamReader reader = new System.IO.StreamReader(entry.Open());
+
+                text += reader.ReadToEnd();
+                reader.Dispose();
+            }
+        }
+
+        zip.Dispose();
+
+        return text;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testTotalRowFromResponseTotals</Name>
+				<Source><![CDATA[
+    // FIN-48: a dataset without a total per currency gets one total row from the response totals.
+    [SysTestMethodAttribute]
+    public void testTotalRowFromResponseTotals()
+    {
+        FCC_FinReportTable totals = FCC_FinReportTable::fromRows(FCC_FinReportFile::totalRows(this.scalarTotalResponse()));
+
+        this.assertEquals(1, totals.rowCount());
+        this.assertEquals(3, totals.columnCount());
+        this.assertEquals('currencyCode', totals.columnName(1));
+        this.assertEquals('USD', totals.cellPlain(1, 1));
+        this.assertEquals('outstandingAmount', totals.columnName(2));
+        this.assertEquals('1184.75', totals.cellPlain(1, 2));
+        this.assertEquals('invoiceLineCount', totals.columnName(3));
+        this.assertEquals('7', totals.cellPlain(1, 3));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testTotalRowInEveryFormat</Name>
+				<Source><![CDATA[
+    // FIN-48: the PDF, Excel, Word and CSV file of an open invoice response all print the total.
+    [SysTestMethodAttribute]
+    public void testTotalRowInEveryFormat()
+    {
+        container formats = ['Csv', 'Pdf', 'Xlsx', 'Docx'];
+
+        for (int i = 1; i <= conLen(formats); i++)
+        {
+            str format = conPeek(formats, i);
+            FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+            FCC_FinQueryResponse response = this.scalarTotalResponse();
+
+            request.parmOutputFormat(format);
+            FCC_FinReportFile::attach(request, response);
+
+            str text = this.fileText(response, format);
+            System.String raw = text;
+            str amount = format == 'Csv' || format == 'Xlsx' ? '1184.75' : '1,184.75';
+
+            this.assertEquals(true, raw.IndexOf('Totals', System.StringComparison::Ordinal) >= 0, format + ': Totals');
+            this.assertEquals(true, raw.IndexOf(amount, System.StringComparison::Ordinal) >= 0, format + ': ' + amount);
+            this.assertEquals(true, raw.IndexOf('Invoice line count', System.StringComparison::Ordinal) >= 0, format + ': line count header');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testNoTotalsGiveNoTotalsBlock</Name>
+				<Source><![CDATA[
+    // A response without any total gets no empty Totals block.
+    [SysTestMethodAttribute]
+    public void testNoTotalsGiveNoTotalsBlock()
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+        FCC_FinQueryResponse response = this.response();
+
+        response.parmTotals(new List(Types::Class));
+
+        this.assertEquals(0, FCC_FinReportFile::totalRows(response).elements());
+
+        request.parmOutputFormat('Csv');
+        FCC_FinReportFile::attach(request, response);
+
+        str text = this.fileText(response, 'Csv');
+
+        this.assertEquals(0, strScan(text, 'Totals', 1, strLen(text)), text);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceFileHasOpenInvoiceTotal</Name>
+				<Source><![CDATA[
+    // FIN-48 with real data: the open vendor invoice file ends with the total of every matching line.
+    [SysTestMethodAttribute]
+    public void testServiceFileHasOpenInvoiceTotal()
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(this.serviceRequest('Vendor', 10, 'Csv'));
+
+        this.assertEquals('', response.parmErrorCode(), response.parmErrorMessage());
+
+        str text = this.fileText(response, 'Csv');
+        str expected = FCC_FinReportTable::fromRows(FCC_FinReportFile::totalRows(response)).cellPlain(1, 2);
+
+        this.assertEquals(true, strScan(text, '\r\nTotals\r\nCurrency code,Outstanding amount,Invoice line count\r\n', 1, strLen(text)) > 0, text);
+        this.assertEquals(true, strScan(text, 'USD,' + expected + ',' + int2Str(response.parmTotalInvoiceLineCount()), 1, strLen(text)) > 0, text);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceIncompleteResultMakesNoFile</Name>
+				<Source><![CDATA[
+    // FIN-38: a result that does not fit one complete file gives no file, no rows, no totals, and the code
+    // REPORT_INCOMPLETE. 61 open invoice lines of a test vendor, made inside the test transaction, read one line per
+    // page: the service stops after 60 pages.
+    [SysTestMethodAttribute]
+    public void testServiceIncompleteResultMakesNoFile()
+    {
+        str account = 'ZZ-FIN38-INCOMPLETE';
+
+        this.assertTrue(appl.ttsLevel() > 0, 'Test lines are made only inside the test transaction.');
+
+        changecompany ('USMF')
+        {
+            for (int i = 1; i <= 61; i++)
+            {
+                VendTrans       vendTrans;
+                VendTransOpen   vendTransOpen;
+
+                vendTrans.AccountNum   = account;
+                vendTrans.Invoice      = strFmt('FIN38-%1', i);
+                vendTrans.CurrencyCode = 'USD';
+                vendTrans.AmountCur    = -10;
+                vendTrans.TransDate    = mkDate(1, 1, 2025);
+                vendTrans.DueDate      = mkDate(31, 1, 2025);
+                vendTrans.doInsert();
+
+                vendTransOpen.AccountNum = account;
+                vendTransOpen.RefRecId   = vendTrans.RecId;
+                vendTransOpen.AmountCur  = -10;
+                vendTransOpen.TransDate  = vendTrans.TransDate;
+                vendTransOpen.DueDate    = vendTrans.DueDate;
+                vendTransOpen.doInsert();
+            }
+        }
+
+        FCC_FinQueryRequest countRequest = this.serviceRequest('InvoiceLine', 1, '');
+        FCC_FinQueryRequest fileRequest = this.serviceRequest('InvoiceLine', 1, 'Pdf');
+
+        countRequest.parmVendorAccounts(new List(Types::String));
+        countRequest.parmVendorAccounts().addEnd(account);
+        fileRequest.parmVendorAccounts(new List(Types::String));
+        fileRequest.parmVendorAccounts().addEnd(account);
+
+        FCC_FinQueryResponse matched = new FCC_FinIntelligenceService().runFinancialQuery(countRequest);
+
+        this.assertEquals('', matched.parmErrorCode(), matched.parmErrorMessage());
+        this.assertEquals(61, matched.parmMatchedRowCount());
+
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(fileRequest);
+
+        this.assertEquals('REPORT_INCOMPLETE', response.parmErrorCode(), response.parmErrorMessage());
+        this.assertEquals('', response.parmFileContent());
+        this.assertEquals('', response.parmFileName());
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals(0, response.parmTotals().elements());
+        this.assertEquals(false, response.parmIsComplete());
+
+        // The same lines with room for all of them make a complete file.
+        fileRequest.parmTop(100);
+        response = new FCC_FinIntelligenceService().runFinancialQuery(fileRequest);
+
+        this.assertEquals('', response.parmErrorCode(), response.parmErrorMessage());
+        this.assertEquals(true, response.parmFileContent() != '');
     }
 
 ]]></Source>

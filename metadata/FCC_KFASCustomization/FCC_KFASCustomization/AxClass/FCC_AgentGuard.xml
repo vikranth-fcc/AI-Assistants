@@ -54,7 +54,7 @@ internal final class FCC_AgentGuard
     /// assignment without organization conditions covers all companies. Direct role assignments
     /// only; the role must not be granted through a parent role.
     /// </summary>
-    public static boolean hasCompanyAccess(str _roleAotName, str _dataAreaId, UserId _userId = curUserId())
+    public static boolean hasCompanyAccess(str _roleAotName, str _dataAreaId, UserId _userId = FCC_AgentCheckedUser::current())
     {
         return FCC_AgentGuard::companyExists(_dataAreaId)
             && (FCC_AgentGuard::hasRoleForCompany(_roleAotName, _dataAreaId, _userId)

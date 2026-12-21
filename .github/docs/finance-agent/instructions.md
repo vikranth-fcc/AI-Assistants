@@ -11,7 +11,7 @@ For the `Finance Agent Read Only` (API) connector, replace the section **Paging 
 
 The Skill and child agent texts are in [`agent-texts/`](agent-texts/), one file each. Change a text there, then paste it again. Section 3 is the plan behind the length rules and is not pasted.
 
-**Size.** The instructions field takes about 8,000 characters, and each child agent has its own 8,000 (confirmed by the author, 2026-12-03). There is little room left: a new rule needs a cut elsewhere or a Skill.
+**Size.** The author gave the field as about 8,000 characters, and each child agent has its own 8,000 (2026-12-03). On 2026-12-18 the field kept the whole 9,449-character text (common block plus main text, checked after saving and reloading); the real limit is not known. All 14 Skill descriptions were set on 2026-12-18; `financial-close` and `payment-review` were uploaded as Skill files, so they change only through **More options → Replace** with a `.zip` holding `<name>/SKILL.md` (front matter `name` and `description`, then the text). There is little room left: a new rule needs a cut elsewhere or a Skill.
 
 **Not yet applied** to the published text: the [cost and speed changes](../services/agent-operations.md#1-cost-and-speed).
 
@@ -59,7 +59,7 @@ What a child agent has answered, do not repeat or rewrite.
 | Setting | Value |
 |---|---|
 | Name | Financial close |
-| When will this be used | The agent chooses, based on description: "Financial period close status of one company: close tasks not started, in progress, complete or past due, and the next tasks. Not for invoices, balances or aging." |
+| When will this be used | The agent chooses, based on description: "Use only for: financial period close status of one company: close tasks not started, in progress, complete or past due, and the next tasks. Do not use for: invoices, balances or aging (vendor-reports, customer-reports), ledger figures (ledger-reports)." |
 | Tools | `getFinancialCloseStatus` and `getUserContext` of `Finance Agent D365 Direct`, with **User authentication**. If the main agent already has the action, turn off **Allow agent to decide dynamically when to use this tool** there, or move it to the child |
 | Outputs → After running | **Don't respond**: the child answers the user itself |
 | Instructions | The [common block](../standards/agent-common-instructions.md#the-common-block), then the block below |
@@ -85,7 +85,7 @@ Purchase orders, receipts, vendor invoice review, matching and possible duplicat
 | Setting | Value |
 |---|---|
 | Name | Purchase review |
-| When will this be used | The agent chooses, based on description: "Purchase order lines, product receipts, pending and posted vendor invoices, invoice matching against orders and receipts, and possible duplicate invoices. Not for the largest invoices or invoices over an amount, payments, open balances, overdue or aging." |
+| When will this be used | The agent chooses, based on description: "Use only for: purchase order lines, product receipts, pending and posted vendor invoices, invoice matching against orders and receipts, and possible duplicate invoices. Do not use for: the largest invoices or those over an amount, payments, balances or aging (vendor-reports); overdue (the main overdue tool); payment journals (payment-review)." |
 | Tools | `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`, with **User authentication** |
 | Outputs → After running | **Don't respond**: the child answers the user itself |
 | Instructions | The [common block](../standards/agent-common-instructions.md#the-common-block), then the block below |
@@ -143,7 +143,7 @@ Payment journal review: use /Payment review.
 | Setting | Value |
 |---|---|
 | Name | Payment review |
-| When will this be used | The agent chooses, based on description: "Review of one unposted vendor payment journal before approval: totals, payments, due dates, cash discount dates and items to check. Not for open balances, invoices or matching." |
+| When will this be used | The agent chooses, based on description: "Use only for: review of one unposted vendor payment journal before approval: totals, payments, due dates, cash discount dates and items to check. Do not use for: posted payments, open balances or invoices (vendor-reports); matching (purchase-review)." |
 | Tools | `runFinancialQuery` of `Finance Agent D365 Direct`, with **User authentication** |
 | Outputs → After running | **Don't respond**: the child answers the user itself |
 | Instructions | The [common block](../standards/agent-common-instructions.md#the-common-block), then the block below |
@@ -153,59 +153,71 @@ Payment journal review: use /Payment review.
 
 ## 2G. Vendor ledger Skill (draft, not tried)
 
-Skill `vendor-ledger`. Description ("When will this be used"): "Vendor balances that are credit, debit or zero, partly or fully settled vendor invoices, invoices with a future due date, and vendors that exist in more than one company. Not for overdue totals, aging, purchase orders or payment journals." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-vendor-ledger-datasets-and-the-not-due-filter).
+Skill `vendor-ledger`. Description ("When will this be used"): "Use only for: vendor balances of a named type (credit, debit or zero), partly or fully settled vendor invoices, invoices with a future due date, and vendors that exist in more than one company. Do not use for: a vendor's balance in general or who we owe most, aging, payments (vendor-reports); overdue (the main overdue tool); purchase orders (purchase-review); payment journals (payment-review)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-vendor-ledger-datasets-and-the-not-due-filter).
 
 **Text:** [vendor-ledger.md](agent-texts/vendor-ledger.md)
 
 ## 2H. Sales orders Skill (draft, not tried)
 
-Skill `sales-orders`. Description: "Sales orders of a period or all of them, for all customers or one, and the list of one customer's posted invoices, paid or open. Not for overdue or open totals, balances, aging or collections." Tool: `runFinancialQuery` and `getUserContext`. Needs the role **Finance Agent sales order reader** for orders and **Finance Agent receivables reader** for invoices, for the company.
+Skill `sales-orders`. Description ("When will this be used"): "Use only for: sales orders of a period or all of them, for all customers or one, and the list of one customer's posted invoices, paid or open. Do not use for: revenue, item or profit analysis (sales-analysis); overdue or open totals, balances, aging or collections (customer-reports)." Tool: `runFinancialQuery` and `getUserContext`. Needs the role **Finance Agent sales order reader** for orders and **Finance Agent receivables reader** for invoices, for the company.
 
 **Text:** [sales-orders.md](agent-texts/sales-orders.md)
 
 ## 2I. Vendor reports Skill (draft, not tried)
 
-Skill `vendor-reports`. Description ("When will this be used"): "Vendor aging with cash discounts, vendor transaction history, vendor balances from all transactions (including who we owe most), vendor payments by bank account or method of payment, by month, or one period against another (why payments changed), and the largest vendor invoices or payments, or those over an amount. Not for overdue totals or rankings, purchase orders or payment journals." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
+Skill `vendor-reports`. Description ("When will this be used"): "Use only for: vendor balances from all transactions (including who we owe most), vendor aging with cash discounts, vendor transaction history, vendor payments by bank account or method of payment, by month, or one period against another (why payments changed), and the largest vendor invoices or payments, or those over an amount. Do not use for: credit, debit or zero balances, settled invoices, future due dates, vendors in several companies (vendor-ledger); overdue totals or rankings (the main overdue tool); purchase orders (purchase-review); payment journals (payment-review)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
 
 **Text:** [vendor-reports.md](agent-texts/vendor-reports.md)
 
 ## 2J. Customer reports Skill (draft, not tried)
 
-Skill `customer-reports`. Description ("When will this be used"): "Customer outstanding, overdue and not yet due balances, customer aging, open and unapplied transactions, invoice payment history, customer receipts by bank account or method of payment, and increases in customer outstanding. Not for sales orders or the posted invoice list." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
+Skill `customer-reports`. Description ("When will this be used"): "Use only for: customer outstanding, overdue and not yet due balances, customer aging, open and unapplied transactions, invoice payment history, customer receipts by bank account or method of payment, and increases in customer outstanding. Do not use for: sales orders or one customer's posted invoice list (sales-orders); revenue (sales-analysis)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
 
 **Text:** [customer-reports.md](agent-texts/customer-reports.md)
 
 ## 2K. Bank reports Skill (draft, not tried)
 
-Skill `bank-reports`. Description ("When will this be used"): "Total and per account bank balances, receipts and payments by method of payment for each bank, bank reconciliation status, unreconciled or long-pending bank transactions with their age, and the largest bank transactions or those over an amount. Not for vendor or customer names per payment." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
+Skill `bank-reports`. Description ("When will this be used"): "Use only for: total and per account bank balances, receipts and payments by method of payment for each bank, bank reconciliation status, unreconciled or long-pending bank transactions with their age, and the largest bank transactions or those over an amount. Do not use for: vendor or customer names per payment (vendor-reports, customer-reports); ledger accounts (ledger-reports)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
 
 **Text:** [bank-reports.md](agent-texts/bank-reports.md)
 
 ## 2L. Ledger reports Skill (draft, not tried)
 
-Skill `ledger-reports`. Description ("When will this be used"): "General ledger expenses: which expense accounts increased, this month or period against an earlier one, month by month increases, expenses by department, and journal or voucher transactions on main accounts, including high-value ones, balances of accounts and trial balances, and petty cash or other expenses paid from a cash account. Not for vendor invoices, payments, or bank transactions." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent ledger reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-general-ledger-datasets).
+Skill `ledger-reports`. Description ("When will this be used"): "Use only for: general ledger expenses: which expense accounts increased, this month or period against an earlier one, month by month increases, expenses by department, and journal or voucher transactions on main accounts, including high-value ones, balances of accounts and trial balances, and petty cash or other expenses paid from a cash account. Do not use for: vendor invoices or payments (vendor-reports); bank transactions (bank-reports); fixed asset acquisitions (fixed-asset-reports)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent ledger reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-general-ledger-datasets).
 
 **Text:** [ledger-reports.md](agent-texts/ledger-reports.md)
 
 ## 2M. Fixed asset reports Skill (draft, not tried)
 
-Skill `fixed-asset-reports`. Description ("When will this be used"): "Fixed asset acquisitions: assets acquired in a period, the largest acquisitions, and acquisition totals per asset group, for one depreciation book. Not for depreciation, disposals, or the general ledger." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent fixed asset reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-balances-and-fixed-asset-acquisitions).
+Skill `fixed-asset-reports`. Description ("When will this be used"): "Use only for: fixed asset acquisitions: assets acquired in a period, the largest acquisitions, and acquisition totals per asset group, for one depreciation book. Do not use for: depreciation or disposals (not offered); the general ledger (ledger-reports)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent fixed asset reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-balances-and-fixed-asset-acquisitions).
 
 **Text:** [fixed-asset-reports.md](agent-texts/fixed-asset-reports.md)
 
 ## 2N. Report files Skill (draft, not tried)
 
-Skill `report-files`. Description ("When will this be used"): "Saving a report as a PDF, Excel, CSV, or Word file in the user's OneDrive and giving the link: export, save as, send me an Excel. Not for reading figures in the chat." Tool: the flow `Save finance report` ([setup](direct-setup.md#13-report-files-fin-38-to-fin-40)); the skill needs no other tool. Needs the roles of the report that is saved, for the company.
+Skill `report-files`. Description ("When will this be used"): "Use only for: saving a report as a PDF, Excel, CSV, or Word file in the user's OneDrive and giving the link: export, save as, send me an Excel. Do not use for: reading figures in the chat (the report skills); a small file of this answer (built-files)." Tool: the flow `Save finance report` ([setup](direct-setup.md#13-report-files-fin-38-to-fin-40)); the skill needs no other tool. Needs the roles of the report that is saved, for the company.
 
 **Text:** [report-files.md](agent-texts/report-files.md)
 
 ## 2O. Built files Skill (draft, not tried)
 
-Skill `built-files` (FIN-42). Description ("When will this be used"): "Making a small Excel, Word, or PDF file from figures already read in this chat, with the company logo: Excel, Word, or PDF of this answer. Not for large reports, CSV, or other formats; those use Report files." Tool: none. The agent's code builds the file. Setup: the Excel `logo-knowledge-test.xlsx` (sheet `Company logo`, logo at A1) is uploaded to the agent's **Knowledge**; the logo source is the model resource `FCC_FinReportLogo`; the knowledge file is kept in `Documents\FinanceAgent`, outside Git. Knowledge does not accept PNG, so the logo is carried inside an Excel file. Tested 2026-12-15: an Excel built by the agent carried the logo from this file. Word and PDF use the same image (extracted from the Excel); not yet tried.
+Skill `built-files` (FIN-42). Description ("When will this be used"): "Use only for: making a small Excel, Word, or PDF file from figures already read in this chat, with the company logo: Excel, Word, or PDF of this answer. Do not use for: large reports, CSV, or other formats (report-files)." Tool: none. The agent's code builds the file. Setup: the Excel `logo-knowledge-test.xlsx` (sheet `Company logo`, logo at A1) is uploaded to the agent's **Knowledge**; the logo source is the model resource `FCC_FinReportLogo`; the knowledge file is kept in `Documents\FinanceAgent`, outside Git. Knowledge does not accept PNG, so the logo is carried inside an Excel file. Tested 2026-12-15: an Excel built by the agent carried the logo from this file. Word and PDF use the same image (extracted from the Excel); not yet tried.
 
 Limits: the figures pass through the model, so this is for small results only (one page, `isComplete` true); the agent checks logo, row count, and totals before it answers and builds nothing if a check fails (author rule 2026-12-14). Everything else uses [Report files](#2n-report-files-skill-draft-not-tried).
 
 **Text:** [built-files.md](agent-texts/built-files.md)
+
+## 2P. Sales analysis Skill (draft, not tried)
+
+Skill `sales-analysis`. Description ("When will this be used"): "Use only for: posted sales and project revenue by year and month, top customers, best-selling and most profitable items, what each customer buys, sales by store, division, business unit or department, and comparison of companies; also management insights on sales. Do not use for: sales orders (sales-orders); customer balances (customer-reports); expenses (ledger-reports); stock (not offered)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent sales analysis reader** for each company, and the connector imported again (new dataset, `rankBy`, `dimensionName`). KWD comparison needs exchange rates to KWD in D365. Contract: [tool contracts](tool-contracts.md#runfinancialquery-sales-analysis-dataset).
+
+**Text:** [sales-analysis.md](agent-texts/sales-analysis.md)
+
+## 2Q. Exchange rates Skill (draft, not tried)
+
+Set up and published 2026-12-17: tool **Exchange rates and currency conversion** (end-user account, all inputs filled by AI) and Skill `exchange-rates`; `exchange-rates` is in the scope and routing lines of [main.md](agent-texts/main.md). Test pane: correct. Test account `fa-full`: 2 of 2 on 2026-12-17, after the operation was granted in the Finance Agent privileges ([testing](testing-and-release.md)).
+
+Skill `exchange-rates` (FIN-66, 2026-12-16), with the `getExchangeRates` tool (end-user authentication) and the companies/currencies/today tool. Common to every agent: each agent's connector offers the operation and each agent gets this Skill. Description, tools and text: [exchange-rates.md](agent-texts/exchange-rates.md).
 
 ## 3. Plan for long answers
 

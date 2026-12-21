@@ -22,6 +22,7 @@ public final class FCC_FinanceAgentVendorAgingResponse
     str calculationBasis;
     real totalOutstandingAmount;
     int totalInvoiceLineCount;
+    str correlationId;
 }
 ]]></Declaration>
 		<Methods>
@@ -189,6 +190,21 @@ public final class FCC_FinanceAgentVendorAgingResponse
     {
         totalInvoiceLineCount = _totalInvoiceLineCount;
         return totalInvoiceLineCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCorrelationId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The id of the request log row of this call (FIN-54).
+    /// </summary>
+    [DataMember('correlationId')]
+    public str parmCorrelationId(str _correlationId = correlationId)
+    {
+        correlationId = _correlationId;
+        return correlationId;
     }
 
 ]]></Source>

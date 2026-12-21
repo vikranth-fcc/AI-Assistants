@@ -1,6 +1,6 @@
 # Agent operations: cost, speed, and tracking
 
-> Status: **D365 changes deployed to DEV; instructions not pasted into the agents; no usable baseline yet**, 2026-12-09. Applies to the Finance Agent and the HR Agent.
+> Status: **D365 changes deployed to DEV; instructions not pasted into the agents; no usable baseline yet**, 2026-12-17. Applies to the Finance Agent and the HR Agent.
 
 ## 1. Cost and speed
 
@@ -32,6 +32,7 @@ Fewer tool calls and less text help both.
 | Question | Where | State |
 |---|---|---|
 | Who called which operation, company, outcome, rows | `FCC_AgentAuditLog`, both agents | Deployed to DEV |
+| Which agent text version built a query, and which log row answers a reply | Finance: `Text=<version>;` in `Detail` from `agentTextVersion`; every Finance response returns the row's `correlationId`, and the agent gives it to the user when a call fails (FIN-54) | Deployed to DEV 2026-12-17; the connector and `main.md` still to be re-imported and pasted |
 | Time spent in D365 per call (`DurationMs`) | Same table | Deployed to DEV; X++ tests passed; recorded for real Finance agent calls on 2026-12-08 |
 | Viewing the log | **System administration → Agent request log** (read-only, newest first); role **Agent request log reader** (all companies) | Deployed; screen checked, role not assigned |
 | Retention | **System administration → Delete old agent log entries**: the person running it states the days to keep (at least 30). Nothing is scheduled and there is no default | Deployed; never run on real rows. **Author review:** retention period and who gets the reader role |

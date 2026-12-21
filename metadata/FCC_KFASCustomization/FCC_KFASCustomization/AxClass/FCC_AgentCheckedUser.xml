@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentCheckedUser</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The user whose agent roles the guards read: the signed-in user. A test can name a stand-in user for its open
+/// transaction, so that no test ever gives or removes roles of a real user (FIN-70). A stand-in is honored only while
+/// a transaction is open, only with the prefix FCCTEST, and only when no user with that id exists.
+/// </summary>
+internal final class FCC_AgentCheckedUser
+{
+    private const str CacheOwner = 'FCC_AgentCheckedUser';
+    private const str CacheKey = 'standIn';
+    private const str Prefix = 'FCCTEST';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>current</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The signed-in user, or the stand-in of the open test transaction.
+    /// </summary>
+    public static UserId current()
+    {
+        SysGlobalCache cache = appl.globalCache();
+
+        if (appl.ttsLevel() > 0 && cache.isSet(CacheOwner, CacheKey))
+        {
+            UserId standIn = cache.get(CacheOwner, CacheKey);
+
+            if (FCC_AgentCheckedUser::isStandIn(standIn))
+            {
+                return standIn;
+            }
+        }
+
+        return curUserId();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>useStandIn</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Tests only: the guards read the roles of the stand-in until <c>clearStandIn</c> or the end of the transaction.
+    /// </summary>
+    public static void useStandIn(UserId _userId)
+    {
+        if (appl.ttsLevel() == 0 || !FCC_AgentCheckedUser::isStandIn(_userId))
+        {
+            throw error('A stand-in user is only for tests, inside a transaction, with an id that is no real user.');
+        }
+
+        appl.globalCache().set(CacheOwner, CacheKey, _userId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clearStandIn</Name>
+				<Source><![CDATA[
+    public static void clearStandIn()
+    {
+        appl.globalCache().remove(CacheOwner, CacheKey);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isStandIn</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True for an id with the test prefix that no user has.
+    /// </summary>
+    public static boolean isStandIn(UserId _userId)
+    {
+        UserInfo userInfo;
+
+        if (!_userId || !strStartsWith(_userId, Prefix))
+        {
+            return false;
+        }
+
+        select firstonly RecId from userInfo
+            where userInfo.id == _userId;
+
+        return !userInfo.RecId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

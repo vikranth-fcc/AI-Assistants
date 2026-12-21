@@ -6,6 +6,8 @@
 /// <summary>
 /// Tests of the shared request log and its retention cleanup.
 /// </summary>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
 class FCC_AgentAuditLogTest extends SysTestCase
 {
 }
