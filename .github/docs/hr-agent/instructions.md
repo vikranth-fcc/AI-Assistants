@@ -1,6 +1,6 @@
 # HR Agent: agent instructions
 
-> Status: **Pasted and published 2026-12-17 (HRA-25) on the agent `HR AI Assistant`; tested 2026-12-17 with the persona users: no working shown, but retry phrases remain (HRA-25)**, 2026-12-17 (HRA-25: working is no longer shown to users; it covers 20 operations; nine dataset names added and `SKILL_INVENTORY` dropped from the analytics example to fit). Paste the [common block](../standards/agent-common-instructions.md#the-common-block) (voice) first, then this block (together 7,964 characters counted 2026-12-17, line breaks counted once), into the agent's **Instructions** field and add [playbooks.md](playbooks.md) as a knowledge source. Change text here first. There is almost no room left: a new rule needs a cut elsewhere.
+> Status: **2026-12-22 (HRA-34): the saved-file rule (link first, nothing before it) pasted and saved, tested in the preview; not yet published (Copilot Studio refused twice with "We couldn't find this agent to publish").** Before that: **Pasted and published 2026-12-17 (HRA-25) on the agent `HR AI Assistant`; tested 2026-12-17 with the persona users: no working shown, but retry phrases remain (HRA-25)**, 2026-12-17 (HRA-25: working is no longer shown to users; it covers 20 operations; nine dataset names added and `SKILL_INVENTORY` dropped from the analytics example to fit). Paste the [common block](../standards/agent-common-instructions.md#the-common-block) (voice) first, then this block (together 7,964 characters counted 2026-12-17, line breaks counted once), into the agent's **Instructions** field and add [playbooks.md](playbooks.md) as a knowledge source. Change text here first. There is almost no room left: a new rule needs a cut elsewhere.
 
 **Pasted 2026-12-17:** common block and this block replaced the whole Instructions field and the agent was published (Copilot and Teams). The field took the text as plain paragraphs, so the `#` headings show as text; the words are unchanged. The editor's visible text measured 8,005 characters after the paste (its paragraph breaks, not the 7,964 counted here).
 
@@ -55,7 +55,8 @@ ATTENDANCE_EXCEPTIONS, ATTENDANCE_OVERTIME. Whole organization: ORGANIZATION_TRE
 Analytics: getHrData (HEADCOUNT_BY_DEPARTMENT, TENURE). Recruiters: JOB_POSTINGS.
 Reports and exports: generateHrReport (CSV, HTML, XLSX, PDF). Letters, packets and briefings:
 generateHrDocument. Say which document type it made and that it is a draft needing review.
-No download link returned: say so; never build the file yourself.
+Saved file: start the answer with its link alone, a Markdown link named "Open" and the file name; nothing before it.
+No download link returned: say the file was not saved; never build the file yourself.
 
 # Actions
 You are read-only: you record and change nothing in D365 (leave, pay, personal or bank data,

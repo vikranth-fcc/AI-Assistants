@@ -206,7 +206,7 @@ Flow `Save HR report`, a tool of the agent, published 2026-12-17.
 | Identity | **Run-only users: both connections set to "Provided by run-only user".** The default uses the maker's connection, which would give every user the maker's D365 rights. Check this setting after every change of the flow |
 | Run history | Secure outputs on the trigger and secure inputs and outputs on the D365 and OneDrive steps; no HR data is shown |
 
-Tested as the DEV administrator in `USMF`: headcount by department as CSV, HTML, XLSX, and PDF, an employment verification letter, and a failing report. **Not tested:** a second user, and Arabic text (no Arabic data in DEV). The flow is in the default solution, not yet in a solution of its own.
+**Checked 2026-12-22 (HRA-34):** each D365 field has a fallback (dates and filter empty text, format XLSX, page 1), so the empty-number and list faults of the Finance report flow (FIN-39) do not occur here; nothing in the flow changed. Tested as the DEV administrator in `USMF`: headcount by department as CSV, HTML, XLSX, and PDF, an employment verification letter, and a failing report. **Not tested:** a second user, and Arabic text (no Arabic data in DEV). The flow is in the default solution, not yet in a solution of its own.
 
 ## Escalation notice flow
 

@@ -44,6 +44,8 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ### Changes
 
+- **HR saved files show their link first** (2026-12-22, HRA-34, author request "fix the HR report flow the same way"): the flow `Save HR report` was checked and needs no change (every D365 field has a fallback). The HR text now says a saved file's answer starts with its link alone, nothing before it, and that no link means the file was not saved. Pasted and saved; in the Copilot Studio preview a headcount Excel answer began with the link. **Not yet published**: Copilot Studio refused twice ("We couldn't find this agent to publish"). The chat window fixes FIN-72 (bare links clickable) and FIN-74 (dropped working notes removed) are in the shared script on `claude/backlog-build` and already apply to the HR window in DEV.
+
 - **HR agent no longer shows its working** (2026-12-17, HRA-25, text only, **not pasted**): the "For every request" list became silent working and the answer format forbids plans, steps, tool, operation and dataset names, parameters and error codes (a Teams greeting had shown "Step 1 ... I'll call getUserContext"). Common block unchanged. **Open:** paste, publish, retest in Teams; the channel's own "Calling ..." progress line is not agent text.
 
 - **HR payroll breakdown and workbook widths** (2026-12-17, source only; compiled with 0 errors, **not deployed**): `payrollBreakdown` no longer reads past the end of its series key when a line has no description (HRA-11, likely cause of the HTTP 500); new test `payrollBreakdownReadsPostedStatementLines`; workbook columns get fixed widths (HRA-04). The request log menu item (HRA-21) was checked and is correct in source and DEV. **Open:** deploy and retry.
