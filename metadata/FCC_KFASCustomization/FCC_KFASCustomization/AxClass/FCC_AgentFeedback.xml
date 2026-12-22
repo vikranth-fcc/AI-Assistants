@@ -1,0 +1,202 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentFeedback</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The feedback loop of the agents (FIN-56): the user's Helpful or Not helpful on an answer in the chat window,
+/// and the weekly review of the request log. The review counts the questions by outcome and lists the questions
+/// to read: refused, failed, unanswered, and marked Not helpful, newest first. Checks are deterministic; the
+/// agent does not judge its own answers.
+/// </summary>
+internal final class FCC_AgentFeedback
+{
+    internal const str Operation = 'Feedback';
+    internal const str Helpful = 'Helpful';
+    internal const str NotHelpful = 'NotHelpful';
+    internal const int ReviewDays = 7;
+    internal const int ReviewSize = 20;
+    private const int MaxText = 8000;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>record</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Writes one feedback line with the question and the answer the user rated. Returns false, and writes
+    /// nothing, for an unknown agent or rating.
+    /// </summary>
+    internal static boolean record(str _agent, str _rating, str _question, str _answer)
+    {
+        if ((_agent != 'Finance' && _agent != 'HR') || (_rating != Helpful && _rating != NotHelpful))
+        {
+            return false;
+        }
+
+        FCC_AgentAuditLog::record(
+            _agent,
+            Operation,
+            curExt(),
+            _rating,
+            0,
+            '',
+            '',
+            '',
+            'Assistant',
+            '',
+            0,
+            subStr(_question, 1, MaxText),
+            subStr(_answer, 1, MaxText));
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>needsReview</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether a log line belongs in the review: a chat question that was refused, failed, timed out, or got no
+    /// reply, and every answer the user marked Not helpful.
+    /// </summary>
+    internal static boolean needsReview(str _operation, str _outcome)
+    {
+        if (_operation == Operation)
+        {
+            return _outcome == NotHelpful;
+        }
+
+        return _operation == 'ChatTurn'
+            && (_outcome == 'Refused' || _outcome == 'NoReply' || _outcome == 'Timeout' || _outcome == 'Error');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>counts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Chat questions and feedback of one agent in a period, counted by 'Operation.Outcome'
+    /// (for example 'ChatTurn.Refused' or 'Feedback.Helpful').
+    /// </summary>
+    internal static Map counts(str _agent, utcdatetime _from, utcdatetime _to)
+    {
+        Map                 result = new Map(Types::String, Types::Integer);
+        FCC_AgentAuditLog   log;
+
+        while select count(RecId) from log
+            group by log.Operation, log.Outcome
+            where log.Agent == _agent
+               && log.CreatedDateTime >= _from
+               && log.CreatedDateTime <= _to
+               && (log.Operation == 'ChatTurn' || log.Operation == Operation)
+        {
+            result.insert(log.Operation + '.' + log.Outcome, any2Int(log.RecId));
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sample</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The log lines to read in the review, newest first, at most _size.
+    /// </summary>
+    internal static List sample(str _agent, utcdatetime _from, utcdatetime _to, int _size)
+    {
+        List                result = new List(Types::Int64);
+        FCC_AgentAuditLog   log;
+
+        if (_size <= 0)
+        {
+            return result;
+        }
+
+        while select RecId, Operation, Outcome from log
+            order by log.CreatedDateTime desc, log.RecId desc
+            where log.Agent == _agent
+               && log.CreatedDateTime >= _from
+               && log.CreatedDateTime <= _to
+               && (log.Operation == 'ChatTurn' || log.Operation == Operation)
+        {
+            if (FCC_AgentFeedback::needsReview(log.Operation, log.Outcome))
+            {
+                result.addEnd(log.RecId);
+
+                if (result.elements() >= _size)
+                {
+                    break;
+                }
+            }
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countOf</Name>
+				<Source><![CDATA[
+    private static int countOf(Map _counts, str _key)
+    {
+        return _counts.exists(_key) ? _counts.lookup(_key) : 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The weekly review: for each agent, the last seven days by outcome, then the questions to read.
+    /// The log holds question text, so only a system administrator runs it.
+    /// </summary>
+    public static void main(Args _args)
+    {
+        if (!isSystemAdministrator())
+        {
+            throw error('Only a system administrator can review the agent questions.');
+        }
+
+        utcdatetime periodEnd = DateTimeUtil::utcNow();
+        utcdatetime periodStart = DateTimeUtil::addDays(periodEnd, -ReviewDays);
+        container agents = ['Finance', 'HR'];
+
+        for (int i = 1; i <= conLen(agents); i++)
+        {
+            str agent = conPeek(agents, i);
+            Map counts = FCC_AgentFeedback::counts(agent, periodStart, periodEnd);
+            int answered = FCC_AgentFeedback::countOf(counts, 'ChatTurn.Answered');
+            int refused = FCC_AgentFeedback::countOf(counts, 'ChatTurn.Refused');
+            int failed = FCC_AgentFeedback::countOf(counts, 'ChatTurn.NoReply')
+                + FCC_AgentFeedback::countOf(counts, 'ChatTurn.Timeout')
+                + FCC_AgentFeedback::countOf(counts, 'ChatTurn.Error');
+            int helpfulCount = FCC_AgentFeedback::countOf(counts, 'Feedback.' + Helpful);
+            int notHelpfulCount = FCC_AgentFeedback::countOf(counts, 'Feedback.' + NotHelpful);
+
+            setPrefix(strFmt('%1 agent, last %2 days', agent, ReviewDays));
+            info(strFmt('Questions: %1 answered, %2 refused, %3 failed or unanswered. Feedback: %4 helpful, %5 not helpful.',
+                answered, refused, failed, helpfulCount, notHelpfulCount));
+
+            ListEnumerator lines = FCC_AgentFeedback::sample(agent, periodStart, periodEnd, ReviewSize).getEnumerator();
+            while (lines.moveNext())
+            {
+                FCC_AgentAuditLog log;
+                select firstonly CreatedDateTime, Outcome, QuestionText from log
+                    where log.RecId == lines.current();
+                warning(strFmt('%1 %2: %3', log.CreatedDateTime, log.Outcome, subStr(log.QuestionText, 1, 200)));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

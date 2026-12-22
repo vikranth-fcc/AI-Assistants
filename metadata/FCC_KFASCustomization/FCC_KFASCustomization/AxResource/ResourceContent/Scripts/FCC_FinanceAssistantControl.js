@@ -24,7 +24,7 @@
     // Longest question the window sends. Longer text is never cut: the window shows a warning and does not send.
     var MAX_INPUT = 8000;
     // An answer that declines the question; counted as Refused in the request log (a hint, not a judgment).
-    var REFUSAL = /\b(I can(?:'|\u2019)?t|I cannot|I am unable|I'm unable|unable to|not able to|I only show|I don(?:'|\u2019)t have access|isn(?:'|\u2019)t available)/i;
+    var REFUSAL = /\b(I can(?:'|\u2019)?t|I cannot|I couldn(?:'|\u2019)?t|I could not|I am unable|I'm unable|unable to|not able to|I only show|I don(?:'|\u2019)t have access|isn(?:'|\u2019)t available)/i;
     var DRAG_THRESHOLD_PX = 5;
     var LAUNCHER_GAP_PX = 12;
     // The smallest window the user can choose, and the height below which the picture shrinks.
@@ -93,7 +93,10 @@
                 "linkBroken": "{text} (this file link does not work here)",
                 "cardUnsupported": "Part of this reply needs a form, sign-in, or connection that cannot be completed here. Open the {agent} in Copilot Studio or Teams to complete it, then ask again. (Item type: {type})",
                 "typeUnknown": "unknown",
-                "openLink": "Open"
+                "openLink": "Open",
+                "helpful": "Helpful",
+                "notHelpful": "Not helpful",
+                "feedbackThanks": "Thank you. Your rating is saved with this answer for the weekly review."
             },
             "ar": {
                 "dragToMove": "{title} (\u0627\u0633\u062d\u0628 \u0644\u0644\u062a\u062d\u0631\u064a\u0643)",
@@ -142,7 +145,10 @@
                 "linkBroken": "{text} (\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0644\u0641 \u0647\u0630\u0627 \u0644\u0627 \u064a\u0639\u0645\u0644 \u0647\u0646\u0627)",
                 "cardUnsupported": "\u062c\u0632\u0621 \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u0631\u062f \u064a\u062d\u062a\u0627\u062c \u0625\u0644\u0649 \u0646\u0645\u0648\u0630\u062c \u0623\u0648 \u062a\u0633\u062c\u064a\u0644 \u062f\u062e\u0648\u0644 \u0623\u0648 \u0627\u062a\u0635\u0627\u0644 \u0644\u0627 \u064a\u0645\u0643\u0646 \u0625\u0643\u0645\u0627\u0644\u0647 \u0647\u0646\u0627. \u0627\u0641\u062a\u062d {agent} \u0641\u064a Copilot Studio \u0623\u0648 Teams \u0644\u0625\u0643\u0645\u0627\u0644\u0647\u060c \u062b\u0645 \u0627\u0633\u0623\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649. (\u0646\u0648\u0639 \u0627\u0644\u0639\u0646\u0635\u0631: {type})",
                 "typeUnknown": "\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641",
-                "openLink": "\u0641\u062a\u062d"
+                "openLink": "\u0641\u062a\u062d",
+                "helpful": "\u0645\u0641\u064a\u062f",
+                "notHelpful": "\u063a\u064a\u0631 \u0645\u0641\u064a\u062f",
+                "feedbackThanks": "\u0634\u0643\u0631\u064b\u0627 \u0644\u0643. \u062a\u0645 \u062d\u0641\u0638 \u062a\u0642\u064a\u064a\u0645\u0643 \u0645\u0639 \u0647\u0630\u0647 \u0627\u0644\u0625\u062c\u0627\u0628\u0629 \u0644\u0644\u0645\u0631\u0627\u062c\u0639\u0629 \u0627\u0644\u0623\u0633\u0628\u0648\u0639\u064a\u0629."
             },
             "hi": {
                 "dragToMove": "{title} (\u0916\u093f\u0938\u0915\u093e\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f \u0916\u0940\u0902\u091a\u0947\u0902)",
@@ -191,7 +197,10 @@
                 "linkBroken": "{text} (\u092f\u0939 \u092b\u093c\u093e\u0907\u0932 \u0932\u093f\u0902\u0915 \u092f\u0939\u093e\u0901 \u0915\u093e\u092e \u0928\u0939\u0940\u0902 \u0915\u0930\u0924\u093e)",
                 "cardUnsupported": "\u0907\u0938 \u091c\u0935\u093e\u092c \u0915\u0947 \u090f\u0915 \u0939\u093f\u0938\u094d\u0938\u0947 \u0915\u0947 \u0932\u093f\u090f \u092b\u093c\u0949\u0930\u094d\u092e, \u0938\u093e\u0907\u0928-\u0907\u0928 \u092f\u093e \u0915\u0928\u0947\u0915\u094d\u0936\u0928 \u091a\u093e\u0939\u093f\u090f \u091c\u094b \u092f\u0939\u093e\u0901 \u092a\u0942\u0930\u093e \u0928\u0939\u0940\u0902 \u0939\u094b \u0938\u0915\u0924\u093e\u0964 \u0909\u0938\u0947 \u092a\u0942\u0930\u093e \u0915\u0930\u0928\u0947 \u0915\u0947 \u0932\u093f\u090f Copilot Studio \u092f\u093e Teams \u092e\u0947\u0902 {agent} \u0916\u094b\u0932\u0947\u0902, \u092b\u093f\u0930 \u0926\u094b\u092c\u093e\u0930\u093e \u092a\u0942\u091b\u0947\u0902\u0964 (\u0906\u0907\u091f\u092e \u0915\u093e \u092a\u094d\u0930\u0915\u093e\u0930: {type})",
                 "typeUnknown": "\u0905\u091c\u094d\u091e\u093e\u0924",
-                "openLink": "\u0916\u094b\u0932\u0947\u0902"
+                "openLink": "\u0916\u094b\u0932\u0947\u0902",
+                "helpful": "\u0909\u092a\u092f\u094b\u0917\u0940",
+                "notHelpful": "\u0909\u092a\u092f\u094b\u0917\u0940 \u0928\u0939\u0940\u0902",
+                "feedbackThanks": "\u0927\u0928\u094d\u092f\u0935\u093e\u0926\u0964 \u0906\u092a\u0915\u0940 \u0930\u0947\u091f\u093f\u0902\u0917 \u0938\u093e\u092a\u094d\u0924\u093e\u0939\u093f\u0915 \u0938\u092e\u0940\u0915\u094d\u0937\u093e \u0915\u0947 \u0932\u093f\u090f \u0907\u0938 \u0909\u0924\u094d\u0924\u0930 \u0915\u0947 \u0938\u093e\u0925 \u0938\u0939\u0947\u091c\u0940 \u0917\u0908 \u0939\u0948\u0964"
             },
             "te": {
                 "dragToMove": "{title} (\u0c15\u0c26\u0c3f\u0c32\u0c3f\u0c02\u0c1a\u0c21\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c32\u0c3e\u0c17\u0c02\u0c21\u0c3f)",
@@ -240,7 +249,10 @@
                 "linkBroken": "{text} (\u0c08 \u0c2b\u0c48\u0c32\u0c4d \u0c32\u0c3f\u0c02\u0c15\u0c4d \u0c07\u0c15\u0c4d\u0c15\u0c21 \u0c2a\u0c28\u0c3f \u0c1a\u0c47\u0c2f\u0c26\u0c41)",
                 "cardUnsupported": "\u0c08 \u0c38\u0c2e\u0c3e\u0c27\u0c3e\u0c28\u0c02\u0c32\u0c4b \u0c12\u0c15 \u0c2d\u0c3e\u0c17\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c2b\u0c3e\u0c30\u0c02, \u0c38\u0c48\u0c28\u0c4d-\u0c07\u0c28\u0c4d \u0c32\u0c47\u0c26\u0c3e \u0c15\u0c28\u0c46\u0c15\u0c4d\u0c37\u0c28\u0c4d \u0c05\u0c35\u0c38\u0c30\u0c02, \u0c05\u0c26\u0c3f \u0c07\u0c15\u0c4d\u0c15\u0c21 \u0c2a\u0c42\u0c30\u0c4d\u0c24\u0c3f \u0c15\u0c3e\u0c26\u0c41. \u0c2a\u0c42\u0c30\u0c4d\u0c24\u0c3f \u0c1a\u0c47\u0c2f\u0c21\u0c3e\u0c28\u0c3f\u0c15\u0c3f Copilot Studio \u0c32\u0c47\u0c26\u0c3e Teams\u0c32\u0c4b {agent} \u0c24\u0c46\u0c30\u0c3f\u0c1a\u0c3f, \u0c2e\u0c33\u0c4d\u0c32\u0c40 \u0c05\u0c21\u0c17\u0c02\u0c21\u0c3f. (\u0c10\u0c1f\u0c2e\u0c4d \u0c30\u0c15\u0c02: {type})",
                 "typeUnknown": "\u0c24\u0c46\u0c32\u0c3f\u0c2f\u0c26\u0c41",
-                "openLink": "\u0c24\u0c46\u0c30\u0c41\u0c35\u0c41"
+                "openLink": "\u0c24\u0c46\u0c30\u0c41\u0c35\u0c41",
+                "helpful": "\u0c09\u0c2a\u0c2f\u0c4b\u0c17\u0c15\u0c30\u0c02",
+                "notHelpful": "\u0c09\u0c2a\u0c2f\u0c4b\u0c17\u0c15\u0c30\u0c02 \u0c15\u0c3e\u0c26\u0c41",
+                "feedbackThanks": "\u0c27\u0c28\u0c4d\u0c2f\u0c35\u0c3e\u0c26\u0c3e\u0c32\u0c41. \u0c2e\u0c40 \u0c30\u0c47\u0c1f\u0c3f\u0c02\u0c17\u0c4d \u0c35\u0c3e\u0c30\u0c2a\u0c41 \u0c38\u0c2e\u0c40\u0c15\u0c4d\u0c37 \u0c15\u0c4b\u0c38\u0c02 \u0c08 \u0c38\u0c2e\u0c3e\u0c27\u0c3e\u0c28\u0c02\u0c24\u0c4b \u0c38\u0c47\u0c35\u0c4d \u0c1a\u0c47\u0c2f\u0c2c\u0c21\u0c3f\u0c02\u0c26\u0c3f."
             },
             "ml": {
                 "dragToMove": "{title} (\u0d28\u0d40\u0d15\u0d4d\u0d15\u0d3e\u0d7b \u0d35\u0d32\u0d3f\u0d1a\u0d4d\u0d1a\u0d3f\u0d1f\u0d41\u0d15)",
@@ -289,7 +301,10 @@
                 "linkBroken": "{text} (\u0d08 \u0d2b\u0d2f\u0d7d \u0d32\u0d3f\u0d19\u0d4d\u0d15\u0d4d \u0d07\u0d35\u0d3f\u0d1f\u0d46 \u0d2a\u0d4d\u0d30\u0d35\u0d7c\u0d24\u0d4d\u0d24\u0d3f\u0d15\u0d4d\u0d15\u0d3f\u0d32\u0d4d\u0d32)",
                 "cardUnsupported": "\u0d08 \u0d2e\u0d31\u0d41\u0d2a\u0d1f\u0d3f\u0d2f\u0d41\u0d1f\u0d46 \u0d12\u0d30\u0d41 \u0d2d\u0d3e\u0d17\u0d24\u0d4d\u0d24\u0d3f\u0d28\u0d4d \u0d07\u0d35\u0d3f\u0d1f\u0d46 \u0d2a\u0d42\u0d7c\u0d24\u0d4d\u0d24\u0d3f\u0d2f\u0d3e\u0d15\u0d4d\u0d15\u0d3e\u0d28\u0d3e\u0d15\u0d3e\u0d24\u0d4d\u0d24 \u0d2b\u0d4b\u0d02, \u0d38\u0d48\u0d7b-\u0d07\u0d7b \u0d05\u0d32\u0d4d\u0d32\u0d46\u0d19\u0d4d\u0d15\u0d3f\u0d7d \u0d15\u0d23\u0d15\u0d4d\u0d37\u0d7b \u0d06\u0d35\u0d36\u0d4d\u0d2f\u0d2e\u0d3e\u0d23\u0d4d. \u0d05\u0d24\u0d4d \u0d2a\u0d42\u0d7c\u0d24\u0d4d\u0d24\u0d3f\u0d2f\u0d3e\u0d15\u0d4d\u0d15\u0d3e\u0d7b Copilot Studio-\u0d2f\u0d3f\u0d32\u0d4b Teams-\u0d32\u0d4b {agent} \u0d24\u0d41\u0d31\u0d28\u0d4d\u0d28\u0d4d, \u0d35\u0d40\u0d23\u0d4d\u0d1f\u0d41\u0d02 \u0d1a\u0d4b\u0d26\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d15. (\u0d07\u0d28\u0d24\u0d4d\u0d24\u0d3f\u0d28\u0d4d\u0d31\u0d46 \u0d24\u0d30\u0d02: {type})",
                 "typeUnknown": "\u0d05\u0d31\u0d3f\u0d2f\u0d3f\u0d32\u0d4d\u0d32",
-                "openLink": "\u0d24\u0d41\u0d31\u0d15\u0d4d\u0d15\u0d41\u0d15"
+                "openLink": "\u0d24\u0d41\u0d31\u0d15\u0d4d\u0d15\u0d41\u0d15",
+                "helpful": "\u0d09\u0d2a\u0d15\u0d3e\u0d30\u0d2a\u0d4d\u0d30\u0d26\u0d02",
+                "notHelpful": "\u0d09\u0d2a\u0d15\u0d3e\u0d30\u0d2a\u0d4d\u0d30\u0d26\u0d2e\u0d32\u0d4d\u0d32",
+                "feedbackThanks": "\u0d28\u0d28\u0d4d\u0d26\u0d3f. \u0d28\u0d3f\u0d19\u0d4d\u0d19\u0d33\u0d41\u0d1f\u0d46 \u0d31\u0d47\u0d31\u0d4d\u0d31\u0d3f\u0d02\u0d17\u0d4d \u0d2a\u0d4d\u0d30\u0d24\u0d3f\u0d35\u0d3e\u0d30 \u0d05\u0d35\u0d32\u0d4b\u0d15\u0d28\u0d24\u0d4d\u0d24\u0d3f\u0d28\u0d3e\u0d2f\u0d3f \u0d08 \u0d09\u0d24\u0d4d\u0d24\u0d30\u0d24\u0d4d\u0d24\u0d4b\u0d1f\u0d4a\u0d2a\u0d4d\u0d2a\u0d02 \u0d38\u0d02\u0d30\u0d15\u0d4d\u0d37\u0d3f\u0d1a\u0d4d\u0d1a\u0d41."
             }
         },
         "profiles": {
@@ -1154,14 +1169,25 @@
         return anchor;
     }
 
-    // Bold text and links only; everything else stays plain text.
+    // Bold, italics (*text* only: underscores appear in account numbers), and links;
+    // everything else stays plain text. An italic run must start and end next to a
+    // non-space, so "2 * 3 * 4" stays as it is.
+    // A bare https:// address also becomes a link, so a report link can always be opened;
+    // punctuation that ends the sentence stays outside it.
     function appendInline(parent, text) {
-        var pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+        var pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\*(?=[^\s*])([^*\n]*[^\s*])\*(?!\*)|(https:\/\/[^\s<>()\[\]"]+)/g;
         var last = 0;
         var match;
         while ((match = pattern.exec(text)) !== null) {
             parent.appendChild(document.createTextNode(text.slice(last, match.index)));
-            parent.appendChild(match[1] !== undefined ? element('strong', '', match[1]) : link(match[2], match[3]));
+            if (match[5] !== undefined) {
+                var address = match[5].replace(/[.,;:!?']+$/, '');
+                parent.appendChild(link(address, address));
+                parent.appendChild(document.createTextNode(match[5].slice(address.length)));
+            } else {
+                parent.appendChild(match[1] !== undefined ? element('strong', '', match[1]) :
+                    match[4] !== undefined ? element('em', '', match[4]) : link(match[2], match[3]));
+            }
             last = pattern.lastIndex;
         }
         parent.appendChild(document.createTextNode(text.slice(last)));
@@ -2528,8 +2554,44 @@
                         say(T('noReply'), 'error');
                     }
                     avatar.set(answered ? 'happy' : 'idle');
+                    if (answered) {
+                        offerFeedback(text, lastAnswer);
+                    }
                 }
                 ready();
+            }
+
+            // Helpful or Not helpful under each answer (FIN-56): one choice, saved with the question and the answer
+            // in the D365 request log for the weekly review. Shown only where D365 can store it.
+            function offerFeedback(question, answer) {
+                if (typeof config.logFeedback !== 'function') {
+                    return;
+                }
+                var row = log.appendChild(element('div', 'fcc-fa-feedback'));
+                [['Helpful', '\uD83D\uDC4D', 'helpful'], ['NotHelpful', '\uD83D\uDC4E', 'notHelpful']].forEach(function (choice) {
+                    var button = row.appendChild(element('button', '', choice[1]));
+                    button.type = 'button';
+                    button.title = T(choice[2]);
+                    button.setAttribute('aria-label', T(choice[2]));
+                    button.setAttribute('aria-pressed', 'false');
+                    button.setAttribute('data-rating', choice[0]);
+                    button.addEventListener('click', function () {
+                        if (row.classList.contains('fcc-fa-rated')) {
+                            return;
+                        }
+                        row.classList.add('fcc-fa-rated');
+                        button.setAttribute('aria-pressed', 'true');
+                        Array.prototype.forEach.call(row.querySelectorAll('button'), function (b) { b.disabled = true; });
+                        row.appendChild(element('span', 'fcc-fa-feedback-note', T('feedbackThanks')));
+                        try {
+                            config.logFeedback(config.profile || 'finance', choice[0], String(question).slice(0, 8000),
+                                String(answer).slice(0, 8000));
+                        } catch (ignored) {
+                            // A log failure never disturbs the conversation.
+                        }
+                    });
+                });
+                scroll();
             }
 
             // One line per question in the D365 request log: the question and the last answer text (both agents,
@@ -2829,12 +2891,17 @@
                     // The X++ command LogTurn of the control writes the request log.
                     $dyn.callFunction(self.LogTurn, self, [profile, outcome, durationMs, answerChars, question, answer]);
                 },
+                logFeedback: function (profile, rating, question, answer) {
+                    // The X++ command LogFeedback of the control writes the feedback line (FIN-56).
+                    $dyn.callFunction(self.LogFeedback, self, [profile, rating, question, answer]);
+                },
                 idleTimeoutMinutes: data.IdleTimeoutMinutes ? $dyn.value(data.IdleTimeoutMinutes) : 0
             });
         };
         $dyn.controls.FCC_FinanceAssistantControl.prototype = $dyn.extendPrototype($dyn.ui.Control.prototype, {
             // Placeholder of the X++ command with the same name (FormCommandAttribute).
-            LogTurn: function () { }
+            LogTurn: function () { },
+            LogFeedback: function () { }
         });
     }
 

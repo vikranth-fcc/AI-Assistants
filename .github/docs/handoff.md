@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-17. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-22. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -19,19 +19,34 @@
 
 ## Repository state
 
-Checked on 2026-12-05.
+Checked on 2026-12-22.
 
 | Item | State |
 |---|---|
-| `main` | Includes the work up to pull request 17 (payment review documentation), 2026-12-04 |
-| Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** (411 files) after the minimum age and petty cash deployment of 2026-12-11; 173 of 173 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. One backup is kept (2026-12-14): `Documents\FinanceAgent\backup-20261214-1800-reportfile`, taken before the report files deployment (FIN-38); source identical (423 files) and 202 of 202 model X++ tests passed after it; backup names elsewhere in the documents are records of past runs |
+| `main` | Includes the work up to pull request 23 (report files and consultant answers) |
+| Current branch | `claude/backlog-build`, pushed, not merged to `main` |
+| Package store compared with the repository (2026-12-22) | Three differences: `FCC_HrAgentCatalog.xml`, `FCC_HrAgentCatalogServiceTest.xml`, `FCC_HrAgentOrgData.xml`, HR work from the [HR worktree](#starting-a-new-window), not this branch; do not run `sync-model.ps1 Export` from this branch until it is committed there. The chat-window script is the same in the repository, the package store, and `WebRoot` |
+| Backups on the VM (2026-12-22) | `Documents\FinanceAgent\backup-20261222-fin56` |
+| DEV compared with the repository, 2026-12-14 | **Source identical** (411 files) after the minimum age and petty cash deployment of 2026-12-11; 173 of 173 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. Backups of that time are removed; see the row above |
 
 On another computer, clone the repository and check out `main`.
 
 ## Next work
 
 All open items are listed in the [backlog](backlog.md). This table adds deployment and test detail for the current workstreams.
+
+**Work of 2026-12-22** (detail in the [release notes](release-notes.md) and the backlog rows named):
+
+| Item | State | Next |
+|---|---|---|
+| Finance Agent text | **Published 2026-12-22, 08:01, text `FA-2026-12-22.3`** (publishing was refused three times in the morning, then went through). It carries FIN-13 key figures, FIN-54 version marker (seen in the request log), FIN-71 thousands separators (seen in the D365 window) and the FIN-52 route of a plain cash balance to bank-reports. The Instructions field kept all 9,877 characters; 123 are left before 10,000 | Any new rule needs a cut elsewhere; FIN-52: decide the other overlapping routes |
+| FIN-13 key figures | Golden question G01 passes in the D365 window | Finance owner: approve BR-36 and compare the figures |
+| FIN-54 version marker | `Text=FA-2026-12-22.3;` logged on published calls | Author: see a correlationId on a failed call |
+| FIN-56 ratings, weekly review, golden set | Deployed to DEV; ratings saved; "I couldn't" answers logged as Refused. Golden set on the published text: G02 to G05 passed in the full run, G01, G06 and G07 after the FIN-52 fix (G07 had routed to key figures). Run as the administrator, a new chat per question ([run record](finance-agent/testing-and-release.md)) | Author: add questions and finance-owner reference values (FIN-68); decide who runs it weekly |
+| GEN-08 executive deck | `finance-agent/assets/finance-agent-executive-demo.pptx`; screenshots retaken after author feedback at 7.5 × 5 in (slides 4–6, chat window set to 3:2 before capture) and 6 × 5 in (slide 13, Teams). DEV, USMF, taken as the administrator | Author: look through the slides (no renderer on the VM), review the wording; finance and security owners approve the claims |
+| UI-13 italics in the chat window | Deployed to DEV (script only); browser tests 265 of 268, the 3 older HR failures (HRA-33) remain | Author: look at the next answer with italics, then remove the row |
+
+Two Claude sessions worked in this one working tree on 2026-12-22. A `git stash` by one set aside the other's uncommitted files; it was restored without loss. With two sessions, do not stash or reset; commit your own files by name.
 
 | Area | Next step | Waiting for |
 |---|---|---|
@@ -145,6 +160,7 @@ Standing instructions from the author:
 | Check | Command |
 |---|---|
 | **All release checks (FIN-51)** | `scripts/validate-release.ps1` (add `-XppTests` for the X++ tests with the role-row check); PASS, WARN or FAIL per check, exit 1 on a failure. Its own tests: `Invoke-Pester .\scripts` (Pester 3.4) |
+| **Golden question set (FIN-51, FIN-56)** | `finance-agent/assistant-tests/golden-set.csv` (question, expected operation and dataset, optional reference SQL). Ask each question in the Finance Assistant window, then run `scripts/check-golden-set.ps1 -Since '<start time>'` alone in DEV: it checks the routing and that an answer number equals the value D365 holds, from the request log, without a model. Not yet run against the agent; the set is small (7 questions). Tests: `scripts/check-golden-set.Tests.ps1` |
 | Assistant browser tests | `python finance-agent/assistant-tests/test_widget.py` (needs Playwright and Microsoft Edge) |
 | Semantic catalog | `python scripts/build-semantic-catalog.py --check` |
 | Documentation links | `python .claude/hooks/docs_sync_check.py links` |

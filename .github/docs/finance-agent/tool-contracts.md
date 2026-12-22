@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-17. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-22 (FIN-13 key figures). The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -254,6 +254,16 @@ Rules:
 - **Acquisitions:** an asset has one transaction for each depreciation book. When `bookId` is empty and several books hold acquisitions, the error `BOOK_REQUIRED` lists them; books are never added together. The total row names the book used. No acquisition is called unusual: the deviation check needs the FIN-28 rules.
 - `bookId` and `assetGroup` are rejected for other datasets; ledger and bank values are rejected for `FA.Acquisitions`.
 
+## `runFinancialQuery`: key figures
+
+`FIN.KeyFigures` (FIN-13), deployed to DEV 2026-12-22 (build 0 errors; 197 of 197 model X++ tests passed, role rows unchanged). Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json); definitions in [key-figures.json](../../../finance-agent/semantic-model/key-figures.json), all **Draft**.
+
+- **Request:** `groupBy` `Company`, `asOfDate`, `top` (1 to 100; `afterRecId` as the offset); `fromDate`, a minimum amount, accounts, bank and every value of other datasets are rejected. `currencyCode` empty or the accounting currency; `reportingCurrencyCode` converts the amounts.
+- **Rows**, in this order, one per figure: `description` is the metric ID (`FIN.CashBalance`, `FIN.OpenReceivables`, `FIN.OverdueReceivables`, `FIN.OpenPayables`, `FIN.OverduePayables`, `FIN.DaysSalesOutstanding`, `FIN.DaysPayablesOutstanding`, `FIN.NetWorkingPosition`); amounts in `accountingAmount` (accounting currency); the open rows also give `netAmount` (with credits); the two days rows give the days in `agingDays`, the invoiced amount of the window in `accountingAmount`, and the window in `periodFrom` and `periodTo`. Every row has `companyId` and `periodTo` (the as-of date).
+- **Access:** cash needs `FCC_FinBankReader`, receivables and DSO `FCC_FinReceivablesReader`, payables and DPO `FCC_FinanceAgentReader`; a figure without its role is flagged `NoAccess` and has no amount, and the net working position needs all three. Without any of them the request is `AUTHORIZATION_DENIED`.
+- **Flags:** `NoAccess`; `NoInvoices` (no invoices in the 90 days, so no days). No totals are returned: the figures are not added together.
+- **Not included:** budget variance and forecasts (no budget source or history decision), revaluation of open foreign currency items, available bank balance.
+
 ## `runFinancialQuery`: sales analysis dataset
 
 `SD.SalesAnalysis` (FIN-58 to FIN-61, FIN-63): posted sales from sales order invoices and project invoices, with their credit notes. Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json). Needs **Finance Agent sales analysis reader** per company. Built 2026-12-16; state in the [release notes](../release-notes.md). Definitions **approved** by the author on 2026-12-17.
@@ -296,6 +306,7 @@ Deployed to DEV 2026-12-10 for the two open invoice datasets; **extended 2026-12
 | `GL.Expenses`, `GL.Transactions` | Voucher transactions (`LedgerTransVoucher`) |
 | `GL.Balances` | Trial balance (`LedgerTrialBalanceListPage`) |
 | `FA.Acquisitions` | Fixed assets (`AssetTable`) |
+| `FIN.KeyFigures` | None |
 | Others (receipts, matching, duplicates, payment journals, sales not listed) | None |
 
 The link carries only the company and the menu item, not the other filters, so the page can show different figures. **Author review:** open each page from the link in DEV and say which ones show the same data as the chat answer; a page that does not gets its mapping removed. The agent shows the link unchanged.

@@ -1,6 +1,6 @@
 # Finance Assistant: the agent inside D365
 
-> Status: **Deployed to DEV, live test in progress**, 2026-12-15. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
+> Status: **Deployed to DEV, live test in progress**, 2026-12-22 (bare report links clickable, FIN-72, deployed; Refused also for "I couldn't"; ratings FIN-56). The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
 
 **Contents:** [What users see](#1-what-users-see) · [Dictation](#dictation) · [Who sees it](#2-who-sees-it) · [How it works](#3-how-it-works) · [Setup](#4-setup) · [Security](#5-security) · [Testing](#6-testing) · [Limitations](#7-limitations-and-open-items) · [Timeout and availability](#8-d365-timeout-and-availability)
 
@@ -145,7 +145,7 @@ The browser connects to the agent with the Microsoft 365 Agents SDK Copilot Stud
 
 The assistant changes nothing in the agent or its tools: see [the overview](overview.md).
 
-**Turn log (2026-12-14).** After each question the widget calls the control's X++ command `LogTurn`, which writes one `ChatTurn` row to the request log: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and, for both assistants, the question (up to 8,000 characters) and the last answer text (up to 8,000), as the user typed and read them. Changed 2026-12-14 (deployed to DEV; the log table gained two fields, synchronized). Credits are not sent; D365 cannot read them. A failure to log never disturbs the chat. Deployed to DEV; **not yet seen from the D365 page** (**Author review**). See [agent operations](../services/agent-operations.md#2-what-is-tracked).
+**Turn log (2026-12-14).** After each question the widget calls the control's X++ command `LogTurn`, which writes one `ChatTurn` row to the request log: outcome (Answered, Refused, NoReply, Timeout, Error, SignIn; Refused when the reply says, among others, "I can't", "I couldn't" or "I am unable"), seconds waited, answer length, and, for both assistants, the question (up to 8,000 characters) and the last answer text (up to 8,000), as the user typed and read them. Changed 2026-12-14 (deployed to DEV; the log table gained two fields, synchronized). Credits are not sent; D365 cannot read them. A failure to log never disturbs the chat. Deployed to DEV; **not yet seen from the D365 page** (**Author review**). See [agent operations](../services/agent-operations.md#2-what-is-tracked).
 
 ## 4. Setup
 
@@ -185,7 +185,7 @@ To turn it off, clear the check box in the same dialog. Users see the change aft
 | Token destination | Only `https://*.environment.api.powerplatform.com/copilotstudio/…`, checked in X++ and again in the browser |
 | Secrets | None. The app registration is a public client with sign-in by authorization code with PKCE |
 | Token storage | Browser session storage, handled by the Microsoft sign-in library. Never logged |
-| Agent replies | Written as text only; limited formatting; only `https` links are clickable, with the real address shown on hover |
+| Agent replies | Written as text only; limited formatting; only `https` links are clickable, with the real address shown on hover; a bare `https://` address (for example a saved report's link) is clickable too, without a full stop that ends the sentence (FIN-72) |
 | Changes to data | None possible: the assistant only chats with the read-only agent |
 | Voice | Off by default; the microphone is used only after **Speak**; this solution stores no audio |
 | Failures | A failed or timed-out question is never sent again automatically. A problem on the server cannot stop the home page opening |

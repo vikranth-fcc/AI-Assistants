@@ -29,8 +29,8 @@ testapp/
 │   ├── connector/                  Two connector definitions: D365 direct and API
 │   ├── api/                        .NET 10: core library, Azure Functions app, tests
 │   ├── contracts/                  Schema of the catalogued query
-│   ├── semantic-model/             Draft payables, receivables, and review metric definitions
-│   ├── assets/                     Source artwork of the Finance Assistant and the Finance agent app icons; `logo/fcc-logo.png`, the company logo for reports and printouts
+│   ├── semantic-model/             Draft payables, receivables, review, and key figure metric definitions
+│   ├── assets/                     Source artwork of the Finance Assistant and the Finance agent app icons; `logo/fcc-logo.png`, the company logo for reports and printouts; `finance-agent-executive-demo.pptx`, the executive sales deck
 │   ├── assistant-text/             Draft window translations (Arabic, Hindi, Telugu, Malayalam, English)
 │   └── assistant-tests/            Browser tests of the Finance Assistant (simulated, and live per test account)
 ├── hr-agent/
@@ -42,7 +42,8 @@ testapp/
 │   ├── build-assistant-images.ps1  Makes the assistant images used by D365
 │   ├── build-agent-icons.ps1       Makes the Finance and HR agent app icons
 │   ├── build-assistant-text.py     Checks the draft window translations and writes them into the assistant script
-│   └── build-semantic-catalog.py   Generates the semantic catalog class
+│   ├── build-semantic-catalog.py   Generates the semantic catalog class
+│   └── check-golden-set.ps1        Scores a golden-set run of the Finance Agent from the D365 request log
 ├── CONTRIBUTING.md                 Contribution standards summary
 └── .github/docs/                   All documentation (this folder)
     ├── README.md                   This index

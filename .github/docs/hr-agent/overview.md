@@ -77,6 +77,7 @@ Assign per legal entity.
 | Requests | The agent has no request actions. In the X++ service: long digit, IBAN, and PAN-like values rejected in text and decision notes; nobody decides their own request or one about themselves; sensitive categories only for the requester, the HR business partner, and system administrators; high-risk counts appear only as one total of 5 or more, for whole past months |
 | Files | Spreadsheet formulas neutralized in CSV, text-only cells in Excel, encoded HTML |
 | Logging | Every call in `FCC_AgentAuditLog` with roles; unexpected failures logged as `FAILED`; fixed operations record a risk level, dataset reads do not. If logging fails, nothing is returned or saved. Call timing, a log screen, and retention are [deployed to DEV](../services/agent-operations.md#2-what-is-tracked) |
+| Feedback | The chat window also shows Helpful and Not helpful under each HR answer; the rating is logged with `Agent` = `HR` and listed in the weekly review (FIN-56, deployed to DEV 2026-12-22) |
 | Changes to D365 | Only the request table and the log. No HR master data, leave, or pay is changed |
 
 **System administrators pass every HR role check**, so they can read every audience and decide others' requests.

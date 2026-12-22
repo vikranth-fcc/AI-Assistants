@@ -55,7 +55,10 @@
       "linkBroken": "{text} (this file link does not work here)",
       "cardUnsupported": "Part of this reply needs a form, sign-in, or connection that cannot be completed here. Open the {agent} in Copilot Studio or Teams to complete it, then ask again. (Item type: {type})",
       "typeUnknown": "unknown",
-      "openLink": "Open"
+      "openLink": "Open",
+      "helpful": "Helpful",
+      "notHelpful": "Not helpful",
+      "feedbackThanks": "Thank you. Your rating is saved with this answer for the weekly review."
     },
     "ar": {
       "dragToMove": "{title} (اسحب للتحريك)",
@@ -104,7 +107,10 @@
       "linkBroken": "{text} (رابط الملف هذا لا يعمل هنا)",
       "cardUnsupported": "جزء من هذا الرد يحتاج إلى نموذج أو تسجيل دخول أو اتصال لا يمكن إكماله هنا. افتح {agent} في Copilot Studio أو Teams لإكماله، ثم اسأل مرة أخرى. (نوع العنصر: {type})",
       "typeUnknown": "غير معروف",
-      "openLink": "فتح"
+      "openLink": "فتح",
+      "helpful": "مفيد",
+      "notHelpful": "غير مفيد",
+      "feedbackThanks": "شكرًا لك. تم حفظ تقييمك مع هذه الإجابة للمراجعة الأسبوعية."
     },
     "hi": {
       "dragToMove": "{title} (खिसकाने के लिए खींचें)",
@@ -153,7 +159,10 @@
       "linkBroken": "{text} (यह फ़ाइल लिंक यहाँ काम नहीं करता)",
       "cardUnsupported": "इस जवाब के एक हिस्से के लिए फ़ॉर्म, साइन-इन या कनेक्शन चाहिए जो यहाँ पूरा नहीं हो सकता। उसे पूरा करने के लिए Copilot Studio या Teams में {agent} खोलें, फिर दोबारा पूछें। (आइटम का प्रकार: {type})",
       "typeUnknown": "अज्ञात",
-      "openLink": "खोलें"
+      "openLink": "खोलें",
+      "helpful": "उपयोगी",
+      "notHelpful": "उपयोगी नहीं",
+      "feedbackThanks": "धन्यवाद। आपकी रेटिंग साप्ताहिक समीक्षा के लिए इस उत्तर के साथ सहेजी गई है।"
     },
     "te": {
       "dragToMove": "{title} (కదిలించడానికి లాగండి)",
@@ -202,7 +211,10 @@
       "linkBroken": "{text} (ఈ ఫైల్ లింక్ ఇక్కడ పని చేయదు)",
       "cardUnsupported": "ఈ సమాధానంలో ఒక భాగానికి ఫారం, సైన్-ఇన్ లేదా కనెక్షన్ అవసరం, అది ఇక్కడ పూర్తి కాదు. పూర్తి చేయడానికి Copilot Studio లేదా Teamsలో {agent} తెరిచి, మళ్లీ అడగండి. (ఐటమ్ రకం: {type})",
       "typeUnknown": "తెలియదు",
-      "openLink": "తెరువు"
+      "openLink": "తెరువు",
+      "helpful": "ఉపయోగకరం",
+      "notHelpful": "ఉపయోగకరం కాదు",
+      "feedbackThanks": "ధన్యవాదాలు. మీ రేటింగ్ వారపు సమీక్ష కోసం ఈ సమాధానంతో సేవ్ చేయబడింది."
     },
     "ml": {
       "dragToMove": "{title} (നീക്കാൻ വലിച്ചിടുക)",
@@ -251,7 +263,10 @@
       "linkBroken": "{text} (ഈ ഫയൽ ലിങ്ക് ഇവിടെ പ്രവർത്തിക്കില്ല)",
       "cardUnsupported": "ഈ മറുപടിയുടെ ഒരു ഭാഗത്തിന് ഇവിടെ പൂർത്തിയാക്കാനാകാത്ത ഫോം, സൈൻ-ഇൻ അല്ലെങ്കിൽ കണക്ഷൻ ആവശ്യമാണ്. അത് പൂർത്തിയാക്കാൻ Copilot Studio-യിലോ Teams-ലോ {agent} തുറന്ന്, വീണ്ടും ചോദിക്കുക. (ഇനത്തിന്റെ തരം: {type})",
       "typeUnknown": "അറിയില്ല",
-      "openLink": "തുറക്കുക"
+      "openLink": "തുറക്കുക",
+      "helpful": "ഉപകാരപ്രദം",
+      "notHelpful": "ഉപകാരപ്രദമല്ല",
+      "feedbackThanks": "നന്ദി. നിങ്ങളുടെ റേറ്റിംഗ് പ്രതിവാര അവലോകനത്തിനായി ഈ ഉത്തരത്തോടൊപ്പം സംരക്ഷിച്ചു."
     }
   },
   "profiles": {

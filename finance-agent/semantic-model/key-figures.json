@@ -1,0 +1,82 @@
+{
+  "domain": "KeyFigures",
+  "datasets": [
+    {
+      "id": "FIN.KeyFigures",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One key figure of one company on the as-of date",
+      "source": "BankAccountTrans, CustTrans with CustSettlement, VendTrans with VendSettlement, CustInvoiceJour, VendInvoiceJour",
+      "groupings": [
+        "Company"
+      ],
+      "basis": "Key figures of one company on the as-of date, in the accounting currency at the rates the transactions were posted with (no revaluation). Cash is the book balance of posted bank transactions. Receivables and payables are what was open on the as-of date: the transaction amount minus settlements dated up to that day; open counts only amounts owed, overdue only those whose due date is before the as-of date. DSO is open receivables divided by customer invoice amounts of the 90 days up to the as-of date, times 90; DPO is open payables divided by vendor invoice amounts of the same 90 days, times 90 (purchases, not cost of goods sold). Net working position is cash plus net receivables minus net payables, credits included. Each figure needs its own role: bank for cash, receivables for receivables and DSO, payables for payables and DPO; a figure without the role is flagged NoAccess and has no amount, and the net working position then too. NoInvoices marks DSO or DPO without invoices in the 90 days. No figure is called good or bad: no target is approved. Draft definitions that no finance owner has approved."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "FIN.CashBalance",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FIN.KeyFigures",
+      "unit": "AccountingCurrency",
+      "definition": "Book balance of all bank accounts on the as-of date: posted bank transactions in the accounting currency."
+    },
+    {
+      "id": "FIN.OpenReceivables",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FIN.KeyFigures",
+      "unit": "AccountingCurrency",
+      "definition": "Amount customers owed on the as-of date, without credits; netAmount subtracts open credits and payments."
+    },
+    {
+      "id": "FIN.OverdueReceivables",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FIN.KeyFigures",
+      "unit": "AccountingCurrency",
+      "definition": "Part of the open receivables whose due date is before the as-of date."
+    },
+    {
+      "id": "FIN.OpenPayables",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FIN.KeyFigures",
+      "unit": "AccountingCurrency",
+      "definition": "Amount owed to vendors on the as-of date, without credits; netAmount subtracts open credits and payments."
+    },
+    {
+      "id": "FIN.OverduePayables",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FIN.KeyFigures",
+      "unit": "AccountingCurrency",
+      "definition": "Part of the open payables whose due date is before the as-of date."
+    },
+    {
+      "id": "FIN.DaysSalesOutstanding",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FIN.KeyFigures",
+      "unit": "Days",
+      "definition": "Open receivables divided by customer invoice amounts of the 90 days up to the as-of date, times 90, rounded to whole days."
+    },
+    {
+      "id": "FIN.DaysPayablesOutstanding",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FIN.KeyFigures",
+      "unit": "Days",
+      "definition": "Open payables divided by vendor invoice amounts of the 90 days up to the as-of date, times 90, rounded to whole days."
+    },
+    {
+      "id": "FIN.NetWorkingPosition",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FIN.KeyFigures",
+      "unit": "AccountingCurrency",
+      "definition": "Cash plus net open receivables minus net open payables on the as-of date."
+    }
+  ]
+}

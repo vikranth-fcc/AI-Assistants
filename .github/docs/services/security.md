@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-17.
+> Status: **Draft**, 2026-12-22 (key figures section).
 
 ## Model
 
@@ -91,6 +91,8 @@ The role checks (`FCC_AgentGuard`, `FCC_FinanceAgentGuard`) read the roles of `F
 
 `getExchangeRates` (FIN-66, deployed to DEV 2026-12-16) needs any Finance Agent role, or System administrator, in the requested company, checked in X++ on every call, and is logged in `FCC_AgentAuditLog`. It returns exchange rates only, which are reference data; it changes nothing. The service operation is granted (Invoke) by the nine Finance Agent privileges that grant `getUserContext`: `FCC_FinanceAgentInquire`, `FCC_FinApReviewInquire`, `FCC_FinAssetInquire`, `FCC_FinBankInquire`, `FCC_FinLedgerInquire`, `FCC_FinPaymentReviewInquire`, `FCC_FinReceivablesInquire`, `FCC_FinSalesAnalysisInquire`, `FCC_FinSalesInquire` (author approval 2026-12-17; deployed with security sync). Without such a grant D365 answers 401 before the X++ check runs, and nothing is logged.
 
+The feedback log line and the review (FIN-56, deployed to DEV 2026-12-22): any chat user can save a rating with the question and the answer into `FCC_AgentAuditLog`; the review action `FCC_AgentFeedbackReview` throws an error unless the user is a system administrator, because the log holds question text. No new role or privilege. **Author review:** whether a reader role (like `FCC_AgentLogReader`) should also run the review.
+
 **Test safety (2026-12-16):** the Finance test classes that remove the current user's role assignments now first assert that the test transaction is open. On 2026-12-16 a test run removed the `Admin` user's role assignments for real in the initial partition: a test class that let D365 raise caught "exchange rate not found" errors ran just before `FCC_FinAgentContextTest.aUserWithoutRolesGetsNoCompany`. The HR test classes `FCC_HrAgentServiceTest` and `FCC_HrAgentCatalogServiceTest` remove roles the same way and do not have this guard yet. Admin's System administrator role was given back on 2026-12-17 with the author's approval.
 
 ## HR user context
@@ -134,6 +136,10 @@ Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is 
 ## Sales analysis data
 
 `SD.SalesAnalysis` needs `FCC_FinSalesAnalysisReader` (**Finance Agent sales analysis reader**: duty `FCC_FinSalesAnalysisInquireDuty`, privilege `FCC_FinSalesAnalysisInquire`), checked per company; no other role includes it. It returns customer and item names, revenue, **cost and margin**. The company comparison reads only companies for which the caller holds the role. Financial dimension security is not evaluated for the financial dimension grouping (the same open point as FIN-50).
+
+## Key figures
+
+`FIN.KeyFigures` (FIN-13, deployed to DEV 2026-12-22 (build 0 errors; 197 of 197 model X++ tests passed, role rows unchanged)) adds no role. Each figure is read only with the role of its data: cash with `FCC_FinBankReader`, receivables and DSO with `FCC_FinReceivablesReader`, payables and DPO with `FCC_FinanceAgentReader`, checked per company; a figure without its role is flagged `NoAccess` and carries no amount, and the net working position needs all three. One of the roles is enough to ask. Only totals of the company are returned, no party names.
 
 ## Fixed asset data
 

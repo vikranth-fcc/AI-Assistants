@@ -294,6 +294,36 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>logFeedback</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Called by the chat window when the user marks an answer Helpful or NotHelpful (FIN-56): one Feedback line
+    /// in the request log with the question and the answer. A failure to write never reaches the user.
+    /// </summary>
+    [FormCommandAttribute('LogFeedback')]
+    public void logFeedback(str _profile, str _rating, str _question, str _answer)
+    {
+        try
+        {
+            FCC_AgentFeedback::record(_profile == 'hr' ? 'HR' : 'Finance', _rating, _question, _answer);
+        }
+        catch (Exception::DuplicateKeyException)
+        {
+            // The conversation goes on without a log line.
+        }
+        catch (Exception::DuplicateKeyExceptionNotRecovered)
+        {
+            // The conversation goes on without a log line.
+        }
+        catch (Exception::Error)
+        {
+            // The conversation goes on without a log line.
+        }
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

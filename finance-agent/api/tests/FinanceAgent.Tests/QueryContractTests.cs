@@ -138,6 +138,9 @@ public class QueryContractTests
     [InlineData("GL.Expenses", "AccountChange", ",\"compareTo\":\"SamePeriodLastYear\",\"currencyCode\":\"USD\"")]
     [InlineData("GL.Expenses", "AccountChange", ",\"reportingCurrencyCode\":\"KWD\"")]
     [InlineData("GL.Balances", "TrialBalance", ",\"fromDate\":\"2017-01-01\",\"reportingCurrencyCode\":\"KWD\"")]
+    // FIN-13: key figures of one company.
+    [InlineData("FIN.KeyFigures", "Company", "")]
+    [InlineData("FIN.KeyFigures", "Company", ",\"reportingCurrencyCode\":\"KWD\"")]
     public void Ledger_requests_are_accepted(string dataset, string groupBy, string extra) =>
         Assert.True(Accepts(Report(dataset, groupBy, extra)));
 
@@ -165,6 +168,11 @@ public class QueryContractTests
     [InlineData("AP.VendorPayments", "Vendor", ",\"fromDate\":\"2025-01-01\",\"department\":\"022\"")]
     [InlineData("AP.VendorAging", "Invoice", ",\"mainAccounts\":[\"618900\"]")]
     [InlineData("GL.Expenses", "AccountChange", ",\"reportingCurrencyCode\":\"kwd\"")]
+    [InlineData("FIN.KeyFigures", "Company", ",\"fromDate\":\"2025-06-01\"")]
+    [InlineData("FIN.KeyFigures", "Customer", "")]
+    [InlineData("FIN.KeyFigures", "Company", ",\"minimumOutstandingAmount\":100")]
+    [InlineData("FIN.KeyFigures", "Company", ",\"customerAccounts\":[\"US-001\"]")]
+    [InlineData("FIN.KeyFigures", "Company", ",\"bankAccount\":\"OPER\"")]
     public void Values_that_do_not_fit_the_ledger_are_rejected(string dataset, string groupBy, string extra) =>
         Assert.False(Accepts(Report(dataset, groupBy, extra)));
 

@@ -1,0 +1,445 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinKeyFiguresEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Key figures of one company on the as-of date: cash, open and overdue receivables and payables,
+/// days sales outstanding, days payables outstanding, and the net working position. One row per
+/// figure. It changes no business data.
+/// </summary>
+/// <remarks>
+/// Amounts are in the accounting currency at the rates the transactions were posted with. Each
+/// figure is read only when the user holds its own role; otherwise the row is flagged NoAccess and
+/// has no amount. No figure is called good or bad: no target is approved.
+/// </remarks>
+internal final class FCC_FinKeyFiguresEngine extends FCC_FinReportEngine
+{
+    private const int SalesDays = 90;
+
+    private CurrencyCode accountingCurrency;
+    private int          figureCount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        return _datasetId == 'FIN.KeyFigures';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canQuery</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the user may read at least one of the figures of the company.
+    /// </summary>
+    public static boolean canQuery(str _dataAreaId)
+    {
+        return FCC_FinKeyFiguresEngine::canReadCash(_dataAreaId)
+            || FCC_FinKeyFiguresEngine::canReadReceivables(_dataAreaId)
+            || FCC_FinKeyFiguresEngine::canReadPayables(_dataAreaId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canReadCash</Name>
+				<Source><![CDATA[
+    private static boolean canReadCash(str _dataAreaId)
+    {
+        return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), _dataAreaId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canReadReceivables</Name>
+				<Source><![CDATA[
+    private static boolean canReadReceivables(str _dataAreaId)
+    {
+        return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), _dataAreaId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canReadPayables</Name>
+				<Source><![CDATA[
+    private static boolean canReadPayables(str _dataAreaId)
+    {
+        return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit the key figures. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _datasetId, str _groupBy)
+    {
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        str currency = _request.parmCurrencyCode();
+        int top = _request.parmTop();
+
+        if (!_groupBy
+            || asOf == dateNull()
+            || _request.parmFromDate() != ''
+            || top < 1 || top > MaxTop
+            || _request.parmAfterRecId() < 0 || _request.parmAfterRecId() > MaxOffset
+            || _request.parmMinimumOutstandingAmount() != 0
+            || _request.parmMinimumAgeDays() != 0
+            || (_request.parmVendorAccounts() && _request.parmVendorAccounts().elements() > 0)
+            || (_request.parmCustomerAccounts() && _request.parmCustomerAccounts().elements() > 0)
+            || (_request.parmBucketDays() && _request.parmBucketDays().elements() > 0)
+            || _request.parmOverdueOnly()
+            || _request.parmNotDueOnly()
+            || (_request.parmDisputeScope() != '' && _request.parmDisputeScope() != 'All')
+            || _request.parmInvoiceStatus() != ''
+            || _request.parmPurchaseOrder() != ''
+            || _request.parmDuplicateWindowDays() != 0
+            || _request.parmBalanceType() != ''
+            || _request.parmSettlementStatus() != ''
+            || _request.parmBankAccount() != ''
+            || _request.parmPaymentMethod() != ''
+            || _request.parmStatus() != ''
+            || _request.parmAgingBasis() != ''
+            || _request.parmInvoiceNumber() != ''
+            || _request.parmCompareFromDate() != ''
+            || _request.parmCompareAsOfDate() != ''
+            || FCC_FinPaymentReviewEngine::hasPaymentValues(_request)
+            || FCC_FinLedgerReportEngine::hasLedgerValues(_request)
+            || FCC_FinAssetReportEngine::hasAssetValues(_request))
+        {
+            return false;
+        }
+
+        // Amounts are in the accounting currency only.
+        return currency == ''
+            || currency == Ledger::accountingCurrency(CompanyInfo::findDataArea(_request.parmDataAreaId()).RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected container metricIds()
+    {
+        return ['FIN.CashBalance', 'FIN.OpenReceivables', 'FIN.OverdueReceivables', 'FIN.OpenPayables',
+            'FIN.OverduePayables', 'FIN.DaysSalesOutstanding', 'FIN.DaysPayablesOutstanding', 'FIN.NetWorkingPosition'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    protected void read()
+    {
+        str       company = request.parmDataAreaId();
+        boolean   cashAccess = FCC_FinKeyFiguresEngine::canReadCash(company);
+        boolean   receivablesAccess = FCC_FinKeyFiguresEngine::canReadReceivables(company);
+        boolean   payablesAccess = FCC_FinKeyFiguresEngine::canReadPayables(company);
+        TransDate salesFrom = asOfDate - SalesDays + 1;
+        real      cash;
+        real      openReceivables, overdueReceivables, netReceivables;
+        real      openPayables, overduePayables, netPayables;
+
+        accountingCurrency = Ledger::accountingCurrency(CompanyInfo::current());
+        response.parmAccountingCurrencyCode(accountingCurrency);
+
+        if (cashAccess)
+        {
+            cash = this.cash();
+        }
+
+        if (receivablesAccess)
+        {
+            [openReceivables, overdueReceivables, netReceivables] = this.openCustomer();
+        }
+
+        if (payablesAccess)
+        {
+            [openPayables, overduePayables, netPayables] = this.openVendor();
+        }
+
+        this.amount('FIN.CashBalance', cashAccess, cash, 0);
+        this.amount('FIN.OpenReceivables', receivablesAccess, openReceivables, netReceivables);
+        this.amount('FIN.OverdueReceivables', receivablesAccess, overdueReceivables, 0);
+        this.amount('FIN.OpenPayables', payablesAccess, openPayables, netPayables);
+        this.amount('FIN.OverduePayables', payablesAccess, overduePayables, 0);
+        this.days('FIN.DaysSalesOutstanding', receivablesAccess, openReceivables,
+            receivablesAccess ? this.customerInvoiced(salesFrom) : 0, salesFrom);
+        this.days('FIN.DaysPayablesOutstanding', payablesAccess, openPayables,
+            payablesAccess ? this.vendorInvoiced(salesFrom) : 0, salesFrom);
+        this.amount('FIN.NetWorkingPosition', cashAccess && receivablesAccess && payablesAccess,
+            cash + netReceivables - netPayables, 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cash</Name>
+				<Source><![CDATA[
+    private real cash()
+    {
+        BankAccountTrans bankTrans;
+
+        select sum(AmountMST) from bankTrans
+            where bankTrans.TransDate <= asOfDate;
+
+        return bankTrans.AmountMST;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openCustomer</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// What customers owed, what of it was overdue, and the net with credits, on the as-of date.
+    /// </summary>
+    private container openCustomer()
+    {
+        CustTrans       custTrans;
+        CustSettlement  custSettlement;
+        TransDate       noDate = dateNull();
+        Map             settled = new Map(Types::Int64, Types::Real);
+        real            owed, overdue, net;
+
+        while select sum(SettleAmountMST) from custSettlement
+            group by TransRecId
+            where custSettlement.TransDate <= asOfDate
+            exists join custTrans
+                where custTrans.RecId == custSettlement.TransRecId
+                   && (custTrans.Closed == noDate || custTrans.Closed > asOfDate)
+        {
+            settled.insert(custSettlement.TransRecId, custSettlement.SettleAmountMST);
+        }
+
+        while select RecId, AmountMST, DueDate from custTrans
+            where custTrans.TransDate <= asOfDate
+               && (custTrans.Closed == noDate || custTrans.Closed > asOfDate)
+        {
+            real open = custTrans.AmountMST - (settled.exists(custTrans.RecId) ? settled.lookup(custTrans.RecId) : 0);
+
+            [owed, overdue, net] = FCC_FinKeyFiguresEngine::add([owed, overdue, net], open, custTrans.DueDate, asOfDate);
+        }
+
+        return [owed, overdue, net];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openVendor</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// What the company owed vendors, what of it was overdue, and the net with credits, on the as-of date.
+    /// </summary>
+    private container openVendor()
+    {
+        VendTrans       vendTrans;
+        VendSettlement  vendSettlement;
+        TransDate       noDate = dateNull();
+        Map             settled = new Map(Types::Int64, Types::Real);
+        real            owed, overdue, net;
+
+        while select sum(SettleAmountMST) from vendSettlement
+            group by TransRecId
+            where vendSettlement.TransDate <= asOfDate
+            exists join vendTrans
+                where vendTrans.RecId == vendSettlement.TransRecId
+                   && (vendTrans.Closed == noDate || vendTrans.Closed > asOfDate)
+        {
+            settled.insert(vendSettlement.TransRecId, vendSettlement.SettleAmountMST);
+        }
+
+        while select RecId, AmountMST, DueDate from vendTrans
+            where vendTrans.TransDate <= asOfDate
+               && (vendTrans.Closed == noDate || vendTrans.Closed > asOfDate)
+        {
+            // Vendor amounts are negative when owed; the debt side is positive here.
+            real open = -(vendTrans.AmountMST - (settled.exists(vendTrans.RecId) ? settled.lookup(vendTrans.RecId) : 0));
+
+            [owed, overdue, net] = FCC_FinKeyFiguresEngine::add([owed, overdue, net], open, vendTrans.DueDate, asOfDate);
+        }
+
+        return [owed, overdue, net];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>add</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds one open amount, from the side of the debt, to the owed, overdue and net sums.
+    /// </summary>
+    internal static container add(container _sums, real _open, TransDate _dueDate, TransDate _asOfDate)
+    {
+        real owed, overdue, net;
+
+        [owed, overdue, net] = _sums;
+
+        if (abs(_open) < 0.005)
+        {
+            return _sums;
+        }
+
+        net += _open;
+
+        if (_open > 0)
+        {
+            owed += _open;
+
+            if (_dueDate != dateNull() && _dueDate < _asOfDate)
+            {
+                overdue += _open;
+            }
+        }
+
+        return [owed, overdue, net];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>customerInvoiced</Name>
+				<Source><![CDATA[
+    private real customerInvoiced(TransDate _from)
+    {
+        CustInvoiceJour invoice;
+
+        select sum(InvoiceAmountMST) from invoice
+            where invoice.InvoiceDate >= _from
+               && invoice.InvoiceDate <= asOfDate;
+
+        return invoice.InvoiceAmountMST;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorInvoiced</Name>
+				<Source><![CDATA[
+    private real vendorInvoiced(TransDate _from)
+    {
+        VendInvoiceJour invoice;
+
+        select sum(InvoiceAmountMST) from invoice
+            where invoice.InvoiceDate >= _from
+               && invoice.InvoiceDate <= asOfDate;
+
+        return invoice.InvoiceAmountMST;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>daysOutstanding</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Open amount divided by the amount invoiced in the window, times the days of the window, in whole days.
+    /// </summary>
+    internal static int daysOutstanding(real _open, real _invoiced, int _windowDays)
+    {
+        return _invoiced <= 0 ? 0 : real2int(round(_open / _invoiced * _windowDays, 1));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>newRow</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow newRow(str _metricId, boolean _access)
+    {
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+        figureCount++;
+        row.parmRank(figureCount);
+        row.parmDescription(_metricId);
+        row.parmCompanyId(request.parmDataAreaId());
+        row.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        if (!_access)
+        {
+            row.parmFlags('NoAccess');
+        }
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>amount</Name>
+				<Source><![CDATA[
+    private void amount(str _metricId, boolean _access, real _amount, real _net)
+    {
+        FCC_FinQueryRow row = this.newRow(_metricId, _access);
+
+        if (_access)
+        {
+            row.parmCurrencyCode(accountingCurrency);
+            row.parmAccountingCurrencyCode(accountingCurrency);
+            row.parmAccountingAmount(_amount);
+            row.parmNetAmount(_net);
+        }
+
+        this.place(row);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>days</Name>
+				<Source><![CDATA[
+    private void days(str _metricId, boolean _access, real _open, real _invoiced, TransDate _from)
+    {
+        FCC_FinQueryRow row = this.newRow(_metricId, _access);
+
+        if (_access)
+        {
+            // The invoiced amount of the window, with the window, so the figure can be checked.
+            row.parmCurrencyCode(accountingCurrency);
+            row.parmAccountingCurrencyCode(accountingCurrency);
+            row.parmAccountingAmount(_invoiced);
+            row.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(_from));
+            row.parmAgingDays(FCC_FinKeyFiguresEngine::daysOutstanding(_open, _invoiced, SalesDays));
+
+            if (_invoiced <= 0)
+            {
+                row.parmFlags('NoInvoices');
+            }
+        }
+
+        this.place(row);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>place</Name>
+				<Source><![CDATA[
+    private void place(FCC_FinQueryRow _row)
+    {
+        if (this.takeRow())
+        {
+            this.addRow(_row);
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

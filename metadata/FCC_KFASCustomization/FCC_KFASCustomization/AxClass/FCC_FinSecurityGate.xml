@@ -55,6 +55,10 @@ internal final class FCC_FinSecurityGate
             case 'GL.Balances':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinLedgerReader), _dataAreaId);
 
+            // Each key figure needs its own role; the engine reads only the figures the user may read.
+            case 'FIN.KeyFigures':
+                return FCC_FinKeyFiguresEngine::canQuery(_dataAreaId);
+
             // Fixed asset data is its own role as well.
             case 'FA.Acquisitions':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinAssetReader), _dataAreaId);

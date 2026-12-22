@@ -1,6 +1,6 @@
 # Finance Agent: capability status and open decisions
 
-> Status: **Draft**, 2026-12-14. "Implemented" means code exists in this repository. It does not mean deployed or verified in D365; see the last column.
+> Status: **Draft**, 2026-12-22 (FIN-13 key figures). "Implemented" means code exists in this repository. It does not mean deployed or verified in D365; see the last column.
 
 ## 1. Status
 
