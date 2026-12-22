@@ -1,6 +1,6 @@
 # Finance Agent: direct setup (no Azure API)
 
-> Status: **In use in development**, 2026-12-17. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
+> Status: **In use in development**, 2026-12-22 (report flow field mapping, step 3). This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
 
 ## What differs from the API design
 
@@ -201,7 +201,7 @@ For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side 
 | Inputs | `queryJson` (text): the request of the report as JSON; `format` (text): Pdf, Xlsx, Csv, or Docx; `folder` (text, optional) |
 | 1 | Condition: `format` is one of the four values; otherwise respond with the error `FORMAT_NOT_OFFERED` |
 | 2 | Compose: `json(triggerBody()?['text'])`, then add `outputFormat` = `format` (`addProperty`) |
-| 3 | **Finance Agent D365 Direct → Run financial query** with that body |
+| 3 | **Finance Agent D365 Direct → Run financial query** with that body. Map each field from the request, never the whole request text: lists as one array expression, `coalesce(json(triggerBody()?['text'])?['vendorAccounts'], json('[]'))` (same for `customerAccounts`; `bucketDays` as `json(triggerBody()?['text'])?['bucketDays']`); numbers and flags with a fallback, `coalesce(..., 0)` or `false` (FIN-43, FIN-39) |
 | 4 | Condition, all three true: `errorCode` is empty, `fileContent` is not empty, and `isComplete` is true; otherwise respond with `errorCode` and `errorMessage` (or `REPORT_INCOMPLETE`), and create no file. Never save a blank or partial file (author rule, 2026-12-14). This guard is in the flow until the D365 guards are built (FIN-38) |
 | 5 | **OneDrive for Business → Create file**: folder `/Finance reports` (or `folder`), name `formatDateTime(utcNow(),'yyyyMMdd-HHmmss')-<fileName>`, content `base64ToBinary(fileContent)` |
 | 6 | **Create share link**: scope organization, type view |
