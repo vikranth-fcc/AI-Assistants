@@ -496,34 +496,41 @@ def onedrive(account):
                     raise RuntimeError("Power Automate asks to accept its terms (start with --accept-terms)")
                 welcome.first.click()
                 page.wait_for_timeout(3000)
-            if page.get_by_text("OneDrive for Business", exact=True).count():
+            mine = page.locator("[role=row]", has_text="OneDrive for Business")
+            if mine.filter(has_text="Connected").count():
                 print("%s: OneDrive for Business connection already there" % account, flush=True)
                 return 0
-            new.first.click()
-            search = page.get_by_placeholder(re.compile(r"Search", re.I))
-            wait_for(search, 30)
-            search.last.fill("OneDrive for Business")
-            page.wait_for_timeout(3000)
-            tile = page.get_by_text("OneDrive for Business", exact=True)
-            if not wait_for(tile, 30):
-                raise RuntimeError("OneDrive for Business not offered")
-            tile.first.click()
-            create = page.get_by_role("button", name="Create", exact=True)
-            if not wait_for(create, 30):
-                raise RuntimeError("no Create button")
-            create.first.click()
+            if mine.count():
+                # Created earlier but never signed in: sign it in instead of adding another.
+                mine.first.get_by_text("Reconnect").click()
+            else:
+                new.first.click()
+                search = page.get_by_placeholder(re.compile(r"Search", re.I))
+                wait_for(search, 30)
+                search.last.fill("OneDrive for Business")
+                page.wait_for_timeout(3000)
+                add = page.locator("[role=row]", has_text="OneDrive for Business").get_by_role("button", name="New connection")
+                if not wait_for(add, 30):
+                    raise RuntimeError("OneDrive for Business not offered")
+                add.first.click()
+                create = page.get_by_role("button", name="Create", exact=True)
+                if not wait_for(create, 30):
+                    raise RuntimeError("no Create button")
+                create.first.click()
             # The connection signs in through a pop-up (MFA stays with the tester); then it is listed.
-            for _ in range(300):
+            for second in range(300):
                 for popup in popups:
                     if not popup.is_closed():
                         signer.step(popup)
                 page.wait_for_timeout(1000)
-                if not [x for x in popups if not x.is_closed()] and not page.locator("[role=dialog]").count():
+                if second >= 10 and not [x for x in popups if not x.is_closed()] and not page.locator("[role=dialog]").count():
                     break
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_timeout(8000)
-            ok = page.get_by_text("OneDrive for Business", exact=True).count() > 0
-            print("%s: %s" % (account, "OneDrive for Business connection created" if ok else "no OneDrive connection listed"), flush=True)
+            ok = page.locator("[role=row]", has_text="OneDrive for Business").filter(has_text="Connected").count() > 0
+            if not ok:
+                raise RuntimeError("no connected OneDrive connection listed")
+            print("%s: OneDrive for Business connection created" % account, flush=True)
             return 0 if ok else 1
         except Exception as error:
             shot = profile_root() / "results" / ("onedrive-%s.png" % account)

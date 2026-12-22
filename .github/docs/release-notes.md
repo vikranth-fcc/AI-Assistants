@@ -179,7 +179,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 ### Open
 
 - [ ] Finance owner: decide the trial balance opening and closing definition (EV-33; the D365 page opens each account at 0.00 for the year, the dataset carries every earlier year) and compare the FIN-75 figures.
-- [ ] Author: approve a OneDrive connection for each test account and a rerun of the access matrix `newer` set (FIN-77); approve a Notifications connection or name an email recipient for the report flow alert (FIN-78); approve test data for SEC-13 and SEC-14.
+- [ ] Author: the nine test accounts are unlicensed and have no OneDrive: assign a licence with OneDrive or choose a SharePoint library for the report flow, then rerun the access matrix `newer` set (FIN-77); approve a Notifications connection or name an email recipient for the report flow alert (FIN-78); approve test data for SEC-13 and SEC-14.
 - [ ] Finance Agent in Teams for the whole organization (2026-12-15): sharing, connector sharing, icons, and org catalog submission done by the author; waiting for Teams administrator approval, then a second-user test (backlog UI-07, UI-09).
 - [ ] HR evaluation fixes: build, deploy, and test the letter; paste the instructions; add expected answers and rerun (about 250 credits).
 - [ ] Find why the evaluation fails under the HR test account. Likely related: the HR connector was not shared with that account (error seen 2026-12-09, "does not have permission to custom connector"); share it (Can use), then retest.
