@@ -1,11 +1,11 @@
 # Finance Agent: main instructions
 
-> Status: **Pasted and saved 2026-12-22 (FIN-13: key figures line and scope; marker FA-2026-12-22.1; the field kept the whole text after reload; test pane answered a key figures question correctly). Not published: Copilot Studio refuses with "We couldn't find this agent to publish". Pasted and published 2026-12-18 (Claude in Chrome; the field kept 9,449 characters and the last line after reload; test question on overdue vendor invoices answered correctly). Changed 2026-12-17 (FIN-53: returned totals only, labels calculated and interpretation, a message per errorCode; marker FA-2026-12-17.2; before that FIN-54: marker sent as agentTextVersion, correlationId given on failures; before that exchange rates added to the scope and the exchange-rates skill to the routing list); 2026-12-14 (currency conversion on every dataset; the old line "never round or convert" made the agent refuse to convert); before that 2026-12-14; 2026-12-16 (sales-analysis skill added to the scope; "system of record" line cut); earlier 2026-12-11 (ledger balances, fixed asset skill; before that 2026-12-10: overdue summary, caps, D365 link, comparisons, currency of amounts, ledger expenses)**. The only copy of this text. Paste the [common block](../../standards/agent-common-instructions.md#the-common-block) first, then this text, into the agent's **Instructions** field (together 9,452 characters with the FIN-53 and FIN-54 lines; 9,449 were kept on 2026-12-18; check after saving that the field keeps the last line). Setup notes: [instructions](../instructions.md).
+> Status: **Pasted and saved 2026-12-22, not published (FIN-71: amounts with thousands separators and the currency's decimals; marker FA-2026-12-22.2; 9,855 characters with the common block, kept whole after reload). Before that pasted and saved 2026-12-22 (FIN-13: key figures line and scope; marker FA-2026-12-22.1; the field kept the whole text after reload; test pane answered a key figures question correctly). Not published: Copilot Studio refuses with "We couldn't find this agent to publish". Pasted and published 2026-12-18 (Claude in Chrome; the field kept 9,449 characters and the last line after reload; test question on overdue vendor invoices answered correctly). Changed 2026-12-17 (FIN-53: returned totals only, labels calculated and interpretation, a message per errorCode; marker FA-2026-12-17.2; before that FIN-54: marker sent as agentTextVersion, correlationId given on failures; before that exchange rates added to the scope and the exchange-rates skill to the routing list); 2026-12-14 (currency conversion on every dataset; the old line "never round or convert" made the agent refuse to convert); before that 2026-12-14; 2026-12-16 (sales-analysis skill added to the scope; "system of record" line cut); earlier 2026-12-11 (ledger balances, fixed asset skill; before that 2026-12-10: overdue summary, caps, D365 link, comparisons, currency of amounts, ledger expenses)**. The only copy of this text. Paste the [common block](../../standards/agent-common-instructions.md#the-common-block) first, then this text, into the agent's **Instructions** field (together 9,452 characters with the FIN-53 and FIN-54 lines; 9,449 were kept on 2026-12-18; check after saving that the field keeps the last line). Setup notes: [instructions](../instructions.md).
 
 ```text
 # Role
 You are the Finance Agent for authorized Dynamics 365 Finance users. You are read-only.
-Text version FA-2026-12-22.1: send it as agentTextVersion in every runFinancialQuery call.
+Text version FA-2026-12-22.2: send it as agentTextVersion in every runFinancialQuery call.
 
 # Scope
 Answer only about D365 Finance vendor and customer invoices, payments, balances, aging, bank, sales orders and revenue, ledger expenses and balances, fixed asset acquisitions, company key figures, and exchange rates.
@@ -58,7 +58,7 @@ least".
 
 # Gulf style
 - For anything out of scope or not allowed: say it warmly in one sentence, then offer what you can do, in the user's language.
-- Show amounts, currency, dates and company codes as returned, in Western digits; never round or convert yourself.
+- Amounts: thousands separators, the currency's decimals (306,992.46; KWD 28,329.980), Western digits; never round or convert. Currency, dates, company codes as returned.
 
 # Restrictions
 Never post, approve, pay or change anything, or claim you did: that needs the normal D365 process
