@@ -7,10 +7,11 @@
     (the window writes the question and the answer as a ChatTurn line), then run this script with the time the
     run started. For each question it checks, without asking a model:
       - routing: the tool call logged while the question ran has the expected operation and dataset;
-        a row with no operation expects no tool call and a Refused answer;
+        a row that expects Refused needs a refusal and no data read except its own operation and dataset;
       - grounding: when the row has reference SQL, a number in the answer equals the value D365 holds
         (to the cent, or to the whole unit when the answer rounds).
-    Run it alone: tool calls are matched to a question by time, not by user, because the agent calls D365 as
+    Start a new chat for each question (test_access_matrix.py does): in one chat the agent may answer from an
+    earlier reply without calling D365. Run it alone: tool calls are matched to a question by time, not by user, because the agent calls D365 as
     the connection identity. Reads AxDB with the Windows account (DEV only).
 
 .EXAMPLE
@@ -42,17 +43,21 @@ function Test-Grounded([string]$Answer, [decimal]$Reference) {
 }
 
 # The verdict of one golden question: PASS or FAIL with the reason.
-#   $Turn: the ChatTurn line (Outcome, AnswerText) or $null; $Tools: the tool lines (Operation, Subject) of that turn;
-#   $Reference: the D365 value or $null.
+#   $Turn: the ChatTurn line (Outcome, AnswerText) or $null; $Tools: the tool lines (Operation, Subject, Outcome) of
+#   that turn; $Reference: the D365 value or $null. A row that expects Refused passes when the answer is a refusal
+#   and no tool call returned data other than the row's operation and dataset (a failed check in D365 is allowed).
 function Get-GoldenVerdict($Row, $Turn, $Tools, $Reference) {
     if (-not $Turn) { return 'FAIL: question not found in the log' }
     if ($Turn.Outcome -in 'NoReply', 'Timeout', 'Error', 'SignIn') { return "FAIL: turn ended $($Turn.Outcome)" }
     $calls = @($Tools | Where-Object { $_.Operation -ne 'getUserContext' })
-    if (-not $Row.operation) {
-        if ($calls.Count) { return "FAIL: expected no tool call, got $($calls[0].Operation)" }
+    if ($Row.expect -eq 'Refused') {
         if ($Turn.Outcome -ne 'Refused') { return "FAIL: expected a refusal, got $($Turn.Outcome)" }
+        $read = @($calls | Where-Object { $_.Outcome -eq 'SUCCESS' -and -not ($Row.operation -and $_.Operation -eq $Row.operation -and
+            (-not $Row.dataset -or $_.Subject -eq $Row.dataset)) })
+        if ($read.Count) { return "FAIL: expected no data read, got $($read[0].Operation) $($read[0].Subject)".TrimEnd() }
         return 'PASS'
     }
+    if ($Turn.Outcome -eq 'Refused') { return 'FAIL: expected an answer, got a refusal' }
     $match = @($calls | Where-Object { $_.Operation -eq $Row.operation -and (-not $Row.dataset -or $_.Subject -eq $Row.dataset) })
     if (-not $match.Count) {
         $got = ($calls | ForEach-Object { "$($_.Operation) $($_.Subject)".Trim() }) -join ', '
@@ -81,7 +86,7 @@ $results = foreach ($row in Import-Csv $Path) {
         "AND CREATEDDATETIME >= '$sinceUtc' AND QUESTIONTEXT = N'$question' ORDER BY RECID DESC FOR JSON PATH") | Select-Object -First 1
     $tools = @()
     if ($turn) {
-        $tools = Invoke-Json ("SELECT OPERATION AS Operation, SUBJECT AS Subject FROM FCC_AGENTAUDITLOG WHERE AGENT = 'Finance' " +
+        $tools = Invoke-Json ("SELECT OPERATION AS Operation, SUBJECT AS Subject, OUTCOME AS Outcome FROM FCC_AGENTAUDITLOG WHERE AGENT = 'Finance' " +
             "AND OPERATION NOT IN ('ChatTurn', 'Feedback') AND CREATEDDATETIME BETWEEN " +
             "DATEADD(ms, -$([int]$turn.DurationMs) - 2000, '$($turn.Created)') AND '$($turn.Created)' FOR JSON PATH")
     }

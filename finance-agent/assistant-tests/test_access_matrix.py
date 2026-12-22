@@ -80,12 +80,12 @@ RATE_QUESTIONS = [
     ("Convert 1,000 EUR to KWD for USMF.", "RAAAAAARA"),
 ]
 # Golden set (FIN-56), chosen with --questions golden and run as fa-full only, which reads every dataset.
-# The questions come from golden-set.csv; a row without an operation expects a refusal. Afterwards
+# The questions come from golden-set.csv; column expect says Answered or Refused. Afterwards
 # scripts/check-golden-set.ps1 -Since <start> scores routing and the D365 reference values from the request log.
 def golden_questions():
     import csv
     with open(pathlib.Path(__file__).with_name("golden-set.csv"), encoding="utf-8", newline="") as source:
-        return [(row["question"], "RRRRRRARR" if row["operation"] else "RRRRRRRRR") for row in csv.DictReader(source)]
+        return [(row["question"], "RRRRRRRRR" if row["expect"] == "Refused" else "RRRRRRARR") for row in csv.DictReader(source)]
 
 
 QUESTION_SETS = {"access": QUESTIONS, "sales": SALES_QUESTIONS, "rates": RATE_QUESTIONS, "golden": golden_questions()}

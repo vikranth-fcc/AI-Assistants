@@ -1283,6 +1283,9 @@ def turn_log_tests(browser):
     entry = asked("finance", "Convert to KWD",
                   "() => { fake.reply({type: 'message', text: \"I can't convert these figures.\"}); fake.done(); }")
     check("a declined question is logged as Refused", entry[1] == "Refused", entry)
+    entry = asked("finance", "Convert the cash to bitcoin",
+                  "() => { fake.reply({type: 'message', text: \"I couldn't convert the cash to bitcoin: it isn't a D365 currency.\"}); fake.done(); }")
+    check("a reply that says it couldn't is logged as Refused (golden set G06)", entry[1] == "Refused", entry)
     entry = asked("finance", "Anything", "() => fake.done()")
     check("a turn without a reply is logged as NoReply", entry[1] == "NoReply", entry)
     entry = asked("finance", "Anything", "() => fake.fail(new Error('boom'))")

@@ -24,7 +24,7 @@
     // Longest question the window sends. Longer text is never cut: the window shows a warning and does not send.
     var MAX_INPUT = 8000;
     // An answer that declines the question; counted as Refused in the request log (a hint, not a judgment).
-    var REFUSAL = /\b(I can(?:'|\u2019)?t|I cannot|I am unable|I'm unable|unable to|not able to|I only show|I don(?:'|\u2019)t have access|isn(?:'|\u2019)t available)/i;
+    var REFUSAL = /\b(I can(?:'|\u2019)?t|I cannot|I couldn(?:'|\u2019)?t|I could not|I am unable|I'm unable|unable to|not able to|I only show|I don(?:'|\u2019)t have access|isn(?:'|\u2019)t available)/i;
     var DRAG_THRESHOLD_PX = 5;
     var LAUNCHER_GAP_PX = 12;
     // The smallest window the user can choose, and the height below which the picture shrinks.

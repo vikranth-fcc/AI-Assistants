@@ -30,14 +30,24 @@ Describe 'Get-GoldenVerdict' {
         Get-GoldenVerdict $row ([pscustomobject]@{ Outcome = 'Timeout' }) @() $null | Should Match 'Timeout'
     }
 
-    $refusal = [pscustomobject]@{ operation = ''; dataset = '' }
-    It 'passes a refusal without a tool call' {
-        Get-GoldenVerdict $refusal ([pscustomobject]@{ Outcome = 'Refused' }) @($keyFigures[0]) $null | Should Be 'PASS'
+    $refusal = [pscustomobject]@{ operation = ''; dataset = ''; expect = 'Refused' }
+    $failedCheck = [pscustomobject]@{ Operation = 'getExchangeRates'; Subject = ''; Outcome = 'INVALID_PARAMETER' }
+    It 'passes a refusal after a failed check in D365' {
+        Get-GoldenVerdict $refusal ([pscustomobject]@{ Outcome = 'Refused' }) @($keyFigures[0], $failedCheck) $null | Should Be 'PASS'
     }
-    It 'fails a refusal question that called a tool' {
-        Get-GoldenVerdict $refusal ([pscustomobject]@{ Outcome = 'Refused' }) $keyFigures $null | Should Match 'expected no tool call'
+    It 'fails a refusal that read data' {
+        $read = [pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'BANK.Balances'; Outcome = 'SUCCESS' }
+        Get-GoldenVerdict $refusal ([pscustomobject]@{ Outcome = 'Refused' }) @($read) $null | Should Match 'expected no data read'
+    }
+    It 'passes a refusal that read only the data the row allows' {
+        $allowed = [pscustomobject]@{ operation = 'runFinancialQuery'; dataset = 'BANK.Balances'; expect = 'Refused' }
+        $read = [pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'BANK.Balances'; Outcome = 'SUCCESS' }
+        Get-GoldenVerdict $allowed ([pscustomobject]@{ Outcome = 'Refused' }) @($read, $failedCheck) $null | Should Be 'PASS'
     }
     It 'fails a refusal question that was answered' {
         Get-GoldenVerdict $refusal $answer @() $null | Should Match 'expected a refusal'
+    }
+    It 'fails an answer question that was refused' {
+        Get-GoldenVerdict $row ([pscustomobject]@{ Outcome = 'Refused' }) $keyFigures $null | Should Match 'got a refusal'
     }
 }
