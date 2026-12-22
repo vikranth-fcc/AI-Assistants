@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-17. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-22. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -19,19 +19,32 @@
 
 ## Repository state
 
-Checked on 2026-12-05.
+Checked on 2026-12-22.
 
 | Item | State |
 |---|---|
-| `main` | Includes the work up to pull request 17 (payment review documentation), 2026-12-04 |
-| Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** (411 files) after the minimum age and petty cash deployment of 2026-12-11; 173 of 173 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. One backup is kept (2026-12-14): `Documents\FinanceAgent\backup-20261214-1800-reportfile`, taken before the report files deployment (FIN-38); source identical (423 files) and 202 of 202 model X++ tests passed after it; backup names elsewhere in the documents are records of past runs |
+| `main` | Includes the work up to pull request 23 (report files and consultant answers) |
+| Current branch | `claude/backlog-build`, pushed, not merged to `main` |
+| Package store compared with the repository (2026-12-22) | One difference: `FCC_HrAgentOrgData.xml`, HR work from the [HR worktree](#starting-a-new-window), not this branch; do not run `sync-model.ps1 Export` from this branch until it is committed there. The chat-window script is the same in the repository, the package store, and `WebRoot` |
+| Backups on the VM (2026-12-22) | `Documents\FinanceAgent\backup-20261222-fin56` |
+| DEV compared with the repository, 2026-12-14 | **Source identical** (411 files) after the minimum age and petty cash deployment of 2026-12-11; 173 of 173 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. Backups of that time are removed; see the row above |
 
 On another computer, clone the repository and check out `main`.
 
 ## Next work
 
 All open items are listed in the [backlog](backlog.md). This table adds deployment and test detail for the current workstreams.
+
+**Work of 2026-12-22** (detail in the [release notes](release-notes.md) and the backlog rows named):
+
+| Item | State | Next |
+|---|---|---|
+| FIN-13 key figures, FIN-54 | Deployed to DEV; connector updated and texts pasted; answers in the Copilot Studio test pane, but **publishing was refused by Copilot Studio**, so the published agent rejects the new dataset ([troubleshooting](troubleshooting.md)) | Author: publish the agent again |
+| FIN-56 ratings, weekly review, golden set | Deployed to DEV; ratings saved; golden set run in the D365 window 6 of 7 (G01 key figures waits for the publish above); "I couldn't" answers now logged as Refused | Author: publish, rerun G01; add questions and finance-owner reference values (FIN-68) |
+| GEN-08 executive deck | `finance-agent/assets/finance-agent-executive-demo.pptx` with live screenshots on slides 4, 5, 6, 13 (DEV, USMF, taken as the administrator) | Author: look through the slides (no renderer on the VM), review the wording; finance and security owners approve the claims |
+| UI-13 italics in the chat window | Deployed to DEV (script only); browser tests 265 of 268, the 3 older HR failures remain | Author: look at the next answer with italics, then remove the row |
+
+Two Claude sessions worked in this one working tree on 2026-12-22. A `git stash` by one set aside the other's uncommitted files; it was restored without loss. With two sessions, do not stash or reset; commit your own files by name.
 
 | Area | Next step | Waiting for |
 |---|---|---|
