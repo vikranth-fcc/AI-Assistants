@@ -55,4 +55,4 @@ Do not quote 51 as a score out of 100: 11 points of weight are unassessed.
 
 **Verdict: Not Production Ready.** After RM-24 is fixed and retested the verdict would be Insufficient Evidence until reconciliation, approvals, and the untested areas are done.
 
-**Afternoon of 2026-12-22.** RM-24 is fixed and retested, but the R7 comparison found EV-33, so the verdict stays Not Production Ready until the finance owner decides the trial balance definition. The scores above were not recalculated; new evidence: golden set 11 of 12, five datasets compared with D365 pages, 16 of 17 safe scenarios passed (one not exercised), all as the administrator.
+**Afternoon of 2026-12-22.** RM-24 is fixed and retested, but the R7 comparison found EV-33, so the verdict stays Not Production Ready until the finance owner decides the trial balance definition. The scores above were not recalculated; new evidence: golden set 11 of 12, nine datasets compared with D365 pages on samples (R1 to R9), 16 of 17 safe scenarios passed (one not exercised), all as the administrator.
