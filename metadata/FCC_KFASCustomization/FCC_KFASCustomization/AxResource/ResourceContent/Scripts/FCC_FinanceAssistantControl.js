@@ -1169,14 +1169,17 @@
         return anchor;
     }
 
-    // Bold text and links only; everything else stays plain text.
+    // Bold, italics (*text* only: underscores appear in account numbers), and links;
+    // everything else stays plain text. An italic run must start and end next to a
+    // non-space, so "2 * 3 * 4" stays as it is.
     function appendInline(parent, text) {
-        var pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+        var pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\*(?=[^\s*])([^*\n]*[^\s*])\*(?!\*)/g;
         var last = 0;
         var match;
         while ((match = pattern.exec(text)) !== null) {
             parent.appendChild(document.createTextNode(text.slice(last, match.index)));
-            parent.appendChild(match[1] !== undefined ? element('strong', '', match[1]) : link(match[2], match[3]));
+            parent.appendChild(match[1] !== undefined ? element('strong', '', match[1]) :
+                match[4] !== undefined ? element('em', '', match[4]) : link(match[2], match[3]));
             last = pattern.lastIndex;
         }
         parent.appendChild(document.createTextNode(text.slice(last)));
