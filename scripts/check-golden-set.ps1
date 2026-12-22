@@ -9,7 +9,9 @@
       - routing: the tool call logged while the question ran has the expected operation and dataset;
         a row that expects Refused needs a refusal and no data read except its own operation and dataset;
       - grounding: when the row has reference SQL, a number in the answer equals the value D365 holds
-        (to the cent, or to the whole unit when the answer rounds).
+        (to the cent, or to the whole unit when the answer rounds);
+      - saved reports (expect Saved, FIN-73): the report's D365 call succeeded and the answer starts with the
+        file link (FIN-72), so a failed "Save finance report" flow or an answer without its link fails.
     Start a new chat for each question (test_access_matrix.py does): in one chat the agent may answer from an
     earlier reply without calling D365. Run it alone: tool calls are matched to a question by time, not by user, because the agent calls D365 as
     the connection identity. Reads AxDB with the Windows account (DEV only).
@@ -42,10 +44,19 @@ function Test-Grounded([string]$Answer, [decimal]$Reference) {
     return $false
 }
 
+# True when the first line of the answer holds a link to the file: a Markdown link or a bare https address
+# (both are clickable in the D365 window and in Teams).
+function Test-ReportLink([string]$Answer) {
+    if (-not $Answer) { return $false }
+    $first = @($Answer -split '\r?\n' | Where-Object { $_.Trim() })[0]
+    return [bool]($first -match '\[[^\]]+\]\(https://[^)\s]+\)|https://\S+')
+}
+
 # The verdict of one golden question: PASS or FAIL with the reason.
 #   $Turn: the ChatTurn line (Outcome, AnswerText) or $null; $Tools: the tool lines (Operation, Subject, Outcome) of
 #   that turn; $Reference: the D365 value or $null. A row that expects Refused passes when the answer is a refusal
 #   and no tool call returned data other than the row's operation and dataset (a failed check in D365 is allowed).
+#   A row that expects Saved also needs a successful call of its dataset and the file link on the answer's first line.
 function Get-GoldenVerdict($Row, $Turn, $Tools, $Reference) {
     if (-not $Turn) { return 'FAIL: question not found in the log' }
     if ($Turn.Outcome -in 'NoReply', 'Timeout', 'Error', 'SignIn') { return "FAIL: turn ended $($Turn.Outcome)" }
@@ -62,6 +73,10 @@ function Get-GoldenVerdict($Row, $Turn, $Tools, $Reference) {
     if (-not $match.Count) {
         $got = ($calls | ForEach-Object { "$($_.Operation) $($_.Subject)".Trim() }) -join ', '
         return "FAIL: expected $($Row.operation) $($Row.dataset)".TrimEnd() + ", got " + $(if ($got) { $got } else { 'no tool call' })
+    }
+    if ($Row.expect -eq 'Saved') {
+        if (-not @($match | Where-Object { $_.Outcome -eq 'SUCCESS' }).Count) { return "FAIL: the report call ended $($match[0].Outcome)" }
+        if (-not (Test-ReportLink $Turn.AnswerText)) { return 'FAIL: the answer does not start with the file link' }
     }
     if ($null -ne $Reference -and -not (Test-Grounded $Turn.AnswerText $Reference)) {
         return "FAIL: answer does not hold the D365 value $Reference"

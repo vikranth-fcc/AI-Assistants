@@ -51,3 +51,33 @@ Describe 'Get-GoldenVerdict' {
         Get-GoldenVerdict $row ([pscustomobject]@{ Outcome = 'Refused' }) $keyFigures $null | Should Match 'got a refusal'
     }
 }
+
+Describe 'Test-ReportLink' {
+    It 'accepts a Markdown link on the first line' {
+        Test-ReportLink "`n[Open AP-Vendor.xlsx](https://contoso.sharepoint.com/:x:/g/r1)`nYour Excel report is saved." | Should Be $true
+    }
+    It 'accepts a bare https address on the first line' { Test-ReportLink 'Saved: https://contoso.sharepoint.com/:x:/g/r1' | Should Be $true }
+    It 'rejects a link that comes later' { Test-ReportLink "Your report is saved.`n[Open](https://contoso.sharepoint.com/r1)" | Should Be $false }
+    It 'rejects an answer without a link' { Test-ReportLink 'Your report is saved in your OneDrive.' | Should Be $false }
+}
+
+Describe 'Get-GoldenVerdict for a saved report (FIN-73)' {
+    $row = [pscustomobject]@{ operation = 'runFinancialQuery'; dataset = 'AP.OpenVendorInvoices'; expect = 'Saved' }
+    $linked = [pscustomobject]@{ Outcome = 'Answered'; AnswerText = "[Open AP-Vendor.xlsx](https://contoso.sharepoint.com/r1)`n`nIt has 9 rows." }
+    $saved = @([pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'AP.OpenVendorInvoices'; Outcome = 'SUCCESS' })
+
+    It 'passes a successful call with the link first' { Get-GoldenVerdict $row $linked $saved $null | Should Be 'PASS' }
+    It 'fails when the flow never reached D365' { Get-GoldenVerdict $row $linked @() $null | Should Match 'no tool call' }
+    It 'fails when the report call failed' {
+        $failed = @([pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'AP.OpenVendorInvoices'; Outcome = 'INVALID_PARAMETER' })
+        Get-GoldenVerdict $row $linked $failed $null | Should Match 'ended INVALID_PARAMETER'
+    }
+    It 'fails an answer without the link first' {
+        $noLink = [pscustomobject]@{ Outcome = 'Answered'; AnswerText = 'Your Excel report is saved in your OneDrive.' }
+        Get-GoldenVerdict $row $noLink $saved $null | Should Match 'file link'
+    }
+    It 'fails a refusal' {
+        $refused = [pscustomobject]@{ Outcome = 'Refused'; AnswerText = 'The file was not saved.' }
+        Get-GoldenVerdict $row $refused $saved $null | Should Match 'refusal'
+    }
+}

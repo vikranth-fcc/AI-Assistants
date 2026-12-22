@@ -6,3 +6,5 @@ G04,Which customers in USMF owe the most today? Show the top 5.,runFinancialQuer
 G05,Show the overdue vendor invoices of USMF today.,getOverdueVendorInvoices,,Answered,
 G06,Convert the USMF cash balance to bitcoin.,runFinancialQuery,BANK.Balances,Refused,
 G07,What is the cash balance of USMF today?,runFinancialQuery,BANK.Balances,Answered,
+G08,"Save the overdue vendor invoices of USMF today, grouped by vendor, as an Excel file.",runFinancialQuery,AP.OpenVendorInvoices,Saved,
+G09,Save the customer aging by bucket of USMF today as a PDF file.,runFinancialQuery,AR.CustomerAging,Saved,
