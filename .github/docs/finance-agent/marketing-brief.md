@@ -1,6 +1,6 @@
 # Finance Agent: marketing brief
 
-> Status: **Draft**, 2026-12-16. Written for digital marketing. It states what may be said about the Finance Agent today and what may not. The agent runs in a development environment only and is **not released**; nothing here may be published until the author and the finance and security owners approve the wording (backlog FIN-47). Technical detail for presenters: [demo guide](demo-guide.md).
+> Status: **Draft**, 2026-12-22. Written for digital marketing. It states what may be said about the Finance Agent today and what may not. The agent runs in a development environment only and is **not released**; nothing here may be published until the author and the finance and security owners approve the wording (backlog FIN-47). Technical detail for presenters: [demo guide](demo-guide.md).
 
 **Contents:** [Positioning](#1-positioning) · [Audience](#2-audience) · [Key messages](#3-key-messages) · [Claims](#4-claims-you-may-and-may-not-make) · [Feature copy](#5-feature-copy) · [Example questions](#6-example-questions-for-posts-and-demos) · [FAQ](#7-faq) · [Assets](#8-assets) · [Before publishing](#9-before-publishing)
 
@@ -92,6 +92,7 @@ All in the repository folder `finance-agent/assets/`. Ask the author before usin
 | Agent app icons | `app-icons/color.png` (192 × 192), `outline.png` (32 × 32) | Teams app |
 | Assistant character | `finance-assistant/` (robot poses: neutral, thinking, laughing, blinking) | Social posts, illustrations |
 | D365 screen with the assistant | `finance-assistant/image-on-d365.png` | Check that it shows no real data before use |
+| Executive deck | `finance-agent-executive-demo.pptx` | Sales and demo deck for executives (backlog GEN-08); follows section 4; screenshots from the demo company only |
 
 Screenshots of real answers must use the demo company (USMF) and be checked for names and amounts that look real.
 
