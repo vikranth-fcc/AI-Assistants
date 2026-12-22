@@ -145,7 +145,7 @@ Standing instructions from the author:
 | Check | Command |
 |---|---|
 | **All release checks (FIN-51)** | `scripts/validate-release.ps1` (add `-XppTests` for the X++ tests with the role-row check); PASS, WARN or FAIL per check, exit 1 on a failure. Its own tests: `Invoke-Pester .\scripts` (Pester 3.4) |
-| **Golden question set (FIN-51, FIN-56)** | `finance-agent/assistant-tests/golden-set.csv` (question, expected operation and dataset, optional reference SQL). Ask each question in the Finance Assistant window, then run `scripts/check-golden-set.ps1 -Since '<start time>'` alone in DEV: it checks the routing and that an answer number equals the value D365 holds, from the request log, without a model. Not yet run against the agent; the set is small (6 questions). Tests: `scripts/check-golden-set.Tests.ps1` |
+| **Golden question set (FIN-51, FIN-56)** | `finance-agent/assistant-tests/golden-set.csv` (question, expected operation and dataset, optional reference SQL). Ask each question in the Finance Assistant window, then run `scripts/check-golden-set.ps1 -Since '<start time>'` alone in DEV: it checks the routing and that an answer number equals the value D365 holds, from the request log, without a model. Not yet run against the agent; the set is small (7 questions). Tests: `scripts/check-golden-set.Tests.ps1` |
 | Assistant browser tests | `python finance-agent/assistant-tests/test_widget.py` (needs Playwright and Microsoft Edge) |
 | Semantic catalog | `python scripts/build-semantic-catalog.py --check` |
 | Documentation links | `python .claude/hooks/docs_sync_check.py links` |

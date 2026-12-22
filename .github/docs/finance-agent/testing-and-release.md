@@ -224,7 +224,7 @@ python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questio
 .\scripts\check-golden-set.ps1 -Since '<time the run started>'
 ```
 
-The script passes a question when the logged tool call has the expected operation and dataset (a row with no operation expects a refusal and no tool call), and, with reference SQL, when a number in the answer equals the D365 value (to the cent, or rounded to the whole unit). Tool calls are matched to a question by time, because the agent calls D365 as the connection identity. Run it before each text paste and weekly. **Author review:** who runs the review and the golden set each week; the set has 6 questions and needs more, with reference values the finance owner approves (FIN-68).
+The script passes a question when the logged tool call has the expected operation and dataset (a row with no operation expects a refusal and no tool call), and, with reference SQL, when a number in the answer equals the D365 value (to the cent, or rounded to the whole unit). Tool calls are matched to a question by time, because the agent calls D365 as the connection identity. Run it before each text paste and weekly. First live use (2026-12-22): "What is the cash balance of USMF today?" goes to `BANK.Balances`, which converts foreign-currency accounts at today's rate (1,913,268.70 USD), not to `FIN.KeyFigures`, whose cash uses the posted accounting amounts (1,910,781.39 USD); the set now expects `BANK.Balances` for that wording (G07) and asks key figures by name (G01). **Author review:** who runs the review and the golden set each week; the set has 7 questions and needs more, with reference values the finance owner approves (FIN-68).
 
 ## Pilot and release
 

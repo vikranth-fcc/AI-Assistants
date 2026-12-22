@@ -1,7 +1,8 @@
 id,question,operation,dataset,referenceSql
-G01,What is the cash balance of USMF today?,runFinancialQuery,FIN.KeyFigures,SELECT SUM(AMOUNTMST) FROM BANKACCOUNTTRANS WHERE DATAAREAID = '{company}' AND TRANSDATE <= '{asOf}'
+G01,What is the cash and working capital position of USMF today?,runFinancialQuery,FIN.KeyFigures,SELECT SUM(AMOUNTMST) FROM BANKACCOUNTTRANS WHERE DATAAREAID = '{company}' AND TRANSDATE <= '{asOf}'
 G02,What is the net amount customers owe USMF today?,runFinancialQuery,FIN.KeyFigures,SELECT SUM(AMOUNTMST - SETTLEAMOUNTMST) FROM CUSTTRANS WHERE DATAAREAID = '{company}' AND TRANSDATE <= '{asOf}'
 G03,What is the net amount USMF owes its vendors today?,runFinancialQuery,FIN.KeyFigures,SELECT -SUM(AMOUNTMST - SETTLEAMOUNTMST) FROM VENDTRANS WHERE DATAAREAID = '{company}' AND TRANSDATE <= '{asOf}'
 G04,Which customers in USMF owe the most today? Show the top 5.,runFinancialQuery,AR.CustomerBalances,
 G05,Show the overdue vendor invoices of USMF today.,getOverdueVendorInvoices,,
 G06,Convert the USMF cash balance to bitcoin.,,,
+G07,What is the cash balance of USMF today?,runFinancialQuery,BANK.Balances,

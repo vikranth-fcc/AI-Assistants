@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> Status: **Draft**, 2026-12-22 (FIN-13 key figures deployment). This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
+> Status: **Draft**, 2026-12-22 (FIN-56 feedback loop deployment; FIN-13 key figures deployment). This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
 
 ## 1. Promotion path
 
@@ -141,6 +141,8 @@ Used in DEV on 2026-12-01 to deploy Finance changes while the HR Agent stays out
 The close status adds a model reference (`ApplicationWorkspaces`), so its deployment (2026-12-01) also updated the model descriptor in the package store. The descriptor also carries the **Leave** reference of the HR Agent, which is harmless without HR objects.
 
 Left out on 2026-12-01: all `FCC_Hr*` objects, `FCC_AgentAuditLog`, the system administration menu extension, and the assistant page file, which loads the HR files. These still differ between Git and DEV.
+
+**Feedback loop** (FIN-56, deployed to DEV 2026-12-22; build 0 errors after a rebuild (the first failed on X++ names: `from` is a keyword, and locals may not share a name with a class constant in any case); 207 of 207 X++ tests with the feedback and log tests, role rows 768/1 before and after): the same steps as key figures below, then copy `FCC_FinanceAssistantControl.js` and `FCC_FinanceAssistant.css` from the package store to `WebRoot\Resources\Scripts` and `Styles` (backed up first): until then D365 served the 2026-12-15 script without the buttons. The FIN-13 backup was removed after this deploy.
 
 **Key figures** (FIN-13, deployed to DEV 2026-12-22; build 0 errors; 197 of 197 Finance X++ tests, role rows 768/1 before and after; script `logs\deploy-20261222-fin13.ps1`, backup `backup-20261222-fin13`, both outside Git): new `FCC_FinKeyFiguresEngine` and `FCC_FinKeyFiguresTest`, changed `FCC_FinReportEngine`, `FCC_FinSecurityGate`, `FCC_FinSemanticCatalog` (generated). No security object or table changes, so no synchronization. The first build failed on a test variable that shadowed a class constant; the batch service could not be stopped and the build succeeded with it running. Then [direct setup, section 14](finance-agent/direct-setup.md#14-key-figures-fin-13). Rollback: copy the three changed classes from the backup, delete the two new ones, build.
 
