@@ -1,0 +1,416 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinKeyFiguresTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The key figures dataset (FIN-13): how open amounts are summed, days outstanding, the change of
+/// each figure when transactions are added, a figure without its role, and rejected values.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back, on the DEV demo data of USMF. The
+/// rows are inserted directly in 2029, so these tests check the calculations, not D365 posting, and
+/// compare each figure with its value before the rows were added. Roles are given to the stand-in
+/// user only; the signed-in user's role rows are not touched.
+/// </remarks>
+[SysTestCaseDataDependencyAttribute('USMF')]
+internal final class FCC_FinKeyFiguresTest extends SysTestCase
+{
+    private const str Company = 'USMF';
+    private const str AsOf = '2029-06-30';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        FCC_AgentTestRoles::reset();
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>allRoles</Name>
+				<Source><![CDATA[
+    private void allRoles()
+    {
+        FCC_AgentTestRoles::onlyRole(roleStr(FCC_FinBankReader));
+        FCC_AgentTestRoles::give(roleStr(FCC_FinReceivablesReader));
+        FCC_AgentTestRoles::give(roleStr(FCC_FinanceAgentReader));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _groupBy = 'Company')
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId('FIN.KeyFigures');
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(Company);
+        request.parmAsOfDate(AsOf);
+        request.parmTop(20);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request, str _errorCode = '')
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(_request);
+
+        this.assertEquals(_errorCode, response.parmErrorCode());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>figures</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The rows of the key figures by metric ID.
+    /// </summary>
+    private Map figures()
+    {
+        Map figures = new Map(Types::String, Types::Class);
+        FCC_FinQueryResponse response = this.query(this.request());
+        ListEnumerator rows = response.parmRows().getEnumerator();
+
+        while (rows.moveNext())
+        {
+            FCC_FinQueryRow row = rows.current();
+
+            figures.insert(row.parmDescription(), row);
+        }
+
+        this.assertEquals(8, figures.elements(), 'Eight key figures.');
+        this.assertTrue(response.parmIsComplete());
+
+        return figures;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(Map _figures, str _metricId)
+    {
+        this.assertTrue(_figures.exists(_metricId), _metricId);
+
+        return _figures.lookup(_metricId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>amount</Name>
+				<Source><![CDATA[
+    private real amount(Map _figures, str _metricId)
+    {
+        return this.row(_figures, _metricId).parmAccountingAmount();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>customer</Name>
+				<Source><![CDATA[
+    private RecId customer(real _amount, TransDate _dueDate)
+    {
+        CustTrans custTrans;
+
+        custTrans.AccountNum = 'ZZKF';
+        custTrans.Invoice    = 'ZZKF';
+        custTrans.TransDate  = mkDate(1, 6, 2029);
+        custTrans.DueDate    = _dueDate;
+        custTrans.AmountCur  = _amount;
+        custTrans.AmountMST  = _amount;
+        custTrans.doInsert();
+
+        return custTrans.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addTransactions</Name>
+				<Source><![CDATA[
+    private void addTransactions()
+    {
+        changecompany (Company)
+        {
+            BankAccountTrans    bankTrans;
+            CustSettlement      custSettlement;
+            VendTrans           vendTrans;
+            CustInvoiceJour     custInvoice;
+            VendInvoiceJour     vendInvoice;
+
+            bankTrans.AccountId = 'ZZKF';
+            bankTrans.TransDate = mkDate(1, 6, 2029);
+            bankTrans.AmountMST = 1000;
+            bankTrans.AmountCur = 1000;
+            bankTrans.doInsert();
+
+            // 500 overdue, of which 100 is settled; 200 not yet due; a credit of 50.
+            RecId overdue = this.customer(500, mkDate(15, 6, 2029));
+            this.customer(200, mkDate(15, 7, 2029));
+            this.customer(-50, mkDate(1, 6, 2029));
+
+            custSettlement.TransRecId      = overdue;
+            custSettlement.AccountNum      = 'ZZKF';
+            custSettlement.TransDate       = mkDate(20, 6, 2029);
+            custSettlement.SettleAmountMST = 100;
+            custSettlement.SettleAmountCur = 100;
+            custSettlement.doInsert();
+
+            // A settlement after the as-of date does not count.
+            custSettlement.clear();
+            custSettlement.TransRecId      = overdue;
+            custSettlement.AccountNum      = 'ZZKF';
+            custSettlement.TransDate       = mkDate(5, 7, 2029);
+            custSettlement.SettleAmountMST = 400;
+            custSettlement.SettleAmountCur = 400;
+            custSettlement.doInsert();
+
+            vendTrans.AccountNum = 'ZZKF';
+            vendTrans.Invoice    = 'ZZKF';
+            vendTrans.TransDate  = mkDate(1, 6, 2029);
+            vendTrans.DueDate    = mkDate(10, 6, 2029);
+            vendTrans.AmountCur  = -300;
+            vendTrans.AmountMST  = -300;
+            vendTrans.doInsert();
+
+            custInvoice.InvoiceId        = 'ZZKF1';
+            custInvoice.InvoiceAccount   = 'ZZKF';
+            custInvoice.InvoiceDate      = mkDate(1, 6, 2029);
+            custInvoice.InvoiceAmountMST = 1000;
+            custInvoice.doInsert();
+
+            vendInvoice.InvoiceId        = 'ZZKF1';
+            vendInvoice.InvoiceAccount   = 'ZZKF';
+            vendInvoice.InvoiceDate      = mkDate(1, 6, 2029);
+            vendInvoice.InvoiceAmountMST = 600;
+            vendInvoice.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testAddSplitsOwedOverdueAndNet</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testAddSplitsOwedOverdueAndNet()
+    {
+        TransDate asOfDate = mkDate(30, 6, 2029);
+        container sums = [0.0, 0.0, 0.0];
+        real owed, overdue, net;
+
+        sums = FCC_FinKeyFiguresEngine::add(sums, 100, mkDate(1, 6, 2029), asOfDate);
+        sums = FCC_FinKeyFiguresEngine::add(sums, 50, mkDate(30, 6, 2029), asOfDate);
+        sums = FCC_FinKeyFiguresEngine::add(sums, 25, dateNull(), asOfDate);
+        sums = FCC_FinKeyFiguresEngine::add(sums, -30, mkDate(1, 6, 2029), asOfDate);
+        sums = FCC_FinKeyFiguresEngine::add(sums, 0.001, mkDate(1, 6, 2029), asOfDate);
+
+        [owed, overdue, net] = sums;
+
+        this.assertEquals(175.0, owed, 'Credits are not owed.');
+        this.assertEquals(100.0, overdue, 'Due on the as-of date or without a due date is not overdue.');
+        this.assertEquals(145.0, net, 'The net includes credits.');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testDaysOutstanding</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testDaysOutstanding()
+    {
+        this.assertEquals(30, FCC_FinKeyFiguresEngine::daysOutstanding(300, 900, 90));
+        this.assertEquals(46, FCC_FinKeyFiguresEngine::daysOutstanding(515, 1000, 90), 'Rounded to whole days.');
+        this.assertEquals(0, FCC_FinKeyFiguresEngine::daysOutstanding(300, 0, 90), 'No invoices, no days.');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFiguresFollowTheTransactions</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testFiguresFollowTheTransactions()
+    {
+        this.allRoles();
+
+        Map before = this.figures();
+
+        this.addTransactions();
+
+        Map after = this.figures();
+
+        this.assertEquals(1000.0, this.amount(after, 'FIN.CashBalance') - this.amount(before, 'FIN.CashBalance'));
+        this.assertEquals(600.0, this.amount(after, 'FIN.OpenReceivables') - this.amount(before, 'FIN.OpenReceivables'));
+        this.assertEquals(550.0, this.row(after, 'FIN.OpenReceivables').parmNetAmount()
+            - this.row(before, 'FIN.OpenReceivables').parmNetAmount());
+        this.assertEquals(400.0, this.amount(after, 'FIN.OverdueReceivables') - this.amount(before, 'FIN.OverdueReceivables'));
+        this.assertEquals(300.0, this.amount(after, 'FIN.OpenPayables') - this.amount(before, 'FIN.OpenPayables'));
+        this.assertEquals(300.0, this.amount(after, 'FIN.OverduePayables') - this.amount(before, 'FIN.OverduePayables'));
+        this.assertEquals(1250.0, this.amount(after, 'FIN.NetWorkingPosition') - this.amount(before, 'FIN.NetWorkingPosition'));
+
+        // The 90-day invoiced amounts are on the days rows, with the window.
+        FCC_FinQueryRow dso = this.row(after, 'FIN.DaysSalesOutstanding');
+        FCC_FinQueryRow dpo = this.row(after, 'FIN.DaysPayablesOutstanding');
+
+        this.assertEquals(1000.0, dso.parmAccountingAmount() - this.amount(before, 'FIN.DaysSalesOutstanding'));
+        this.assertEquals(600.0, dpo.parmAccountingAmount() - this.amount(before, 'FIN.DaysPayablesOutstanding'));
+        this.assertEquals('2029-04-02', dso.parmPeriodFrom());
+        this.assertEquals(AsOf, dso.parmPeriodTo());
+        this.assertEquals(FCC_FinKeyFiguresEngine::daysOutstanding(this.amount(after, 'FIN.OpenReceivables'), dso.parmAccountingAmount(), 90),
+            dso.parmAgingDays());
+        this.assertEquals(FCC_FinKeyFiguresEngine::daysOutstanding(this.amount(after, 'FIN.OpenPayables'), dpo.parmAccountingAmount(), 90),
+            dpo.parmAgingDays());
+        this.assertEquals('', dso.parmFlags());
+        this.assertEquals(Company, dso.parmCompanyId());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFigureWithoutItsRoleHasNoAmount</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testFigureWithoutItsRoleHasNoAmount()
+    {
+        FCC_AgentTestRoles::onlyRole(roleStr(FCC_FinBankReader));
+        this.addTransactions();
+
+        Map figures = this.figures();
+
+        this.assertEquals('', this.row(figures, 'FIN.CashBalance').parmFlags());
+        this.assertNotEqual(0.0, this.amount(figures, 'FIN.CashBalance'));
+
+        for (int position = 1; position <= 7; position++)
+        {
+            str metric = conPeek(['FIN.OpenReceivables', 'FIN.OverdueReceivables', 'FIN.OpenPayables', 'FIN.OverduePayables',
+                'FIN.DaysSalesOutstanding', 'FIN.DaysPayablesOutstanding', 'FIN.NetWorkingPosition'], position);
+            FCC_FinQueryRow row = this.row(figures, metric);
+
+            this.assertEquals('NoAccess', row.parmFlags(), metric);
+            this.assertEquals(0.0, row.parmAccountingAmount(), metric);
+            this.assertEquals(0, row.parmAgingDays(), metric);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testNoRoleIsDenied</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testNoRoleIsDenied()
+    {
+        FCC_AgentTestRoles::noRoles();
+        this.query(this.request(), 'AUTHORIZATION_DENIED');
+
+        // The payables role alone is enough to ask.
+        FCC_AgentTestRoles::onlyRole(roleStr(FCC_FinanceAgentReader));
+        this.query(this.request());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testPagingKeepsTheOrder</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testPagingKeepsTheOrder()
+    {
+        this.allRoles();
+
+        FCC_FinQueryRequest request = this.request();
+
+        request.parmTop(3);
+
+        FCC_FinQueryResponse first = this.query(request);
+
+        this.assertEquals(3, first.parmRows().elements());
+        this.assertFalse(first.parmIsComplete());
+        this.assertEquals(8, first.parmMatchedRowCount());
+
+        request.parmAfterRecId(first.parmNextRecId());
+
+        FCC_FinQueryResponse second = this.query(request);
+        ListEnumerator rows = second.parmRows().getEnumerator();
+
+        rows.moveNext();
+
+        FCC_FinQueryRow fourth = rows.current();
+
+        this.assertEquals(4, fourth.parmRank());
+        this.assertEquals('FIN.OpenPayables', fourth.parmDescription());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testValuesThatDoNotApplyAreRejected</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testValuesThatDoNotApplyAreRejected()
+    {
+        this.allRoles();
+
+        FCC_FinQueryRequest request = this.request();
+
+        request.parmFromDate('2029-01-01');
+        this.query(request, 'INVALID_PARAMETER');
+
+        this.query(this.request('Customer'), 'INVALID_PARAMETER');
+
+        request = this.request();
+        request.parmMinimumOutstandingAmount(100);
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request();
+        request.parmBankAccount('OPER');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request();
+        request.parmCurrencyCode('EUR');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request();
+        request.parmCurrencyCode('USD');
+        this.query(request);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

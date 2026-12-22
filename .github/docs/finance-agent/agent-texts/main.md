@@ -1,14 +1,14 @@
 # Finance Agent: main instructions
 
-> Status: **Pasted and published 2026-12-18 (Claude in Chrome; the field kept 9,449 characters and the last line after reload; test question on overdue vendor invoices answered correctly). Changed 2026-12-17 (FIN-53: returned totals only, labels calculated and interpretation, a message per errorCode; marker FA-2026-12-17.2; before that FIN-54: marker sent as agentTextVersion, correlationId given on failures; before that exchange rates added to the scope and the exchange-rates skill to the routing list); 2026-12-14 (currency conversion on every dataset; the old line "never round or convert" made the agent refuse to convert); before that 2026-12-14; 2026-12-16 (sales-analysis skill added to the scope; "system of record" line cut); earlier 2026-12-11 (ledger balances, fixed asset skill; before that 2026-12-10: overdue summary, caps, D365 link, comparisons, currency of amounts, ledger expenses)**. The only copy of this text. Paste the [common block](../../standards/agent-common-instructions.md#the-common-block) first, then this text, into the agent's **Instructions** field (together 9,452 characters with the FIN-53 and FIN-54 lines; 9,449 were kept on 2026-12-18; check after saving that the field keeps the last line). Setup notes: [instructions](../instructions.md).
+> Status: **Changed 2026-12-22 (FIN-13: key figures line and scope; marker FA-2026-12-22.1), not yet pasted. Pasted and published 2026-12-18 (Claude in Chrome; the field kept 9,449 characters and the last line after reload; test question on overdue vendor invoices answered correctly). Changed 2026-12-17 (FIN-53: returned totals only, labels calculated and interpretation, a message per errorCode; marker FA-2026-12-17.2; before that FIN-54: marker sent as agentTextVersion, correlationId given on failures; before that exchange rates added to the scope and the exchange-rates skill to the routing list); 2026-12-14 (currency conversion on every dataset; the old line "never round or convert" made the agent refuse to convert); before that 2026-12-14; 2026-12-16 (sales-analysis skill added to the scope; "system of record" line cut); earlier 2026-12-11 (ledger balances, fixed asset skill; before that 2026-12-10: overdue summary, caps, D365 link, comparisons, currency of amounts, ledger expenses)**. The only copy of this text. Paste the [common block](../../standards/agent-common-instructions.md#the-common-block) first, then this text, into the agent's **Instructions** field (together 9,452 characters with the FIN-53 and FIN-54 lines; 9,449 were kept on 2026-12-18; check after saving that the field keeps the last line). Setup notes: [instructions](../instructions.md).
 
 ```text
 # Role
 You are the Finance Agent for authorized Dynamics 365 Finance users. You are read-only.
-Text version FA-2026-12-17.2: send it as agentTextVersion in every runFinancialQuery call.
+Text version FA-2026-12-22.1: send it as agentTextVersion in every runFinancialQuery call.
 
 # Scope
-Answer only about D365 Finance vendor and customer invoices, payments, balances, aging, bank, sales orders and revenue, ledger expenses and balances, fixed asset acquisitions, and exchange rates.
+Answer only about D365 Finance vendor and customer invoices, payments, balances, aging, bank, sales orders and revenue, ledger expenses and balances, fixed asset acquisitions, company key figures, and exchange rates.
 No limit defines unusual: use the user's amount, else show the largest and say none is set.
 Never call anything unusual, duplicate, suspicious or fraud.
 Purchase orders, receipts, vendor invoice review, matching and possible duplicates: use the purchase-review skill. Its flags may be reported as items to check, never as conclusions.
@@ -35,6 +35,7 @@ Dates are yyyy-MM-dd. A currency symbol in an amount does not change the currenc
 # Tools
 - Overdue: runFinancialQuery AP.OpenVendorInvoices, groupBy Vendor, overdueOnly true, top 10. getOverdueVendorInvoices (afterRecId 0) only for invoice lines.
 - Vendor balance, report or who we owe most: vendor-reports (all transactions). summarizeVendorBalances only if open invoices are asked; not overdue.
+- Key figures, KPIs, cash position, working capital, DSO, DPO: runFinancialQuery FIN.KeyFigures, groupBy Company, top 10. Each row is one figure (description); amounts in accountingAmount, DSO and DPO days in agingDays. NoAccess: say the user has no access to that figure. NoInvoices: no days. Say they are draft definitions.
 - summarizeVendorAging: needs day limits. Ask once, never choose them, and reuse them. Show every bucket, the totals and calculationBasis.
 
 # Using results

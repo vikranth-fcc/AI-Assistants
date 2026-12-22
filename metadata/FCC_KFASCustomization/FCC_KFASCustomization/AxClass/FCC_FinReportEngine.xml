@@ -68,6 +68,7 @@ internal abstract class FCC_FinReportEngine
             case 'GL.Balances':
             case 'FA.Acquisitions':
             case 'SD.SalesAnalysis':
+            case 'FIN.KeyFigures':
                 return true;
         }
 
@@ -114,6 +115,9 @@ internal abstract class FCC_FinReportEngine
 
             case 'SD.SalesAnalysis':
                 return new FCC_FinSalesAnalysisEngine();
+
+            case 'FIN.KeyFigures':
+                return new FCC_FinKeyFiguresEngine();
         }
 
         throw error('The dataset has no query engine.');
@@ -142,6 +146,11 @@ internal abstract class FCC_FinReportEngine
         if (FCC_FinSalesAnalysisEngine::handles(_datasetId))
         {
             return FCC_FinSalesAnalysisEngine::accepts(_request, _datasetId, _groupBy);
+        }
+
+        if (FCC_FinKeyFiguresEngine::handles(_datasetId))
+        {
+            return FCC_FinKeyFiguresEngine::accepts(_request, _datasetId, _groupBy);
         }
 
         TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());

@@ -466,6 +466,16 @@
       <Name>FCC_FinAssetReportTest</Name>
       <Link>Classes\FCC_FinAssetReportTest</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinKeyFiguresEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinKeyFiguresEngine</Name>
+      <Link>Classes\FCC_FinKeyFiguresEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinKeyFiguresTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinKeyFiguresTest</Name>
+      <Link>Classes\FCC_FinKeyFiguresTest</Link>
+    </Content>
     <Content Include="AxSecurityPrivilege\FCC_FinAssetInquire">
       <SubType>Content</SubType>
       <Name>FCC_FinAssetInquire</Name>

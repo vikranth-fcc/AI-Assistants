@@ -11,7 +11,7 @@ For the `Finance Agent Read Only` (API) connector, replace the section **Paging 
 
 The Skill and child agent texts are in [`agent-texts/`](agent-texts/), one file each. Change a text there, then paste it again. Section 3 is the plan behind the length rules and is not pasted.
 
-**Size.** The author gave the field as about 8,000 characters, and each child agent has its own 8,000 (2026-12-03). On 2026-12-18 the field kept the whole 9,449-character text (common block plus main text, checked after saving and reloading); the real limit is not known. All 14 Skill descriptions were set on 2026-12-18; `financial-close` and `payment-review` were uploaded as Skill files, so they change only through **More options → Replace** with a `.zip` holding `<name>/SKILL.md` (front matter `name` and `description`, then the text). There is little room left: a new rule needs a cut elsewhere or a Skill.
+**Size.** The author gave the field as about 8,000 characters, and each child agent has its own 8,000 (2026-12-03). On 2026-12-18 the field kept the whole 9,449-character text (common block plus main text, checked after saving and reloading); the real limit is not known. All 14 Skill descriptions were set on 2026-12-18; `financial-close` and `payment-review` were uploaded as Skill files, so they change only through **More options → Replace** with a `.zip` holding `<name>/SKILL.md` (front matter `name` and `description`, then the text). The FIN-13 key figures line (2026-12-22) brings the text to 9,799 characters, not yet pasted. There is little room left: a new rule needs a cut elsewhere or a Skill.
 
 **Not yet applied** to the published text: the [cost and speed changes](../services/agent-operations.md#1-cost-and-speed).
 

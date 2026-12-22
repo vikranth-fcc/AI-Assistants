@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-17.
+> Status: **Draft**, 2026-12-22 (key figures section).
 
 ## Model
 
@@ -134,6 +134,10 @@ Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is 
 ## Sales analysis data
 
 `SD.SalesAnalysis` needs `FCC_FinSalesAnalysisReader` (**Finance Agent sales analysis reader**: duty `FCC_FinSalesAnalysisInquireDuty`, privilege `FCC_FinSalesAnalysisInquire`), checked per company; no other role includes it. It returns customer and item names, revenue, **cost and margin**. The company comparison reads only companies for which the caller holds the role. Financial dimension security is not evaluated for the financial dimension grouping (the same open point as FIN-50).
+
+## Key figures
+
+`FIN.KeyFigures` (FIN-13, deployed to DEV 2026-12-22 (build 0 errors; 197 of 197 model X++ tests passed, role rows unchanged)) adds no role. Each figure is read only with the role of its data: cash with `FCC_FinBankReader`, receivables and DSO with `FCC_FinReceivablesReader`, payables and DPO with `FCC_FinanceAgentReader`, checked per company; a figure without its role is flagged `NoAccess` and carries no amount, and the net working position needs all three. One of the roles is enough to ask. Only totals of the company are returned, no party names.
 
 ## Fixed asset data
 

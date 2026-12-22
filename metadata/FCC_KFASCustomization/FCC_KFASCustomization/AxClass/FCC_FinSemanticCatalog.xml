@@ -49,6 +49,8 @@ internal final class FCC_FinSemanticCatalog
                 return 'BANK.Transactions';
             case 'FA.Acquisitions':
                 return 'FA.Acquisitions';
+            case 'FIN.KeyFigures':
+                return 'FIN.KeyFigures';
             case 'GL.Expenses':
                 return 'GL.Expenses';
             case 'GL.Transactions':
@@ -125,6 +127,8 @@ internal final class FCC_FinSemanticCatalog
                 return 'Every bank transaction of the from-date to as-of window, reconciled or not, the largest amount first, with cancelled ones flagged. netMovement is the signed amount: positive is a receipt, negative a payment. Draft definitions that no finance owner has approved.';
             case 'FA.Acquisitions':
                 return 'Posted acquisition and acquisition adjustment transactions of the from-date to as-of window, in the accounting currency. An asset has one transaction for each depreciation book, so bookId must be named when several books hold acquisitions; books are never added together. Acquisition lists the transactions, the largest amount first, ignoring the sign. AssetGroup gives the total per asset group. A minimum amount applies to the amount without its sign and to the totals. No acquisition is called unusual: no rule is approved. Draft definitions that no finance owner has approved.';
+            case 'FIN.KeyFigures':
+                return 'Key figures of one company on the as-of date, in the accounting currency at the rates the transactions were posted with (no revaluation). Cash is the book balance of posted bank transactions. Receivables and payables are what was open on the as-of date: the transaction amount minus settlements dated up to that day; open counts only amounts owed, overdue only those whose due date is before the as-of date. DSO is open receivables divided by customer invoice amounts of the 90 days up to the as-of date, times 90; DPO is open payables divided by vendor invoice amounts of the same 90 days, times 90 (purchases, not cost of goods sold). Net working position is cash plus net receivables minus net payables, credits included. Each figure needs its own role: bank for cash, receivables for receivables and DSO, payables for payables and DPO; a figure without the role is flagged NoAccess and has no amount, and the net working position then too. NoInvoices marks DSO or DPO without invoices in the 90 days. No figure is called good or bad: no target is approved. Draft definitions that no finance owner has approved.';
             case 'GL.Expenses':
                 return 'Expense accounts are the main accounts of type Expense. Current posting layer and operating fiscal periods only, so opening and closing entries are left out. Accounting currency, debit positive. AccountChange and DepartmentChange compare the window (without fromDate, the fiscal period of the as-of date up to that day) with compareFromDate to compareAsOfDate, or with the previous fiscal periods or the same periods last year; the total row states both periods. AccountPeriod compares each fiscal period of the window with the one before. Rows are ordered by increase, the largest first. PartialPeriod and PartialPreviousPeriod mark periods covered in part; NoCurrentData and NoPreviousData mark periods without any expense posting, which are not a zero expense. Totals cover every account that matches the filters, also those not listed. No amount is called significant or unusual: no threshold is approved. Not a financial statement. Draft definitions that no finance owner has approved.';
             case 'GL.Transactions':
@@ -200,6 +204,8 @@ internal final class FCC_FinSemanticCatalog
             case 'BANK.Transactions':
                 return 'Draft';
             case 'FA.Acquisitions':
+                return 'Draft';
+            case 'FIN.KeyFigures':
                 return 'Draft';
             case 'GL.Expenses':
                 return 'Draft';
@@ -415,6 +421,15 @@ internal final class FCC_FinSemanticCatalog
                     return 'Acquisition';
                 case 'AssetGroup':
                     return 'AssetGroup';
+            }
+        }
+
+        if (_datasetId == 'FIN.KeyFigures')
+        {
+            switch (_groupBy)
+            {
+                case 'Company':
+                    return 'Company';
             }
         }
 
@@ -671,6 +686,38 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('FA.AcquisitionAmount', 1, 'Draft',
                     'AccountingCurrency',
                     'Sum of the acquisition and acquisition adjustment amounts of the window in the accounting currency.');
+            case 'FIN.CashBalance':
+                return FCC_FinMetric::construct('FIN.CashBalance', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Book balance of all bank accounts on the as-of date: posted bank transactions in the accounting currency.');
+            case 'FIN.OpenReceivables':
+                return FCC_FinMetric::construct('FIN.OpenReceivables', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Amount customers owed on the as-of date, without credits; netAmount subtracts open credits and payments.');
+            case 'FIN.OverdueReceivables':
+                return FCC_FinMetric::construct('FIN.OverdueReceivables', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Part of the open receivables whose due date is before the as-of date.');
+            case 'FIN.OpenPayables':
+                return FCC_FinMetric::construct('FIN.OpenPayables', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Amount owed to vendors on the as-of date, without credits; netAmount subtracts open credits and payments.');
+            case 'FIN.OverduePayables':
+                return FCC_FinMetric::construct('FIN.OverduePayables', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Part of the open payables whose due date is before the as-of date.');
+            case 'FIN.DaysSalesOutstanding':
+                return FCC_FinMetric::construct('FIN.DaysSalesOutstanding', 1, 'Draft',
+                    'Days',
+                    'Open receivables divided by customer invoice amounts of the 90 days up to the as-of date, times 90, rounded to whole days.');
+            case 'FIN.DaysPayablesOutstanding':
+                return FCC_FinMetric::construct('FIN.DaysPayablesOutstanding', 1, 'Draft',
+                    'Days',
+                    'Open payables divided by vendor invoice amounts of the 90 days up to the as-of date, times 90, rounded to whole days.');
+            case 'FIN.NetWorkingPosition':
+                return FCC_FinMetric::construct('FIN.NetWorkingPosition', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Cash plus net open receivables minus net open payables on the as-of date.');
             case 'GL.ExpenseAmount':
                 return FCC_FinMetric::construct('GL.ExpenseAmount', 1, 'Draft',
                     'AccountingCurrency',

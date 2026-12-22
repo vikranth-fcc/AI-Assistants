@@ -215,3 +215,6 @@ For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side 
 
 **4. Check.** Ask: "Save the vendor aging as a PDF." Open the link; look for the logo, the company, the as-of date, the table, and the totals. Repeat with Excel, CSV, and Word, and with a user who has no vendor role (expect no file).
 
+## 14. Key figures (FIN-13)
+
+deployed to DEV 2026-12-22 (build 0 errors; 197 of 197 model X++ tests passed, role rows unchanged). Steps: (1) update the connector from `finance-agent-d365-direct.swagger.json` (new `datasetId` value `FIN.KeyFigures`) through **Power Automate → Custom connectors → … → Update from OpenAPI file**, keeping Host and Security; (2) remove the query tool from the agent and add it again with **User authentication**, and check later that it offers the new value (the input copy refreshes late, see [troubleshooting](../troubleshooting.md)); (3) paste the common block and [main.md](agent-texts/main.md) (marker `FA-2026-12-22.1`); (4) publish; (5) ask "What is the cash and working capital position of USMF?" and check that the log row shows `Text=FA-2026-12-22.1;` and dataset `FIN.KeyFigures`. No new role: each figure uses the bank, receivables or payables role.

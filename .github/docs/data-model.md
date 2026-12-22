@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-12-17. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
+> Status: **Draft**, 2026-12-22 (FIN-13 key figures). Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -82,6 +82,7 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinAssetReportEngine`, `FCC_FinAssetReportTest` | Classes | Fixed asset acquisitions (`FA.Acquisitions`, `fixed-assets.json`; reads `AssetTrans` and `AssetTable`); deployed to DEV 2026-12-12; 182 of 182 model X++ tests passed, 271 of 271 .NET tests passed; not tried with the agent |
 | `FCC_FinAssetInquire`, `FCC_FinAssetInquireDuty`, `FCC_FinAssetReader` | Privilege, duty, role | Fixed asset data access; deployed to DEV 2026-12-12, not assigned |
 | `FCC_FinSalesAnalysisEngine`, `FCC_FinSalesAnalysisTest` | Classes | Posted sales analysis (`SD.SalesAnalysis`, `sales.json`): sales order and project invoices by year and month, customer, item, financial dimension, company (FIN-58 to FIN-61) |
+| `FCC_FinKeyFiguresEngine`, `FCC_FinKeyFiguresTest` | Classes | Key figures of one company (`FIN.KeyFigures`, `key-figures.json`; reads `BankAccountTrans`, `CustTrans` with `CustSettlement`, `VendTrans` with `VendSettlement`, `CustInvoiceJour`, `VendInvoiceJour`): cash, open and overdue receivables and payables, DSO, DPO, net working position, each with its own role (FIN-13); deployed to DEV 2026-12-22 (build 0 errors; 197 of 197 model X++ tests passed, role rows unchanged) |
 | `FCC_FinSalesAnalysisInquire`, `FCC_FinSalesAnalysisInquireDuty`, `FCC_FinSalesAnalysisReader` | Privilege, duty, role | Sales analysis access, per company; cost and margin, so separate from the sales order role |
 | `FCC_FinLedgerReportTest` | SysTest class | 9 tests (passed in DEV 2026-12-11, on `USMF` data) |
 | `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |

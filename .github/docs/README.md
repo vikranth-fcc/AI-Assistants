@@ -29,7 +29,7 @@ testapp/
 │   ├── connector/                  Two connector definitions: D365 direct and API
 │   ├── api/                        .NET 10: core library, Azure Functions app, tests
 │   ├── contracts/                  Schema of the catalogued query
-│   ├── semantic-model/             Draft payables, receivables, and review metric definitions
+│   ├── semantic-model/             Draft payables, receivables, review, and key figure metric definitions
 │   ├── assets/                     Source artwork of the Finance Assistant and the Finance agent app icons; `logo/fcc-logo.png`, the company logo for reports and printouts
 │   ├── assistant-text/             Draft window translations (Arabic, Hindi, Telugu, Malayalam, English)
 │   └── assistant-tests/            Browser tests of the Finance Assistant (simulated, and live per test account)
