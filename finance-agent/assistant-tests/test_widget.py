@@ -1293,6 +1293,62 @@ def turn_log_tests(browser):
           and entry[4] == "How many days of leave does Asha have?" and entry[5] == "Ten days.", entry)
 
 
+def feedback_tests(browser):
+    """Helpful or Not helpful under an answer: one choice, sent with the question and the answer (FIN-56)."""
+    def opened(profile, with_log=True):
+        page = open_page(browser, init=FAKE_TRANSPORT, scripts=(SHARED, HR_PROFILE))
+        page.evaluate("""([c, withLog]) => { fake.connected = true; window.rated = [];
+            const extra = withLog ? {logFeedback: (...args) => rated.push(args)} : {};
+            FCC_FinanceAssistant.mount(Object.assign(extra, c), transport); }""",
+                      [HR_CONFIG if profile == "hr" else CONFIG, with_log])
+        root = HR if profile == "hr" else FINANCE
+        page.click(root + " .fcc-fa-launcher", force=True)
+        page.wait_for_function("r => { const t = document.querySelector(r + ' textarea'); return t && !t.disabled; }", arg=root)
+        return page, root
+
+    def ask(page, root, question, finish):
+        sent = page.evaluate("fake.sent.length")
+        page.wait_for_function("r => { const t = document.querySelector(r + ' textarea'); return t && !t.disabled; }", arg=root)
+        page.fill(root + " textarea", question)
+        page.keyboard.press("Enter")
+        page.wait_for_function("n => fake.sent.length === n", arg=sent + 1)
+        page.evaluate(finish)
+
+    page, root = opened("finance")
+    ask(page, root, "Cash in USMF", "() => { fake.reply({type: 'message', text: 'Cash is 10.'}); fake.done(); }")
+    row = root + " .fcc-fa-feedback"
+    check("an answer offers Helpful and Not helpful", page.locator(row + " button").count() == 2
+          and page.get_attribute(row + " button >> nth=0", "aria-label") == "Helpful"
+          and page.get_attribute(row + " button >> nth=1", "aria-label") == "Not helpful")
+    page.click(row + " button >> nth=1")
+    page.wait_for_function("() => rated.length === 1")
+    check("Not helpful is sent once with the question and the answer",
+          page.evaluate("rated") == [["finance", "NotHelpful", "Cash in USMF", "Cash is 10."]], page.evaluate("rated"))
+    page.click(row + " button >> nth=0", force=True)
+    check("a rated answer cannot be rated again", page.evaluate("rated.length") == 1
+          and page.locator(row + " button:disabled").count() == 2
+          and page.get_attribute(row + " button >> nth=1", "aria-pressed") == "true")
+    check("thanks the user for the rating", "weekly review" in page.inner_text(row))
+    ask(page, root, "Anything", "() => fake.done()")
+    check("no rating without an answer", page.locator(row).count() == 1)
+    ask(page, root, "Anything", "() => fake.fail(new Error('boom'))")
+    check("no rating after a failed question", page.locator(row).count() == 1)
+    check("no script errors with feedback", not page.errors, page.errors)
+    page.context.close()
+
+    page, root = opened("hr")
+    ask(page, root, "Leave of Asha", "() => { fake.reply({type: 'message', text: 'Ten days.'}); fake.done(); }")
+    page.click(root + " .fcc-fa-feedback button >> nth=0")
+    page.wait_for_function("() => rated.length === 1")
+    check("HR answers are rated like Finance", page.evaluate("rated[0]") == ["hr", "Helpful", "Leave of Asha", "Ten days."])
+    page.context.close()
+
+    page, root = opened("finance", with_log=False)
+    ask(page, root, "Cash in USMF", "() => { fake.reply({type: 'message', text: 'Cash is 10.'}); fake.done(); }")
+    check("no rating buttons where D365 cannot store them", page.locator(root + " .fcc-fa-feedback").count() == 0)
+    page.context.close()
+
+
 def main():
     shots = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
     if shots:
@@ -1311,6 +1367,7 @@ def main():
         language_tests(browser, shots)
         session_tests(browser)
         turn_log_tests(browser)
+        feedback_tests(browser)
         browser.close()
     print("%d passed, %d failed" % (passed, len(failures)))
     sys.exit(1 if failures else 0)

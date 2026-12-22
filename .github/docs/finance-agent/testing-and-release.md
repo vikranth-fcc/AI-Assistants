@@ -211,6 +211,21 @@ Before publishing the agent:
 
 Reference: [Copilot Studio security and governance](https://learn.microsoft.com/microsoft-copilot-studio/security-and-governance)
 
+## Weekly feedback review and golden set (FIN-56)
+
+The agent does not judge its own answers; the loop uses checks that give the same result every time.
+
+1. **Ratings.** Under each answer the D365 chat window shows Helpful and Not helpful (both agents). One choice per answer is saved in the request log (`Operation` = `Feedback`) with the question and the answer.
+2. **Weekly review.** A system administrator runs **System administration > Review agent questions and feedback**. For each agent it shows the last 7 days: questions answered, refused, failed or unanswered, the ratings, and up to 20 questions to read (refused, `NoReply`, `Timeout`, `Error`, and every Not helpful), newest first. Each question read either becomes a backlog row (a fix to a text, a dataset, or a rule) or is closed as expected.
+3. **Golden set.** `finance-agent/assistant-tests/golden-set.csv` holds the questions with the expected operation and dataset, and for some a SQL query that gives the D365 reference value. Run it as `fa-full`, alone in DEV, then score it from the request log:
+
+```powershell
+python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions golden
+.\scripts\check-golden-set.ps1 -Since '<time the run started>'
+```
+
+The script passes a question when the logged tool call has the expected operation and dataset (a row with no operation expects a refusal and no tool call), and, with reference SQL, when a number in the answer equals the D365 value (to the cent, or rounded to the whole unit). Tool calls are matched to a question by time, because the agent calls D365 as the connection identity. Run it before each text paste and weekly. **Author review:** who runs the review and the golden set each week; the set has 6 questions and needs more, with reference values the finance owner approves (FIN-68).
+
 ## Pilot and release
 
 1. Publish only to a small finance pilot group.

@@ -42,7 +42,8 @@ testapp/
 │   ├── build-assistant-images.ps1  Makes the assistant images used by D365
 │   ├── build-agent-icons.ps1       Makes the Finance and HR agent app icons
 │   ├── build-assistant-text.py     Checks the draft window translations and writes them into the assistant script
-│   └── build-semantic-catalog.py   Generates the semantic catalog class
+│   ├── build-semantic-catalog.py   Generates the semantic catalog class
+│   └── check-golden-set.ps1        Scores a golden-set run of the Finance Agent from the D365 request log
 ├── CONTRIBUTING.md                 Contribution standards summary
 └── .github/docs/                   All documentation (this folder)
     ├── README.md                   This index

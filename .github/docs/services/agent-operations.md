@@ -40,6 +40,7 @@ Fewer tool calls and less text help both.
 | Credits per agent | Copilot Studio **Monitor** page and Power Platform admin center | Available; not reviewed |
 | Questions and answers | Copilot Studio transcripts in Dataverse (30 days by default) | **Not confirmed** in this tenant |
 | Every chat question: user, time, outcome (Answered, Refused, NoReply, Timeout, Error, SignIn), seconds waited, answer length, and for both agents the question (8,000 characters) and the last answer (8,000) | `FCC_AgentAuditLog`, `Operation` = `ChatTurn`, written by the chat window | Outcome and Finance question deployed to DEV 2026-12-14; the full question and answer text (fields `QuestionText`, `AnswerText`) is **deployed to DEV and synchronized 2026-12-14**; not yet seen from the D365 page. **Author review:** retention and who reads question and answer text |
+| The user's Helpful or Not helpful on an answer, with the question and the answer, and the weekly review of refused, failed, unanswered, and Not helpful questions (FIN-56) | `FCC_AgentAuditLog`, `Operation` = `Feedback`; review by the System administration action `FCC_AgentFeedbackReview` | Deployed to DEV 2026-12-22; not yet seen from the D365 page. **Author review:** who reads the review each week |
 
 Log screen checked 2026-12-08: it opens, newest rows are first, nothing can be edited, and the quick filter works. Cosmetic: the Company and Duration headings are cut off at the default width, an Edit button is shown, and page search did not find the menu item.
 

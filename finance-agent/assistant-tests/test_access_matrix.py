@@ -17,6 +17,7 @@ it. Without the option the tester types it. MFA approval always stays with the t
     python finance-agent/assistant-tests/test_access_matrix.py sign-in fa-base   (once per account)
     python finance-agent/assistant-tests/test_access_matrix.py run [fa-base fa-ap ...]
     python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions sales
+    python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions golden   (weekly, FIN-56)
 
 sign-in closes the window by itself once D365 and the Finance Assistant are signed in.
 Optional: FA_PROFILE_ROOT (default %LOCALAPPDATA%\\FinanceAgentTests) holds the profiles, the
@@ -78,7 +79,16 @@ RATE_QUESTIONS = [
     ("What are the USD, EUR and MXN exchange rates to KWD today in USMF?", "RAAAAAARA"),
     ("Convert 1,000 EUR to KWD for USMF.", "RAAAAAARA"),
 ]
-QUESTION_SETS = {"access": QUESTIONS, "sales": SALES_QUESTIONS, "rates": RATE_QUESTIONS}
+# Golden set (FIN-56), chosen with --questions golden and run as fa-full only, which reads every dataset.
+# The questions come from golden-set.csv; a row without an operation expects a refusal. Afterwards
+# scripts/check-golden-set.ps1 -Since <start> scores routing and the D365 reference values from the request log.
+def golden_questions():
+    import csv
+    with open(pathlib.Path(__file__).with_name("golden-set.csv"), encoding="utf-8", newline="") as source:
+        return [(row["question"], "RRRRRRARR" if row["operation"] else "RRRRRRRRR") for row in csv.DictReader(source)]
+
+
+QUESTION_SETS = {"access": QUESTIONS, "sales": SALES_QUESTIONS, "rates": RATE_QUESTIONS, "golden": golden_questions()}
 
 # The window's own hint for a declined answer (FCC_FinanceAssistantControl.js), plus access wording.
 REFUSAL = re.compile(r"\b(I can(?:'|’)?t|I cannot|I am unable|I'm unable|unable to|not able to|I only show|"
@@ -199,7 +209,7 @@ def ask(page, question):
 
 # Set by the --fill-password option of the command the tester starts.
 FILL_PASSWORD = False
-# Set by --questions access|sales (default access).
+# Set by --questions access|sales|rates|golden (default access).
 QUESTION_SET = QUESTIONS
 
 

@@ -1,0 +1,139 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentFeedbackTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tests of the agent feedback line and the weekly review (FIN-56).
+/// </summary>
+// Without a data dependency the test framework removed the running user's System administrator role (FIN-70).
+[SysTestCaseDataDependencyAttribute('USMF')]
+class FCC_AgentFeedbackTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>feedbackLine</Name>
+				<Source><![CDATA[
+    private FCC_AgentAuditLog feedbackLine(str _question)
+    {
+        FCC_AgentAuditLog log;
+
+        select firstonly log
+            order by log.RecId desc
+            where log.Operation == FCC_AgentFeedback::Operation
+               && log.QuestionText == _question;
+
+        return log;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRatingIsStoredWithTheAnswer</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testRatingIsStoredWithTheAnswer()
+    {
+        str question = 'Feedback test ' + guid2Str(newGuid());
+
+        this.assertTrue(FCC_AgentFeedback::record('Finance', FCC_AgentFeedback::NotHelpful, question, 'The total is 10.'));
+
+        FCC_AgentAuditLog log = this.feedbackLine(question);
+
+        this.assertEquals('Finance', log.Agent);
+        this.assertEquals(FCC_AgentFeedback::NotHelpful, log.Outcome);
+        this.assertEquals('The total is 10.', log.AnswerText);
+        this.assertEquals('Assistant', log.Subject);
+        this.assertEquals(curUserId(), log.RequestedBy);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testUnknownRatingOrAgentIsNotStored</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testUnknownRatingOrAgentIsNotStored()
+    {
+        str question = 'Feedback test ' + guid2Str(newGuid());
+
+        this.assertFalse(FCC_AgentFeedback::record('Finance', 'Great', question, 'a'));
+        this.assertFalse(FCC_AgentFeedback::record('Sales', FCC_AgentFeedback::Helpful, question, 'a'));
+        this.assertEquals(0, this.feedbackLine(question).RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testOnlyProblemsNeedReview</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testOnlyProblemsNeedReview()
+    {
+        this.assertTrue(FCC_AgentFeedback::needsReview('ChatTurn', 'Refused'));
+        this.assertTrue(FCC_AgentFeedback::needsReview('ChatTurn', 'NoReply'));
+        this.assertTrue(FCC_AgentFeedback::needsReview('ChatTurn', 'Timeout'));
+        this.assertTrue(FCC_AgentFeedback::needsReview('ChatTurn', 'Error'));
+        this.assertTrue(FCC_AgentFeedback::needsReview(FCC_AgentFeedback::Operation, FCC_AgentFeedback::NotHelpful));
+        this.assertFalse(FCC_AgentFeedback::needsReview('ChatTurn', 'Answered'));
+        this.assertFalse(FCC_AgentFeedback::needsReview('ChatTurn', 'SignIn'));
+        this.assertFalse(FCC_AgentFeedback::needsReview(FCC_AgentFeedback::Operation, FCC_AgentFeedback::Helpful));
+        this.assertFalse(FCC_AgentFeedback::needsReview('runFinancialQuery', 'Refused'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testReviewCountsAndListsTheProblems</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testReviewCountsAndListsTheProblems()
+    {
+        utcdatetime periodStart = DateTimeUtil::addHours(DateTimeUtil::utcNow(), -1);
+        utcdatetime periodEnd = DateTimeUtil::addHours(DateTimeUtil::utcNow(), 1);
+        str tag = guid2Str(newGuid());
+        Map before = FCC_AgentFeedback::counts('HR', periodStart, periodEnd);
+        FCC_AgentAuditLog log;
+
+        FCC_AgentAuditLog::record('HR', 'ChatTurn', '', 'Refused', 0, '', '', '', 'Assistant', '', 1, 'refused ' + tag, 'no');
+        FCC_AgentAuditLog::record('HR', 'ChatTurn', '', 'Answered', 0, '', '', '', 'Assistant', '', 1, 'answered ' + tag, 'yes');
+        FCC_AgentFeedback::record('HR', FCC_AgentFeedback::Helpful, 'answered ' + tag, 'yes');
+        FCC_AgentFeedback::record('HR', FCC_AgentFeedback::NotHelpful, 'unclear ' + tag, 'maybe');
+
+        Map after = FCC_AgentFeedback::counts('HR', periodStart, periodEnd);
+
+        this.assertEquals(this.value(before, 'ChatTurn.Refused') + 1, this.value(after, 'ChatTurn.Refused'));
+        this.assertEquals(this.value(before, 'ChatTurn.Answered') + 1, this.value(after, 'ChatTurn.Answered'));
+        this.assertEquals(this.value(before, 'Feedback.Helpful') + 1, this.value(after, 'Feedback.Helpful'));
+        this.assertEquals(this.value(before, 'Feedback.NotHelpful') + 1, this.value(after, 'Feedback.NotHelpful'));
+
+        // The newest problems come first: the Not helpful line, then the refused question.
+        ListEnumerator lines = FCC_AgentFeedback::sample('HR', periodStart, periodEnd, 2).getEnumerator();
+        this.assertTrue(lines.moveNext());
+        select firstonly QuestionText from log where log.RecId == lines.current();
+        this.assertEquals('unclear ' + tag, log.QuestionText);
+        this.assertTrue(lines.moveNext());
+        select firstonly QuestionText from log where log.RecId == lines.current();
+        this.assertEquals('refused ' + tag, log.QuestionText);
+        this.assertFalse(lines.moveNext());
+
+        this.assertEquals(0, FCC_AgentFeedback::sample('HR', periodStart, periodEnd, 0).elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>value</Name>
+				<Source><![CDATA[
+    private int value(Map _counts, str _key)
+    {
+        return _counts.exists(_key) ? _counts.lookup(_key) : 0;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

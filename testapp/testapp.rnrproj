@@ -1131,6 +1131,21 @@
       <Name>FCC_AgentAuditLogTest</Name>
       <Link>Classes\FCC_AgentAuditLogTest</Link>
     </Content>
+    <Content Include="AxClass\FCC_AgentFeedback">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentFeedback</Name>
+      <Link>Classes\FCC_AgentFeedback</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentFeedbackTest">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentFeedbackTest</Name>
+      <Link>Classes\FCC_AgentFeedbackTest</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\FCC_AgentFeedbackReview">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentFeedbackReview</Name>
+      <Link>Action Menu Items\FCC_AgentFeedbackReview</Link>
+    </Content>
     <Content Include="AxForm\FCC_AgentAuditLog">
       <SubType>Content</SubType>
       <Name>FCC_AgentAuditLog</Name>
