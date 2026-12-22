@@ -165,5 +165,5 @@
 
 ## Runtime evidence that stands in for scenarios
 
-The access matrix (11 questions, 9 accounts; a `newer` set of 7 written, not run) and the golden set (12 questions, 11 of 12 on 2026-12-22) are recorded in [testing and release](../testing-and-release.md). They do not replace this suite.
+The access matrix (11 questions, 9 accounts; a `newer` set of 7, 50 of 63 on 2026-12-22, files not proven) and the golden set (12 questions, 11 of 12 on 2026-12-22) are recorded in [testing and release](../testing-and-release.md). They do not replace this suite.
 

@@ -1,6 +1,6 @@
 # Finance Agent evaluation: prioritized improvement roadmap
 
-> Status: **Proposal for author decision**, 2026-12-22. RM-01 to RM-23 keep their numbers and have backlog rows FIN-48 to FIN-57 and FIN-68; RM-24 to RM-27 have backlog rows FIN-75 to FIN-78 in the [backlog](../../backlog.md). State on 2026-12-22: RM-24 done in DEV (5 of 5); RM-25 done (12 questions, 11 of 12); RM-26 extended, not run (MFA approval); RM-27 one call and gate comment done, flow alert open; RM-06, RM-07, RM-08, RM-11, RM-12, RM-23 partly done; RM-03 and RM-17 largely done; the rest open. Effort is a rough estimate: S under 2 days, M 2 to 5 days, L over 5 days.
+> Status: **Proposal for author decision**, 2026-12-22. RM-01 to RM-23 keep their numbers and have backlog rows FIN-48 to FIN-57 and FIN-68; RM-24 to RM-27 have backlog rows FIN-75 to FIN-78 in the [backlog](../../backlog.md). State on 2026-12-22: RM-24 done in DEV (5 of 5); RM-25 done (12 questions, 11 of 12); RM-26 run, 50 of 63 (chat 36 of 36; no file saved: test accounts lack a OneDrive connection); RM-27 one call and gate comment done, flow alert open; RM-06, RM-07, RM-08, RM-11, RM-12, RM-23 partly done; RM-03 and RM-17 largely done; the rest open. Effort is a rough estimate: S under 2 days, M 2 to 5 days, L over 5 days.
 
 | Priority | Meaning |
 |---|---|

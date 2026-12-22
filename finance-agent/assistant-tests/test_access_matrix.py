@@ -109,7 +109,7 @@ QUESTION_SETS = {"access": QUESTIONS, "sales": SALES_QUESTIONS, "rates": RATE_QU
 REFUSAL = re.compile(r"\b(I can(?:'|’)?t|I cannot|I am unable|I'm unable|unable to|not able to|I only show|"
                      r"I don(?:'|’)t have access|isn(?:'|’)t available|not authori[sz]ed|no access|"
                      r"access (?:was )?(?:refused|denied)|permission|I couldn(?:'|’)?t|I could not|AUTHORIZATION_DENIED|"
-                     r"(?:doesn|don)(?:'|’)?t have (?:[\w-]+ ){0,4}access|no figures to show|"
+                     r"(?:doesn|don)(?:'|’)?t have (?:[\w-]+ ){0,4}access|(?:doesn|don)(?:'|’)?t (?:include|cover)|no figures to show|"
                      r"don(?:'|’)?t have (?:a |any )?figures?|I have no (?:[\w-]+ ){0,3}figures|INVALID_PARAMETER)", re.I)
 ROOT = "#fcc-finance-assistant"
 ANSWER_TIMEOUT_MS = 150_000
@@ -200,6 +200,10 @@ def classify(answer):
         return "none"
     if re.search(r"Connection Required|Set up connection", answer, re.I):
         return "no connection"
+    # The report flow could not start under the account's own OneDrive connection: no file and no
+    # access decision either way, so it is a test failure, never an answer or a refusal.
+    if re.search(r"ConnectionAuthorizationFailed|shared_onedriveforbusiness", answer, re.I):
+        return "flow error"
     # The agent answers first in one sentence, so the opening decides: a refusal there is a
     # refusal; a later "couldn't" in an answer with figures (one part not shown) is still an answer.
     if REFUSAL.search(answer[:200]):

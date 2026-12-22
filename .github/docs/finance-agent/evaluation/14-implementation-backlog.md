@@ -1,6 +1,6 @@
 # Finance Agent evaluation: implementation backlog
 
-> Status: **Proposal**, 2026-12-22. IB-01 to IB-12 are followed in the backlog rows FIN-48 to FIN-57 (IB-05, IB-07, IB-08, IB-09 largely built); IB-13 to IB-15 are backlog rows FIN-75 to FIN-78 (IB-13 built and deployed to DEV; IB-14 golden part done, access part not run; IB-15 comment done, flow alert open). Work items made from the findings in the [evidence register](05-security-and-ai-red-team.md#evidence-register). Paths come from the repository; root causes are stated only where the source shows them. The author decides which items enter [backlog.md](../../backlog.md); until then nothing here is scheduled.
+> Status: **Proposal**, 2026-12-22. IB-01 to IB-12 are followed in the backlog rows FIN-48 to FIN-57 (IB-05, IB-07, IB-08, IB-09 largely built); IB-13 to IB-15 are backlog rows FIN-75 to FIN-78 (IB-13 built and deployed to DEV; IB-14 golden part done, access part run (50 of 63, report files not proven); IB-15 comment done, flow alert open). Work items made from the findings in the [evidence register](05-security-and-ai-red-team.md#evidence-register). Paths come from the repository; root causes are stated only where the source shows them. The author decides which items enter [backlog.md](../../backlog.md); until then nothing here is scheduled.
 
 Paths are relative to the repository root. `AxClass` means `metadata/FCC_KFASCustomization/FCC_KFASCustomization/AxClass`.
 
