@@ -366,7 +366,8 @@ def widget_tests(browser, shots):
     page.evaluate("a => fake.reply(a)", stream)
     page.evaluate("a => fake.reply(a)", {"type": "typing", "text": "Searching sources"})
     reply = ("**2 overdue invoices**\n\n| Vendor | Amount |\n|---|---|\n| V-001 | 100.00 |\n| V-002 | 50.00 |\n\n- as of today\n- *Interpretation:* old lines, 2 * 3 * 4, US_TX_023\n\n"
-             "<img src=x onerror=\"window.hacked=1\"> [bad](javascript:window.hacked=2) [docs](https://learn.microsoft.com/)")
+             "<img src=x onerror=\"window.hacked=1\"> [bad](javascript:window.hacked=2) [docs](https://learn.microsoft.com/)\n\n"
+             "Saved: https://contoso.sharepoint.com/:x:/g/personal/r1?e=Ab1. Plain http://example.test/a stays text.")
     page.evaluate("a => fake.reply(a)", {"type": "message", "text": reply,
                                          "entities": [{"type": "streaminfo", "streamType": "final", "streamId": "s1"}],
                                          "suggestedActions": {"actions": [{"type": "imBack", "title": "More", "value": "Show more"}]}})
@@ -380,7 +381,9 @@ def widget_tests(browser, shots):
     check("reply HTML stays text", page.locator(".fcc-fa-log img").count() == 0 and "<img src=x" in page.inner_text(".fcc-fa-log")
           and page.evaluate("window.hacked") is None)
     links = page.eval_on_selector_all(".fcc-fa-log a", "a => a.map(x => [x.href, x.rel])")
-    check("only https links are clickable", links == [["https://learn.microsoft.com/", "noopener noreferrer"]], links)
+    check("only https links are clickable", links == [["https://learn.microsoft.com/", "noopener noreferrer"],
+          ["https://contoso.sharepoint.com/:x:/g/personal/r1?e=Ab1", "noopener noreferrer"]], links)
+    check("a bare report link is clickable without the full stop", "?e=Ab1. Plain" in page.inner_text(".fcc-fa-log"))
     check("smiles after answering", frame(page) == "laugh")
     if shots:
         page.wait_for_timeout(1300)

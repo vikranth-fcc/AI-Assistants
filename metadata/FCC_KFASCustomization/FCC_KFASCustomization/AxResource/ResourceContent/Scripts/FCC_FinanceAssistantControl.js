@@ -1172,14 +1172,22 @@
     // Bold, italics (*text* only: underscores appear in account numbers), and links;
     // everything else stays plain text. An italic run must start and end next to a
     // non-space, so "2 * 3 * 4" stays as it is.
+    // A bare https:// address also becomes a link, so a report link can always be opened;
+    // punctuation that ends the sentence stays outside it.
     function appendInline(parent, text) {
-        var pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\*(?=[^\s*])([^*\n]*[^\s*])\*(?!\*)/g;
+        var pattern = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|\*(?=[^\s*])([^*\n]*[^\s*])\*(?!\*)|(https:\/\/[^\s<>()\[\]"]+)/g;
         var last = 0;
         var match;
         while ((match = pattern.exec(text)) !== null) {
             parent.appendChild(document.createTextNode(text.slice(last, match.index)));
-            parent.appendChild(match[1] !== undefined ? element('strong', '', match[1]) :
-                match[4] !== undefined ? element('em', '', match[4]) : link(match[2], match[3]));
+            if (match[5] !== undefined) {
+                var address = match[5].replace(/[.,;:!?']+$/, '');
+                parent.appendChild(link(address, address));
+                parent.appendChild(document.createTextNode(match[5].slice(address.length)));
+            } else {
+                parent.appendChild(match[1] !== undefined ? element('strong', '', match[1]) :
+                    match[4] !== undefined ? element('em', '', match[4]) : link(match[2], match[3]));
+            }
             last = pattern.lastIndex;
         }
         parent.appendChild(document.createTextNode(text.slice(last)));
