@@ -1,6 +1,6 @@
 # Integration Services
 
-> Status: **Draft**, 2026-12-17.
+> Status: **Draft**, 2026-12-22 (FIN-75 direct connector: otherCurrencies, top 0 for aging).
 
 ## Principles
 
@@ -82,6 +82,7 @@ Each interface entry must state:
 - Always filter by a single explicit `dataAreaId`. Page with a maximum of 100 records.
 - API path: log the `correlationId`; the API forwards it to D365 as `x-ms-client-request-id`.
 - Direct connector: every Finance action returns the `correlationId` of its D365 log row; `runFinancialQuery` accepts `agentTextVersion`, kept on the log row (FIN-54).
+- Direct connector (FIN-75, 2026-12-22): `runFinancialQuery` and `getOverdueVendorInvoices` return `otherCurrencies` (currency, open amount, line count of every other currency under the same filters); `top` of `runFinancialQuery` accepts 0 for `AgingBucket`. Edited in the connector's Swagger editor, so the security settings stayed.
 - API path: throttling (HTTP 429) and 502/503 get one retry after one second, then `UPSTREAM_UNAVAILABLE`. `Retry-After` is not yet honored.
 - See [technical design](../technical-design.md#2-current-design-direct-connector) for both paths.
 

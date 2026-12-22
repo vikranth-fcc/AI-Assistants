@@ -32,6 +32,7 @@ internal final class FCC_FinReportFile
         str                 format = _request.parmOutputFormat();
         FCC_FinReportTable  table = FCC_FinReportTable::fromRows(_response.parmRows());
         FCC_FinReportTable  totals = FCC_FinReportTable::fromRows(FCC_FinReportFile::totalRows(_response));
+        FCC_FinReportTable  others = FCC_FinReportTable::fromRows(_response.parmOtherCurrencies());
         List                meta = FCC_FinReportFile::metaLines(_response, table.rowCount());
         str                 title = _response.parmDatasetId() + ' / ' + _response.parmGroupBy();
         str                 content;
@@ -41,25 +42,25 @@ internal final class FCC_FinReportFile
         switch (format)
         {
             case 'Csv':
-                content = FCC_FinReportFile::csv(table, totals);
+                content = FCC_FinReportFile::csv(table, totals, others);
                 extension = 'csv';
                 mimeType = 'text/csv';
                 break;
 
             case 'Xlsx':
-                content = FCC_FinReportFile::xlsx(table, totals, meta, title, _response.parmCalculationBasis());
+                content = FCC_FinReportFile::xlsx(table, totals, others, meta, title, _response.parmCalculationBasis());
                 extension = 'xlsx';
                 mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
                 break;
 
             case 'Pdf':
-                content = FCC_FinReportFile::pdf(table, totals, meta, title);
+                content = FCC_FinReportFile::pdf(table, totals, others, meta, title);
                 extension = 'pdf';
                 mimeType = 'application/pdf';
                 break;
 
             case 'Docx':
-                content = FCC_FinReportFile::docx(table, totals, meta, title);
+                content = FCC_FinReportFile::docx(table, totals, others, meta, title);
                 extension = 'docx';
                 mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
                 break;
@@ -211,7 +212,7 @@ internal final class FCC_FinReportFile
 			<Method>
 				<Name>csv</Name>
 				<Source><![CDATA[
-    private static str csv(FCC_FinReportTable _table, FCC_FinReportTable _totals)
+    private static str csv(FCC_FinReportTable _table, FCC_FinReportTable _totals, FCC_FinReportTable _others)
     {
         System.Text.StringBuilder   builder = new System.Text.StringBuilder();
         System.IO.MemoryStream      stream = new System.IO.MemoryStream();
@@ -225,6 +226,14 @@ internal final class FCC_FinReportFile
             builder.Append('\r\n');
             builder.Append('Totals\r\n');
             FCC_FinReportFile::csvTable(builder, _totals);
+        }
+
+        // The currencies the report leaves out, each with its own total (FIN-75).
+        if (_others.rowCount() > 0)
+        {
+            builder.Append('\r\n');
+            builder.Append(FCC_FinReportFile::csvValue(FCC_FinReportFile::otherCurrenciesTitle(), false) + '\r\n');
+            FCC_FinReportFile::csvTable(builder, _others);
         }
 
         // The byte order mark lets Excel read the file as UTF-8.
@@ -308,7 +317,7 @@ internal final class FCC_FinReportFile
 			<Method>
 				<Name>xlsx</Name>
 				<Source><![CDATA[
-    private static str xlsx(FCC_FinReportTable _table, FCC_FinReportTable _totals, List _meta, str _title, str _basis)
+    private static str xlsx(FCC_FinReportTable _table, FCC_FinReportTable _totals, FCC_FinReportTable _others, List _meta, str _title, str _basis)
     {
         System.IO.MemoryStream          stream = new System.IO.MemoryStream();
         OfficeOpenXml.ExcelPackage      package = new OfficeOpenXml.ExcelPackage();
@@ -371,31 +380,9 @@ internal final class FCC_FinReportFile
             sheet.get_Cells().get_Item(headerRow, 1, rowNumber, columns).get_Style().set_WrapText(true);
         }
 
-        // Totals of every matching row, also those not in the table.
-        if (_totals.rowCount() > 0)
-        {
-            rowNumber += 2;
-            FCC_FinReportFile::setCell(sheet, rowNumber, 1, 'Totals');
-            sheet.get_Cells().get_Item(rowNumber, 1).get_Style().get_Font().set_Bold(true);
-            rowNumber++;
-
-            for (int c = 1; c <= _totals.columnCount(); c++)
-            {
-                FCC_FinReportFile::setCell(sheet, rowNumber, c, _totals.header(c));
-            }
-
-            sheet.get_Cells().get_Item(rowNumber, 1, rowNumber, _totals.columnCount()).get_Style().get_Font().set_Bold(true);
-
-            for (int r = 1; r <= _totals.rowCount(); r++)
-            {
-                rowNumber++;
-
-                for (int c = 1; c <= _totals.columnCount(); c++)
-                {
-                    FCC_FinReportFile::setCell(sheet, rowNumber, c, _totals.cellValue(r, c));
-                }
-            }
-        }
+        // Totals of every matching row, also those not in the table; then the currencies left out (FIN-75).
+        rowNumber = FCC_FinReportFile::xlsxSection(sheet, rowNumber, 'Totals', _totals);
+        rowNumber = FCC_FinReportFile::xlsxSection(sheet, rowNumber, FCC_FinReportFile::otherCurrenciesTitle(), _others);
 
         sheet.get_Cells().AutoFitColumns(8, 45);
 
@@ -406,6 +393,59 @@ internal final class FCC_FinReportFile
         package.SaveAs(stream);
 
         return System.Convert::ToBase64String(stream.ToArray());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>xlsxSection</Name>
+				<Source><![CDATA[
+    // A titled table under the report, two rows below the last one; returns the last row written.
+    private static int xlsxSection(OfficeOpenXml.ExcelWorksheet _sheet, int _rowNumber, str _title, FCC_FinReportTable _section)
+    {
+        int rowNumber = _rowNumber;
+
+        if (_section.rowCount() == 0)
+        {
+            return rowNumber;
+        }
+
+        rowNumber += 2;
+        FCC_FinReportFile::setCell(_sheet, rowNumber, 1, _title);
+        _sheet.get_Cells().get_Item(rowNumber, 1).get_Style().get_Font().set_Bold(true);
+        rowNumber++;
+
+        for (int c = 1; c <= _section.columnCount(); c++)
+        {
+            FCC_FinReportFile::setCell(_sheet, rowNumber, c, _section.header(c));
+        }
+
+        _sheet.get_Cells().get_Item(rowNumber, 1, rowNumber, _section.columnCount()).get_Style().get_Font().set_Bold(true);
+
+        for (int r = 1; r <= _section.rowCount(); r++)
+        {
+            rowNumber++;
+
+            for (int c = 1; c <= _section.columnCount(); c++)
+            {
+                FCC_FinReportFile::setCell(_sheet, rowNumber, c, _section.cellValue(r, c));
+            }
+        }
+
+        return rowNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>otherCurrenciesTitle</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Heading of the currencies a single-currency report leaves out (FIN-75): each with its own line count and total.
+    /// </summary>
+    public static str otherCurrenciesTitle()
+    {
+        return 'Other currencies, not in this report (own totals, not converted)';
     }
 
 ]]></Source>
@@ -450,7 +490,7 @@ internal final class FCC_FinReportFile
 			<Method>
 				<Name>pdf</Name>
 				<Source><![CDATA[
-    private static str pdf(FCC_FinReportTable _table, FCC_FinReportTable _totals, List _meta, str _title)
+    private static str pdf(FCC_FinReportTable _table, FCC_FinReportTable _totals, FCC_FinReportTable _others, List _meta, str _title)
     {
         FCC_FinPdfWriter writer = new FCC_FinPdfWriter(_title, _meta);
 
@@ -459,6 +499,11 @@ internal final class FCC_FinReportFile
         if (_totals.rowCount() > 0)
         {
             writer.addTable(_totals, 'Totals');
+        }
+
+        if (_others.rowCount() > 0)
+        {
+            writer.addTable(_others, FCC_FinReportFile::otherCurrenciesTitle());
         }
 
         return FCC_FinReportFile::pdfDocument(writer.finish());
@@ -616,7 +661,7 @@ internal final class FCC_FinReportFile
 			<Method>
 				<Name>docx</Name>
 				<Source><![CDATA[
-    private static str docx(FCC_FinReportTable _table, FCC_FinReportTable _totals, List _meta, str _title)
+    private static str docx(FCC_FinReportTable _table, FCC_FinReportTable _totals, FCC_FinReportTable _others, List _meta, str _title)
     {
         System.IO.MemoryStream          stream = new System.IO.MemoryStream();
         System.Text.Encoding            encoding = System.Text.Encoding::get_UTF8();
@@ -650,6 +695,12 @@ internal final class FCC_FinReportFile
         {
             body.Append(FCC_FinReportFile::docxParagraph('Totals', true, 20));
             body.Append(FCC_FinReportFile::docxTable(_totals, _totals.columnCount()));
+        }
+
+        if (_others.rowCount() > 0)
+        {
+            body.Append(FCC_FinReportFile::docxParagraph(FCC_FinReportFile::otherCurrenciesTitle(), true, 20));
+            body.Append(FCC_FinReportFile::docxTable(_others, _others.columnCount()));
         }
 
         str document = xmlHeader + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '

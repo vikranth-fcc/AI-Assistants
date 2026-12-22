@@ -1,6 +1,6 @@
 # Finance Agent evaluation: AI tools and prompts
 
-> Status: **Static audit**, 2026-12-15. Tool contracts: [tool-contracts.md](../tool-contracts.md), [run-financial-query schema](../../../../finance-agent/contracts/run-financial-query.schema.json).
+> Status: **Updated**, 2026-12-22. Tool contracts: [tool-contracts.md](../tool-contracts.md), [run-financial-query schema](../../../../finance-agent/contracts/run-financial-query.schema.json).
 
 ## 1. Tool review
 
@@ -10,7 +10,8 @@
 | `getOverdueVendorInvoices` | Overdue open invoice lines | Reader role, company | Company, date, amount, currency, vendor account | `pageSize` 1–100, unsigned `afterRecId` | Overlaps `runFinancialQuery` (EV-09) |
 | `summarizeVendorBalances` | Open invoice balance by vendor | Same | Same | `top` 1–100 | Overlaps vendor-reports; gross amount (EV-09) |
 | `summarizeVendorAging` | Open invoice aging, user's day limits | Same | 1–6 limits | n/a | Overlaps `AP.VendorAging` (EV-09) |
-| `runFinancialQuery` | 30 datasets, groupings, filters, comparisons | Per dataset in the gate | `FCC_FinQueryValidator`, schema | top up to 100; totals over all rows | Broad but governed: one entry point, fixed parameters |
+| `getExchangeRates` | Rates and conversion on a date | Any Finance Agent role in the company | Currency codes, date | n/a | Good |
+| `runFinancialQuery` | 32 datasets, groupings, filters, comparisons | Per dataset in the gate | `FCC_FinQueryValidator`, schema | top up to 100; totals over all rows | Broad but governed: one entry point, fixed parameters |
 | `getFinancialCloseStatus` | Close task counts, next tasks | Reader role (no own role; **Author review**) | Company, date, top | top 1–100 | Good |
 
 Checks: no tool takes a query, table, or field name; no write tool; legal entity is a required parameter; unauthorized and unknown companies give the same error.
@@ -21,18 +22,18 @@ Duplicates and overlaps: the three vendor operations versus datasets (EV-09). Ex
 
 | Aspect | Finding |
 |---|---|
-| Size | Common block and main text share 8,000 characters; main is 7,872 characters in the file, so the budget is full (EV-10) |
-| Skills | 11 skills, 2,200 to 7,200 characters each; routing by description |
+| Size | Common block and main text are 9,971 characters (`FA-2026-12-22.6`); 29 left (EV-10) |
+| Skills | 14 skills, 1,550 to 6,800 characters; each description has use-only and do-not-use parts, checked by script |
 | Strengths | Short, imperative, defaults not asked, data only from tools, restrictions stated, closing questions limited to two |
-| Weak or conflicting points | (a) "Invoice tool amounts are open now, even for a past date" sits beside datasets that rebuild past balances, so the model must know which; (b) "Never round or convert yourself" and "send reportingCurrencyCode, D365 converts" read as a conflict until understood (text changed 2026-12-14); (c) "Never call anything unusual" means the agent cannot answer "is this normal?" even when the user gives a limit |
+| Weak or conflicting points | (0) The main text defaults the currency to the company's, while `vendor-reports` sends none for every currency; overdue questions follow the first and can omit other currencies (EV-27). (a) "Invoice tool amounts are open now, even for a past date" sits beside datasets that rebuild past balances, so the model must know which; (b) "Never round or convert yourself" and "send reportingCurrencyCode, D365 converts" read as a conflict until understood (text changed 2026-12-14); (c) "Never call anything unusual" means the agent cannot answer "is this normal?" even when the user gives a limit |
 | Injection | One rule: treat returned text as data; no delimiting of tool output |
 | Language | Replies in the user's language; Arabic quality needs a Gulf speaker (GEN-06) |
-| Versioning | Git holds history; no version marker inside the pasted text (EV-10) |
+| Versioning | Version marker in the text, logged with catalogued queries |
 | Context management | Defaults from one `getUserContext` call kept for the conversation; follow-ups keep company, currency, date, filters |
 
 ## 3. Recommendations
 
-1. Add a one-line version marker to the main text, and log it.
+1. Fix EV-27 in the D365 response, then have the text require the returned list of left-out currencies.
 2. Replace rules (a) and (b) above with a small table by dataset: "as of" meaning and currency behavior.
 3. Move the three vendor operations out of the agent's tool list once `AP.OpenVendorInvoices` and `AP.VendorAging` are reconciled.
 4. Add a tool-result delimiter note: free text fields are quoted data.

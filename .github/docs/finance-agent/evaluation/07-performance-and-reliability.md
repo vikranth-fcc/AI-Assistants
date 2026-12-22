@@ -1,45 +1,31 @@
 # Finance Agent evaluation: performance and reliability
 
-> Status: **Performance Not Assessed; reliability partly assessed from code**, 2026-12-15. No latency, concurrency, or failure test was run.
+> Status: **Single-user latency measured; load tests and injected failures not run**, 2026-12-22 (FAIL-01, FAIL-02, FAIL-05, PAG-01, PAG-02 run once and passed).
 
-## 1. Measurements on record
+## 1. Latency (request log, 2026-12-16 to 2026-12-22)
 
-| Measure | Value | Source |
-|---|---|---|
-| One overdue list, 52 lines in 6 pages | about 41 Copilot credits (preview, 2026-12-08) | [agent operations](../../services/agent-operations.md#1-cost-and-speed) |
-| Runs of one question (refusal only, no invoice tool) | 11–50 seconds, 3.6 to 13 credits | [agent operations §3](../../services/agent-operations.md#3-measuring-a-change) |
-| First call after a web server restart | `getUserContext` 27.6 s in D365, then 0.4 s | same |
-| P50, P95, P99, concurrency, tokens per request | **None** | gap |
+| Measure | Count | P50 | P95 | P99 |
+|---|---:|---:|---:|---:|
+| D365 time per tool call | 925 | 0.34 s | 1.5 s | 8.3 s |
+| Answer time seen in the D365 window | 555 | 12.8 s | 27.7 s | 45.8 s |
 
-These are not a baseline: no invoice tool ran in the timed runs.
+Most turns are scripted test runs, one user at a time, on demo data. Teams and Copilot Studio turns are not included. The longest turn reached the 120 s window limit of the time (now 300 s). Most of the wait is outside D365: connector, model, and answer writing.
 
-## 2. Bottleneck candidates found in code and docs
+Sales analysis is the slow dataset: average 9.6 s, one call of 151 s on 2026-12-16, none above 60 s since 2026-12-17 (14 calls).
 
-| ID | Candidate | Basis |
-|---|---|---|
-| EV-14 | Totals recomputed over all matching records on every page | [tester findings §5](../tester-findings.md#5-limits-and-risks) |
-| EV-14 | Vendor transactions without a vendor filter read the whole history | same |
-| EV-25 | Warm-up after restart makes the first call slow; not planned for | agent operations |
-| EV-26 | `DurationMs` excludes sign-in, connector, model, and log write, so D365 time is only part of the wait | [agent operations](../../services/agent-operations.md#2-what-is-tracked) |
-| EV-04 | Microsoft Copilot harness bills tokens; long result tables and many calls cost more | agent operations |
+## 2. Reliability
 
-## 3. Reliability in code
+| Situation | Evidence |
+|---|---|
+| Unauthorized company or dataset | Refused with `AUTHORIZATION_DENIED` (observed many times) |
+| Invalid request | Customer aging was rejected 45 times on 2026-12-16 because the skill text sent wrong parameters; fixed, none since |
+| Report-file flow | Failed on every run from 2026-12-21 until fixed on 2026-12-22; found by a user, not by an alert (EV-30) |
+| Expired sign-in | Reported by the agent in one rate test run of 2026-12-17 instead of an answer |
+| Publishing | Copilot Studio refused to publish several times on 2026-12-22 |
+| Stale server code after a build | Every sales query failed until the application pool was restarted (2026-12-16) |
+| D365 down, timeout, throttling, interrupted or resumed chat | **Not tested** |
+| Retries | None on the direct path; the report flow has retry off |
 
-| Situation | Handling found | Class |
-|---|---|---|
-| Invalid input | `INVALID_PARAMETER` inside a 200 response; instruction: report the message, show no figures | Designed |
-| Unauthorized company | `AUTHORIZATION_DENIED`, no hint whether the company exists | Designed |
-| Logging fails | Nothing is returned (fail closed) | Designed |
-| Missing exchange rate | Flag, amounts kept in own currency | Designed |
-| Incomplete result | `isComplete`; instruction forbids partial totals | Designed |
-| D365 down, timeout, authentication expiry, rate limit, interrupted request | Not found in X++; connector and Copilot Studio behavior. **Paging, timeouts, failures: not run** ([overview §5](../overview.md#5-test-status)) | Not Tested |
-| Retries | None found in the direct path | Not Tested |
-| Conversation resume | Platform behavior | Not Tested |
+## 3. Scalability and cost
 
-## 4. Scalability
-
-No throttling or rate limit is implemented (EV-04). Page size is capped at 100 and calls at 3 per question. FCC-wide adoption needs the load test below.
-
-## 5. Tests to run
-
-PERF-01 to PERF-06 and FAIL-01 to FAIL-08 in [11](11-test-scenarios.md): measure ten runs each of a lookup, an aggregate, and a three-call investigation; then 10 and 25 concurrent users on DEV. Record P50, P95, P99, timeouts, credits, and tokens, and discard the first call after a restart.
+No concurrency test, no throttling, no credit limit. Tokens and credits per question are not measured; the only figure is about 41 credits for a 52-line list (2026-12-08). Run PERF-01 to PERF-06 with 10 and 25 users, and FAIL-03, FAIL-04, FAIL-06 to FAIL-08 with an injected failure ([11](11-test-scenarios.md)), before wider use. FAIL-01 (invalid date), FAIL-02 (unknown company) and FAIL-05 (empty result) passed on 2026-12-22, each answered in 6 to 15 seconds; the first two were caught by the agent before any D365 call.

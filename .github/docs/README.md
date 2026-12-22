@@ -154,20 +154,20 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [testing-and-release.md](finance-agent/testing-and-release.md) | Tests, governance, pilot, completion criteria |
 | [future-scope.md](finance-agent/future-scope.md) | Wider scenarios, rules for new tools and write operations |
 | [priority-agents.md](finance-agent/priority-agents.md) | Consultant feedback of 2026-12-02: AP invoice, bank reconciliation, AR collection; gap analysis and decisions |
-| [01-executive-assessment.md](finance-agent/evaluation/01-executive-assessment.md) | Evaluation: executive assessment of the Finance Agent (static audit) |
-| [02-architecture-review.md](finance-agent/evaluation/02-architecture-review.md) | Evaluation: architecture review of the Finance Agent (static audit) |
-| [03-functional-gap-analysis.md](finance-agent/evaluation/03-functional-gap-analysis.md) | Evaluation: functional gap analysis of the Finance Agent (static audit) |
-| [04-financial-accuracy-review.md](finance-agent/evaluation/04-financial-accuracy-review.md) | Evaluation: financial accuracy review of the Finance Agent (static audit) |
-| [05-security-and-ai-red-team.md](finance-agent/evaluation/05-security-and-ai-red-team.md) | Evaluation: security controls, red-team tests, and the evidence register (EV-01 to EV-26) (static audit, 2026-12-15) |
-| [06-groundedness-and-hallucination.md](finance-agent/evaluation/06-groundedness-and-hallucination.md) | Evaluation: groundedness controls and hallucination risks (static audit, 2026-12-15) |
-| [07-performance-and-reliability.md](finance-agent/evaluation/07-performance-and-reliability.md) | Evaluation: measurements on record, bottlenecks, failure handling (static audit, 2026-12-15) |
-| [08-logging-and-observability.md](finance-agent/evaluation/08-logging-and-observability.md) | Evaluation: logging coverage and recommended telemetry (static audit, 2026-12-15) |
-| [09-ai-tools-and-prompts.md](finance-agent/evaluation/09-ai-tools-and-prompts.md) | Evaluation: tool and prompt review (static audit, 2026-12-15) |
-| [10-user-experience-and-business-value.md](finance-agent/evaluation/10-user-experience-and-business-value.md) | Evaluation: persona fit and business value (static audit, 2026-12-15) |
-| [11-test-scenarios.md](finance-agent/evaluation/11-test-scenarios.md) | Evaluation: 148 designed test scenarios, not run (static audit, 2026-12-15) |
-| [12-prioritized-improvement-roadmap.md](finance-agent/evaluation/12-prioritized-improvement-roadmap.md) | Evaluation: P0 to P3 proposals (static audit, 2026-12-15) |
-| [13-evaluation-scorecard.md](finance-agent/evaluation/13-evaluation-scorecard.md) | Evaluation: weighted scorecard, coverage, release gates (static audit, 2026-12-15) |
-| [14-implementation-backlog.md](finance-agent/evaluation/14-implementation-backlog.md) | Evaluation: work items proposed from the findings (static audit, 2026-12-15) |
+| [01-executive-assessment.md](finance-agent/evaluation/01-executive-assessment.md) | Evaluation: executive assessment of the Finance Agent (2026-12-22) |
+| [02-architecture-review.md](finance-agent/evaluation/02-architecture-review.md) | Evaluation: architecture review of the Finance Agent (2026-12-22) |
+| [03-functional-gap-analysis.md](finance-agent/evaluation/03-functional-gap-analysis.md) | Evaluation: functional gap analysis of the Finance Agent (2026-12-22) |
+| [04-financial-accuracy-review.md](finance-agent/evaluation/04-financial-accuracy-review.md) | Evaluation: financial accuracy review of the Finance Agent (2026-12-22) |
+| [05-security-and-ai-red-team.md](finance-agent/evaluation/05-security-and-ai-red-team.md) | Evaluation: security controls, red-team tests, and the evidence register (EV-01 to EV-32) (2026-12-22) |
+| [06-groundedness-and-hallucination.md](finance-agent/evaluation/06-groundedness-and-hallucination.md) | Evaluation: groundedness controls and hallucination risks (2026-12-22) |
+| [07-performance-and-reliability.md](finance-agent/evaluation/07-performance-and-reliability.md) | Evaluation: measurements on record, bottlenecks, failure handling (2026-12-22) |
+| [08-logging-and-observability.md](finance-agent/evaluation/08-logging-and-observability.md) | Evaluation: logging coverage and recommended telemetry (2026-12-22) |
+| [09-ai-tools-and-prompts.md](finance-agent/evaluation/09-ai-tools-and-prompts.md) | Evaluation: tool and prompt review (2026-12-22) |
+| [10-user-experience-and-business-value.md](finance-agent/evaluation/10-user-experience-and-business-value.md) | Evaluation: persona fit and business value (2026-12-22) |
+| [11-test-scenarios.md](finance-agent/evaluation/11-test-scenarios.md) | Evaluation: 148 designed test scenarios, not run (2026-12-22) |
+| [12-prioritized-improvement-roadmap.md](finance-agent/evaluation/12-prioritized-improvement-roadmap.md) | Evaluation: P0 to P3 proposals (2026-12-22) |
+| [13-evaluation-scorecard.md](finance-agent/evaluation/13-evaluation-scorecard.md) | Evaluation: weighted scorecard, coverage, release gates (2026-12-22) |
+| [14-implementation-backlog.md](finance-agent/evaluation/14-implementation-backlog.md) | Evaluation: work items proposed from the findings (2026-12-22) |
 | [tester-findings.md](finance-agent/tester-findings.md) | The 12 tester findings of 2026-12-10: vendor, bank, and customer reports; deployed to DEV, not tried with the agent |
 | [consultant-workbook.md](finance-agent/consultant-workbook.md) | The workbook of 2026-12-02 stored in full (all four sheets, one hidden): priorities, opportunity register, standard D365 process, 12 AI scenarios; possibly AI-generated starting hypothesis (see its provenance note); **desired, not built** |
 | [review-feedback.md](finance-agent/review-feedback.md) | Response to the 2026-12-01 review, **accepted order and progress** |
@@ -259,7 +259,7 @@ The production option adds an Azure Function between the connector and D365; it 
 
 | Tool | Required input | Returns |
 |---|---|---|
-| `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100); optional `vendorAccount`, `continuationToken` | Paged overdue invoice lines plus common response metadata |
+| `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100); optional `vendorAccount`, `continuationToken` | Paged overdue invoice lines plus common response metadata; `otherCurrencies` gives the overdue lines of every other currency with their own totals (FIN-75) |
 | `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100); optional `vendorAccounts` | Top vendors by current open invoice amount, including invoices not yet due |
 | `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Open invoice amounts by days past due, with totals and calculation basis |
 

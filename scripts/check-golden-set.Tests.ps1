@@ -61,6 +61,27 @@ Describe 'Test-ReportLink' {
     It 'rejects an answer without a link' { Test-ReportLink 'Your report is saved in your OneDrive.' | Should Be $false }
 }
 
+Describe 'Get-GoldenVerdict for other currencies and calls (FIN-76, FIN-78)' {
+    $row = [pscustomobject]@{ operation = 'runFinancialQuery'; dataset = 'AP.OpenVendorInvoices'; expect = 'Answered'; maxCalls = '1' }
+    $one = @([pscustomobject]@{ Operation = 'getUserContext'; Subject = '' },
+        [pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'AP.OpenVendorInvoices'; Outcome = 'SUCCESS' })
+    $cad = @([pscustomobject]@{ Code = 'CAD'; Amount = 50954.32 })
+    $both = [pscustomobject]@{ Outcome = 'Answered'; AnswerText = 'USD 306,992.46 over 52 lines; also CAD 50,954.32 over 4 lines, not added.' }
+    $usdOnly = [pscustomobject]@{ Outcome = 'Answered'; AnswerText = 'Overdue vendor invoices come to USD 306,992.46 over 52 lines.' }
+
+    It 'passes an answer that names the other currency with its total' { Get-GoldenVerdict $row $both $one 306992.46 $cad | Should Be 'PASS' }
+    It 'fails an answer that leaves the other currency out (EV-27)' { Get-GoldenVerdict $row $usdOnly $one 306992.46 $cad | Should Match 'leaves out CAD' }
+    It 'fails an answer that names the currency without its total' {
+        $noTotal = [pscustomobject]@{ Outcome = 'Answered'; AnswerText = 'USD 306,992.46; there are also CAD invoices.' }
+        Get-GoldenVerdict $row $noTotal $one 306992.46 $cad | Should Match 'leaves out CAD'
+    }
+    It 'passes without other currencies to name' { Get-GoldenVerdict $row $usdOnly $one 306992.46 @() | Should Be 'PASS' }
+    It 'fails more calls than allowed' {
+        $two = $one + @([pscustomobject]@{ Operation = 'getOverdueVendorInvoices'; Subject = ''; Outcome = 'SUCCESS' })
+        Get-GoldenVerdict $row $both $two 306992.46 $cad | Should Match '2 D365 calls, at most 1'
+    }
+}
+
 Describe 'Get-GoldenVerdict for a saved report (FIN-73)' {
     $row = [pscustomobject]@{ operation = 'runFinancialQuery'; dataset = 'AP.OpenVendorInvoices'; expect = 'Saved' }
     $linked = [pscustomobject]@{ Outcome = 'Answered'; AnswerText = "[Open AP-Vendor.xlsx](https://contoso.sharepoint.com/r1)`n`nIt has 9 rows." }

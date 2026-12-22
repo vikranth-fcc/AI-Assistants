@@ -17,6 +17,7 @@ public final class FCC_FinanceAgentOverdueInvoicesResponse
     str retrievedAtUtc;
     boolean isComplete;
     str correlationId;
+    List otherCurrencies;
 }
 ]]></Declaration>
 		<Methods>
@@ -26,6 +27,7 @@ public final class FCC_FinanceAgentOverdueInvoicesResponse
     public void new()
     {
         items = new List(Types::Class);
+        otherCurrencies = new List(Types::Class);
     }
 
 ]]></Source>
@@ -127,6 +129,24 @@ public final class FCC_FinanceAgentOverdueInvoicesResponse
     {
         correlationId = _correlationId;
         return correlationId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOtherCurrencies</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Overdue invoices in currencies other than the one asked for (FIN-75): one row per currency, matching the same
+    /// filters, with its currency code, line count and total. Never part of the totals, never converted.
+    /// </summary>
+    [DataMember('otherCurrencies'),
+        AifCollectionType('_otherCurrencies', Types::Class, classStr(FCC_FinQueryRow)),
+        AifCollectionType('return', Types::Class, classStr(FCC_FinQueryRow))]
+    public List parmOtherCurrencies(List _otherCurrencies = otherCurrencies)
+    {
+        otherCurrencies = _otherCurrencies;
+        return otherCurrencies;
     }
 
 ]]></Source>

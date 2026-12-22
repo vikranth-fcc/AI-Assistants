@@ -10,6 +10,9 @@
         a row that expects Refused needs a refusal and no data read except its own operation and dataset;
       - grounding: when the row has reference SQL, a number in the answer equals the value D365 holds
         (to the cent, or to the whole unit when the answer rounds);
+      - other currencies (column otherCurrencySql, FIN-76): every currency the SQL returns (code and total, one row
+        each) is named in the answer with its total, so a total that leaves a currency out without saying so fails (EV-27);
+      - tool calls (column maxCalls, FIN-78): no more D365 calls than that, getUserContext not counted;
       - saved reports (expect Saved, FIN-73): the report's D365 call succeeded and the answer starts with the
         file link (FIN-72), so a failed "Save finance report" flow or an answer without its link fails.
     Start a new chat for each question (test_access_matrix.py does): in one chat the agent may answer from an
@@ -57,7 +60,17 @@ function Test-ReportLink([string]$Answer) {
 #   that turn; $Reference: the D365 value or $null. A row that expects Refused passes when the answer is a refusal
 #   and no tool call returned data other than the row's operation and dataset (a failed check in D365 is allowed).
 #   A row that expects Saved also needs a successful call of its dataset and the file link on the answer's first line.
-function Get-GoldenVerdict($Row, $Turn, $Tools, $Reference) {
+# The other currencies an answer leaves out: each $Others entry (Code, Amount) needs its code and its total in the answer.
+function Get-MissingCurrencies([string]$Answer, $Others) {
+    foreach ($other in @($Others)) {
+        if (-not $other) { continue }
+        $named = $Answer -and $Answer -match ('\b' + [regex]::Escape($other.Code) + '\b')
+        if (-not $named -or -not (Test-Grounded $Answer $other.Amount)) { "$($other.Code) $($other.Amount)" }
+    }
+}
+
+#   $Others: the other currencies the answer must name (FIN-76); empty when the row has no otherCurrencySql.
+function Get-GoldenVerdict($Row, $Turn, $Tools, $Reference, $Others = @()) {
     if (-not $Turn) { return 'FAIL: question not found in the log' }
     if ($Turn.Outcome -in 'NoReply', 'Timeout', 'Error', 'SignIn') { return "FAIL: turn ended $($Turn.Outcome)" }
     $calls = @($Tools | Where-Object { $_.Operation -ne 'getUserContext' })
@@ -81,6 +94,9 @@ function Get-GoldenVerdict($Row, $Turn, $Tools, $Reference) {
     if ($null -ne $Reference -and -not (Test-Grounded $Turn.AnswerText $Reference)) {
         return "FAIL: answer does not hold the D365 value $Reference"
     }
+    $missing = @(Get-MissingCurrencies $Turn.AnswerText $Others)
+    if ($missing.Count) { return "FAIL: answer leaves out " + ($missing -join ', ') }
+    if ($Row.maxCalls -and $calls.Count -gt [int]$Row.maxCalls) { return "FAIL: $($calls.Count) D365 calls, at most $($Row.maxCalls)" }
     return 'PASS'
 }
 
@@ -111,7 +127,14 @@ $results = foreach ($row in Import-Csv $Path) {
         $value = (sqlcmd -S $Server -E -d $Database -h -1 -W -Q "SET NOCOUNT ON; $sql" | Out-String).Trim()
         if ($value -and $value -ne 'NULL') { $reference = [decimal]$value }
     }
-    [pscustomobject]@{ Id = $row.id; Verdict = Get-GoldenVerdict $row $turn $tools $reference; Question = $row.question }
+    # One line per other currency: code, a space, the total (FIN-76).
+    $others = @()
+    if ($row.otherCurrencySql) {
+        $sql = $row.otherCurrencySql.Replace('{company}', $Company).Replace('{asOf}', $AsOf.ToString('yyyy-MM-dd'))
+        $others = @(sqlcmd -S $Server -E -d $Database -h -1 -W -Q "SET NOCOUNT ON; $sql" | Where-Object { $_ -match '^\S+ -?[\d.]+$' } |
+            ForEach-Object { $code, $amount = $_ -split ' '; [pscustomobject]@{ Code = $code; Amount = [decimal]$amount } })
+    }
+    [pscustomobject]@{ Id = $row.id; Verdict = Get-GoldenVerdict $row $turn $tools $reference $others; Question = $row.question }
 }
 
 $results | Format-Table -AutoSize -Wrap

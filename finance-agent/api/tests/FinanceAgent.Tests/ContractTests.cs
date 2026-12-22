@@ -47,6 +47,47 @@ public class ContractTests
     }
 
     [Fact]
+    public async Task Overdue_response_names_other_currencies_apart()
+    {
+        var backend = new FakeBackend
+        {
+            Page = new([Sample.Invoice()], 0, [new("USD", 50954.32m, 4), new("CAD", 10m, 1)]),
+        };
+
+        var response = await Operations(backend).GetOverdueVendorInvoicesAsync(
+            Sample.OverdueRequest, "token", "correlation-1", CancellationToken.None);
+
+        Assert.Equal(["CAD", "USD"], response.OtherCurrencies.Select(c => c.CurrencyCode));
+        Assert.Equal(50954.32m, response.OtherCurrencies[1].OutstandingAmount);
+        Assert.Equal(4, response.OtherCurrencies[1].InvoiceLineCount);
+        Assert.Equal(125000m, Assert.Single(response.Items).OutstandingAmount);
+
+        var json = Serialize(response);
+        Assert.True(Matches("getOverdueVendorInvoices", "output", json), json);
+    }
+
+    [Theory]
+    [InlineData("INR", 10, 1)]
+    [InlineData("CAD", 0, 1)]
+    [InlineData("CAD", 10, 0)]
+    public async Task Overdue_response_rejects_a_bad_other_currency(string currency, double amount, int lines)
+    {
+        var backend = new FakeBackend { Page = new([Sample.Invoice()], 0, [new(currency, (decimal)amount, lines)]) };
+
+        await Assert.ThrowsAsync<FinanceAgentException>(() => Operations(backend).GetOverdueVendorInvoicesAsync(
+            Sample.OverdueRequest, "token", "correlation-1", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Overdue_response_rejects_a_repeated_other_currency()
+    {
+        var backend = new FakeBackend { Page = new([Sample.Invoice()], 0, [new("CAD", 1m, 1), new("cad", 2m, 1)]) };
+
+        await Assert.ThrowsAsync<FinanceAgentException>(() => Operations(backend).GetOverdueVendorInvoicesAsync(
+            Sample.OverdueRequest, "token", "correlation-1", CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Balance_response_matches_the_contract()
     {
         var backend = new FakeBackend { Balances = [new("V-1001", "Example Vendor", "INR", 325000, 4)] };

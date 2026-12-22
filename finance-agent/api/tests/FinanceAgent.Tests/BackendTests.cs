@@ -37,6 +37,30 @@ public class BackendTests
         Assert.Equal(125000m, Assert.Single(page.Items).OutstandingAmount);
     }
 
+    [Fact]
+    public async Task Reads_the_other_currencies_of_the_page()
+    {
+        var json = OkPage.Replace(
+            "\"isComplete\":true,",
+            "\"isComplete\":true,\"otherCurrencies\":[{\"$id\":\"3\",\"vendorAccount\":\"\",\"currencyCode\":\"CAD\",\"outstandingAmount\":50954.32,\"invoiceLineCount\":4}],");
+        var handler = new StubHandler(StubHandler.Reply(HttpStatusCode.OK, json));
+
+        var page = await Get(Backend(handler));
+
+        var other = Assert.Single(page.OtherCurrencies!);
+        Assert.Equal("CAD", other.CurrencyCode);
+        Assert.Equal(50954.32m, other.OutstandingAmount);
+        Assert.Equal(4, other.InvoiceLineCount);
+    }
+
+    [Fact]
+    public async Task A_page_without_other_currencies_has_none()
+    {
+        var page = await Get(Backend(new StubHandler(StubHandler.Reply(HttpStatusCode.OK, OkPage))));
+
+        Assert.Empty(page.OtherCurrencies!);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "AUTHENTICATION_REQUIRED", 1)]
     [InlineData(HttpStatusCode.Forbidden, "AUTHORIZATION_DENIED", 1)]

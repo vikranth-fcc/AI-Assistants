@@ -17,7 +17,9 @@ internal final class FCC_FinSecurityGate
 				<Source><![CDATA[
     /// <remarks>
     /// Extensible data security policies are applied by the platform to the engine's queries.
-    /// Financial dimension restrictions are not evaluated, so no dimension results are offered.
+    /// Financial dimension restrictions are not evaluated: the ledger datasets do return department groupings and a
+    /// department filter, and the sales analysis returns financial dimension groupings, to any user this gate lets in.
+    /// Whether to apply dimension security there is an open decision (RM-04, EV-02, EV-29).
     /// </remarks>
     public static boolean canQuery(str _datasetId, str _dataAreaId)
     {

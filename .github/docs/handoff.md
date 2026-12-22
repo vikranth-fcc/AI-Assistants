@@ -26,7 +26,7 @@ Checked on 2026-12-22.
 | `main` | Includes the work up to pull request 23 (report files and consultant answers) |
 | Current branch | `claude/backlog-build`, pushed, not merged to `main` |
 | Package store compared with the repository (2026-12-22) | Three differences: `FCC_HrAgentCatalog.xml`, `FCC_HrAgentCatalogServiceTest.xml`, `FCC_HrAgentOrgData.xml`, HR work from the [HR worktree](#starting-a-new-window), not this branch; do not run `sync-model.ps1 Export` from this branch until it is committed there. The chat-window script is the same in the repository, the package store, and `WebRoot` |
-| Backups on the VM (2026-12-22) | `Documents\FinanceAgent\backup-20261222-fin56` |
+| Backups on the VM (2026-12-22) | `Documents\FinanceAgent\backup-20261222-fin75` (before the FIN-75 deployment; the older `backup-20261222-fin56` was removed). Filled connector copy `finance-agent-d365-direct.FCC-DEVDemo.20261222-fin75.swagger.json` and deploy script `logs\deploy-20261222-fin75.ps1` in the same folder |
 | DEV compared with the repository, 2026-12-14 | **Source identical** (411 files) after the minimum age and petty cash deployment of 2026-12-11; 173 of 173 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. Backups of that time are removed; see the row above |
 
 On another computer, clone the repository and check out `main`.
@@ -39,9 +39,13 @@ All open items are listed in the [backlog](backlog.md). This table adds deployme
 
 | Item | State | Next |
 |---|---|---|
-| Finance Agent text | **Published 2026-12-22, 09:24, text `FA-2026-12-22.4`** (FIN-74 no-notes rule; before that 08:01, `FA-2026-12-22.3`) (publishing was refused three times in the morning, then went through). It carries FIN-13 key figures, FIN-54 version marker (seen in the request log), FIN-71 thousands separators (seen in the D365 window) and the FIN-52 route of a plain cash balance to bank-reports. The Instructions field kept all 9,877 characters; 123 are left before 10,000 | Any new rule needs a cut elsewhere; FIN-52: decide the other overlapping routes |
+| Finance Agent text | **Published 2026-12-22, 12:49, text `FA-2026-12-22.6`** (FIN-75 otherCurrencies rule and FIN-78 one-call overdue route; before that 12:15, `.5`; 09:24, `.4`). The Instructions field kept all 9,971 characters after reload; 29 are left before 10,000 and the longest confirmed is 9,979 | Any new rule needs a cut elsewhere; FIN-52: decide the other overlapping routes |
+| FIN-75 other currencies (RM-24) | **Deployed to DEV 2026-12-22**, connector edited, texts pasted, agent published. Overdue question 5 of 5 with CAD 50,954.32. Golden set 11 of 12 on `.6` | Finance owner: approve the figures. Known gap: report-engine datasets with a minimum amount do not fill `otherCurrencies` ([tool contracts](finance-agent/tool-contracts.md)) |
+| FIN-77 access matrix (RM-26) | `newer` question set written; not run | Author: approve MFA sign-ins for the test accounts, then run it |
+| FIN-78 flow failure alert (RM-27) | Not added: a mobile notification needs a new Notifications connection, an email needs a recipient | Author: choose and approve one |
+| "Save finance report" flow | Repaired in the Power Automate designer after a Copilot Studio publish reset it (lists as one array, numbers with `coalesce(..., 0)`); connector `top` now allows 0 for aging buckets. After any connector update, check the flow's code view before testing ([troubleshooting](troubleshooting.md)) | None |
 | FIN-13 key figures | Golden question G01 passes in the D365 window | Finance owner: approve BR-36 and compare the figures |
-| FIN-54 version marker | `Text=FA-2026-12-22.4;` logged on published calls (checked 09:26) | Author: see a correlationId on a failed call |
+| FIN-54 version marker | `Text=FA-2026-12-22.6;` logged on published calls (checked 12:51) | Author: see a correlationId on a failed call |
 | FIN-56 ratings, weekly review, golden set | Deployed to DEV; ratings saved; "I couldn't" answers logged as Refused. Golden set on the published text: G02 to G05 passed in the full run, G01, G06 and G07 after the FIN-52 fix (G07 had routed to key figures). Run as the administrator, a new chat per question ([run record](finance-agent/testing-and-release.md)) | Author: add questions and finance-owner reference values (FIN-68); decide who runs it weekly |
 | GEN-08 executive deck | `finance-agent/assets/finance-agent-executive-demo.pptx`; screenshots retaken after author feedback at 7.5 × 5 in (slides 4–6, chat window set to 3:2 before capture) and 6 × 5 in (slide 13, Teams). DEV, USMF, taken as the administrator | Author: look through the slides (no renderer on the VM), review the wording; finance and security owners approve the claims |
 | UI-13 italics in the chat window | Deployed to DEV (script only); browser tests 265 of 268, the 3 older HR failures (HRA-33) remain | Author: look at the next answer with italics, then remove the row |

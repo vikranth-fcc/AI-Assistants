@@ -43,7 +43,11 @@ public sealed record OverdueInvoicesResponse(
     string RetrievedAtUtc,
     bool IsComplete,
     IReadOnlyList<OverdueInvoice> Items,
-    string? ContinuationToken);
+    string? ContinuationToken,
+    IReadOnlyList<CurrencyTotal> OtherCurrencies);
+
+// Overdue lines in a currency other than the one asked for: never added to the items or converted (FIN-75).
+public sealed record CurrencyTotal(string CurrencyCode, decimal OutstandingAmount, int InvoiceLineCount);
 
 public sealed record VendorBalancesResponse(
     string CorrelationId,

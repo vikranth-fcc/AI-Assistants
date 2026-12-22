@@ -38,6 +38,7 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
         public bool? IsComplete { get; set; }
         public decimal? TotalOutstandingAmount { get; set; }
         public int? TotalInvoiceLineCount { get; set; }
+        public List<BackendCurrencyTotal>? OtherCurrencies { get; set; }
     }
 
     public async Task<BackendInvoicePage> GetOverdueInvoicesAsync(
@@ -60,7 +61,7 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
         var response = await CallAsync<BackendInvoice>("getOverdueVendorInvoices", body, userToken, correlationId, cancellationToken);
         // Without a position, or when D365 contradicts itself, a partial result would look complete.
         return response.NextRecId is { } next && response.IsComplete == (next == 0)
-            ? new BackendInvoicePage(response.Items!, next)
+            ? new BackendInvoicePage(response.Items!, next, response.OtherCurrencies ?? [])
             : throw FinanceAgentException.D365ValidationFailed();
     }
 

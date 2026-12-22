@@ -32,6 +32,7 @@ public final class FCC_FinQueryResponse
     real totalPaymentAmount;
     int excludedLineCount;
     List totals;
+    List otherCurrencies;
     str accountingCurrencyCode;
     str fileName;
     str fileMimeType;
@@ -47,6 +48,7 @@ public final class FCC_FinQueryResponse
         metrics = new List(Types::Class);
         rows = new List(Types::Class);
         totals = new List(Types::Class);
+        otherCurrencies = new List(Types::Class);
     }
 
 ]]></Source>
@@ -350,6 +352,24 @@ public final class FCC_FinQueryResponse
     {
         totals = _totals;
         return totals;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOtherCurrencies</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Single-currency results (FIN-75): one row for each other currency that has items matching the same
+    /// filters, with its currency code, line count and total. Never part of the totals, never converted.
+    /// </summary>
+    [DataMember('otherCurrencies'),
+        AifCollectionType('_otherCurrencies', Types::Class, classStr(FCC_FinQueryRow)),
+        AifCollectionType('return', Types::Class, classStr(FCC_FinQueryRow))]
+    public List parmOtherCurrencies(List _otherCurrencies = otherCurrencies)
+    {
+        otherCurrencies = _otherCurrencies;
+        return otherCurrencies;
     }
 
 ]]></Source>

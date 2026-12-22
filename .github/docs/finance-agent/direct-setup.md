@@ -1,6 +1,6 @@
 # Finance Agent: direct setup (no Azure API)
 
-> Status: **In use in development**, 2026-12-22 (report flow field mapping, step 3). This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
+> Status: **In use in development**, 2026-12-22 (FIN-75: report flow `otherCurrencies` output, list switch in the Power Automate designer, `top` 0 for aging; before that report flow field mapping, step 3). This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
 
 ## What differs from the API design
 
@@ -10,7 +10,7 @@
 | Audit and correlation ID | None from this solution. Use Copilot Studio activity and D365 telemetry |
 | Errors | Returned as `errorCode` inside a successful (200) response |
 | Paging | `nextRecId` / `afterRecId`, unsigned: a changed position is not detected, so it must be passed back unchanged | 
-| Ranking | Done by D365 (`top` 1–100, required) |
+| Ranking | Done by D365 (`top` 1–100, required; `runFinancialQuery` also accepts 0, which `AgingBucket` requires, since 2026-12-22) |
 | Contract | [`finance-agent-d365-direct.swagger.json`](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json), not `tool-contracts.json` |
 
 ## 1. Deploy the service to D365
@@ -201,11 +201,11 @@ For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side 
 | Inputs | `queryJson` (text): the request of the report as JSON; `format` (text): Pdf, Xlsx, Csv, or Docx; `folder` (text, optional) |
 | 1 | Condition: `format` is one of the four values; otherwise respond with the error `FORMAT_NOT_OFFERED` |
 | 2 | Compose: `json(triggerBody()?['text'])`, then add `outputFormat` = `format` (`addProperty`) |
-| 3 | **Finance Agent D365 Direct → Run financial query** with that body. Map each field from the request, never the whole request text: lists as one array expression, `coalesce(json(triggerBody()?['text'])?['vendorAccounts'], json('[]'))` (same for `customerAccounts`; `bucketDays` as `json(triggerBody()?['text'])?['bucketDays']`); numbers and flags with a fallback, `coalesce(..., 0)` or `false` (FIN-43, FIN-39) |
+| 3 | **Finance Agent D365 Direct → Run financial query** with that body. Map each field from the request, never the whole request text: lists as one array expression, `coalesce(json(triggerBody()?['text'])?['vendorAccounts'], json('[]'))` (same for `customerAccounts`; `bucketDays` as `json(triggerBody()?['text'])?['bucketDays']`); numbers and flags with a fallback, `coalesce(..., 0)` or `false` (FIN-43, FIN-39). Set the lists with **Switch to input entire array** in the **Power Automate** designer; the Copilot Studio designer cannot, and publishing the flow from Copilot Studio after a connector update reset the lists and dropped the fallbacks (2026-12-22): check the step's **Code view** after every connector update |
 | 4 | Condition, all three true: `errorCode` is empty, `fileContent` is not empty, and `isComplete` is true; otherwise respond with `errorCode` and `errorMessage` (or `REPORT_INCOMPLETE`), and create no file. Never save a blank or partial file (author rule, 2026-12-14). This guard is in the flow until the D365 guards are built (FIN-38) |
 | 5 | **OneDrive for Business → Create file**: folder `/Finance reports` (or `folder`), name `formatDateTime(utcNow(),'yyyyMMdd-HHmmss')-<fileName>`, content `base64ToBinary(fileContent)` |
 | 6 | **Create share link**: scope organization, type view |
-| 7 | Respond to Copilot: `link`, `fileName`, `matchedRowCount`, `isComplete` |
+| 7 | Respond to Copilot: `link`, `fileName`, `matchedRowCount`, `isComplete`, and `otherCurrencies` as text, `string(coalesce(<query>?['body/otherCurrencies'], json('[]')))` (FIN-75; `[]` in the error responses) |
 
 **Connections.** Both connections (the D365 connector and OneDrive) are set to **Run only users provide their own connections**, never the author's. D365 then applies the signed-in user's own roles and companies, and the file lands in that user's OneDrive. A SharePoint library is the alternative: replace step 5 with **SharePoint → Create file** and name the site and folder; decide who may read it (**Author review**).
 

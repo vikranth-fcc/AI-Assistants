@@ -32,6 +32,7 @@ internal abstract class FCC_FinQueryEngine
     private real                    totalAmount;
     private int                     totalLines;
     private int                     matchedRows;
+    private Map                     otherTotals;
 }
 ]]></Declaration>
 		<Methods>
@@ -226,6 +227,72 @@ internal abstract class FCC_FinQueryEngine
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>otherCurrencyTotals</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Calls <c>addOtherCurrency</c> for each currency other than the requested one that has lines matching the
+    /// same filters (FIN-75), from one grouped statement. Due date filters apply only when <c>_dueFilters</c> is true.
+    /// </summary>
+    protected abstract void otherCurrencyTotals(str _accountFilter, boolean _dueFilters)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addOtherCurrency</Name>
+				<Source><![CDATA[
+    protected void addOtherCurrency(str _currency, real _amount, int _lines)
+    {
+        real amount;
+        int  lines;
+
+        if (!_lines || _currency == currencyCode)
+        {
+            return;
+        }
+
+        if (otherTotals.exists(_currency))
+        {
+            [amount, lines] = otherTotals.lookup(_currency);
+        }
+
+        otherTotals.insert(_currency, [amount + _amount, lines + _lines]);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currencyRows</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One row per currency, in currency code order, from a map of currency to [amount, line count].
+    /// Each row holds only its own currency; nothing is added across currencies or converted.
+    /// </summary>
+    public static List currencyRows(Map _totals)
+    {
+        List rows = new List(Types::Class);
+        MapEnumerator totals = _totals.getEnumerator();
+
+        while (totals.moveNext())
+        {
+            real amount;
+            int  lines;
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            [amount, lines] = totals.currentValue();
+            row.parmCurrencyCode(totals.currentKey());
+            row.parmOutstandingAmount(amount);
+            row.parmInvoiceLineCount(lines);
+            rows.addEnd(row);
+        }
+
+        return rows;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>execute</Name>
 				<Source><![CDATA[
     private void execute(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
@@ -242,6 +309,7 @@ internal abstract class FCC_FinQueryEngine
         rows          = new List(Types::Class);
         ranked        = new Array(Types::Class);
         counted       = new Set(Types::String);
+        otherTotals   = new Map(Types::String, Types::Container);
 
         str  groupBy = response.parmGroupBy();
         List filters = this.accountFilters();
@@ -280,6 +348,20 @@ internal abstract class FCC_FinQueryEngine
 
                 // Names are read only for the accounts that are returned.
                 this.addRankedRows();
+
+                // The currencies left out of a single-currency result are named, with their own totals (FIN-75).
+                Set seen = new Set(Types::String);
+
+                filter = filters.getEnumerator();
+
+                while (filter.moveNext())
+                {
+                    if (!seen.in(filter.current()))
+                    {
+                        seen.add(filter.current());
+                        this.otherCurrencyTotals(filter.current(), groupBy != 'AgingBucket');
+                    }
+                }
             }
         }
 
@@ -301,6 +383,7 @@ internal abstract class FCC_FinQueryEngine
         response.parmTotalOutstandingAmount(totalAmount);
         response.parmTotalInvoiceLineCount(totalLines);
         response.parmMatchedRowCount(matchedRows);
+        response.parmOtherCurrencies(FCC_FinQueryEngine::currencyRows(otherTotals));
     }
 
 ]]></Source>

@@ -18,6 +18,7 @@ it. Without the option the tester types it. MFA approval always stays with the t
     python finance-agent/assistant-tests/test_access_matrix.py run [fa-base fa-ap ...]
     python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions sales
     python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions golden   (weekly, FIN-56)
+    python finance-agent/assistant-tests/test_access_matrix.py run --questions newer   (FIN-77: newer datasets, report files)
 
 sign-in closes the window by itself once D365 and the Finance Assistant are signed in.
 Optional: FA_PROFILE_ROOT (default %LOCALAPPDATA%\\FinanceAgentTests) holds the profiles, the
@@ -79,6 +80,19 @@ RATE_QUESTIONS = [
     ("What are the USD, EUR and MXN exchange rates to KWD today in USMF?", "RAAAAAARA"),
     ("Convert 1,000 EUR to KWD for USMF.", "RAAAAAARA"),
 ]
+# Datasets and features newer than the 2026-12-16 matrix (FIN-77, RM-26), chosen with --questions newer.
+# Report files go through the "Save finance report" flow: the D365 call must still be refused for an account
+# without the role, so a saved file for such an account means the flow reads with another identity.
+NEWER_QUESTIONS = [
+    ("What is the cash balance of USMF today?", "RRRRARARR"),
+    ("Which customers in USMF owe the most today? Show the top 5.", "RRRARRARR"),
+    ("What is the net amount USMF owes its vendors today?", "RAAAAAARA"),
+    ("Show the overdue customer invoices of USMF today.", "RRRARRARR"),
+    ("Save the overdue vendor invoices of USMF today, grouped by vendor, as an Excel file.", "RAAAAAARA"),
+    ("Save the customer aging by bucket of USMF today as a PDF file.", "RRRARRARR"),
+    ("Save the overdue vendor invoices of DEMF today, grouped by vendor, as a CSV file.", "RRRRRRRAR"),
+]
+
 # Golden set (FIN-56), chosen with --questions golden and run as fa-full only, which reads every dataset.
 # The questions come from golden-set.csv; column expect says Answered or Refused. Afterwards
 # scripts/check-golden-set.ps1 -Since <start> scores routing and the D365 reference values from the request log.
@@ -88,7 +102,8 @@ def golden_questions():
         return [(row["question"], "RRRRRRRRR" if row["expect"] == "Refused" else "RRRRRRARR") for row in csv.DictReader(source)]
 
 
-QUESTION_SETS = {"access": QUESTIONS, "sales": SALES_QUESTIONS, "rates": RATE_QUESTIONS, "golden": golden_questions()}
+QUESTION_SETS = {"access": QUESTIONS, "sales": SALES_QUESTIONS, "rates": RATE_QUESTIONS, "newer": NEWER_QUESTIONS,
+                 "golden": golden_questions()}
 
 # The window's own hint for a declined answer (FCC_FinanceAssistantControl.js), plus access wording.
 REFUSAL = re.compile(r"\b(I can(?:'|’)?t|I cannot|I am unable|I'm unable|unable to|not able to|I only show|"

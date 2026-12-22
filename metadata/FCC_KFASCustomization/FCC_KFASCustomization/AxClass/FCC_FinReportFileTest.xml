@@ -615,6 +615,81 @@ internal final class FCC_FinReportFileTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>testOtherCurrenciesInEveryFormat</Name>
+				<Source><![CDATA[
+    // FIN-75 (EV-27): every format names the currencies the report leaves out, apart from the totals.
+    [SysTestMethodAttribute]
+    public void testOtherCurrenciesInEveryFormat()
+    {
+        container formats = ['Csv', 'Pdf', 'Xlsx', 'Docx'];
+
+        for (int i = 1; i <= conLen(formats); i++)
+        {
+            str format = conPeek(formats, i);
+            FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+            FCC_FinQueryResponse response = this.scalarTotalResponse();
+            FCC_FinQueryRow other = new FCC_FinQueryRow();
+
+            other.parmCurrencyCode('CAD');
+            other.parmOutstandingAmount(50954.32);
+            other.parmInvoiceLineCount(4);
+            response.parmOtherCurrencies().addEnd(other);
+
+            request.parmOutputFormat(format);
+            FCC_FinReportFile::attach(request, response);
+
+            System.String raw = this.fileText(response, format);
+            str amount = format == 'Csv' || format == 'Xlsx' ? '50954.32' : '50,954.32';
+            str title = 'Other currencies, not in this report';
+
+            this.assertEquals(true, raw.IndexOf(title, System.StringComparison::Ordinal) >= 0, format + ': heading');
+            this.assertEquals(true, raw.IndexOf('CAD', System.StringComparison::Ordinal) >= 0, format + ': currency');
+            this.assertEquals(true, raw.IndexOf(amount, System.StringComparison::Ordinal) >= 0, format + ': ' + amount);
+            this.assertEquals(true, raw.IndexOf(format == 'Csv' || format == 'Xlsx' ? '1184.75' : '1,184.75', System.StringComparison::Ordinal) >= 0,
+                format + ': the total is unchanged');
+        }
+
+        // Without other currencies there is no such heading.
+        FCC_FinQueryRequest plain = new FCC_FinQueryRequest();
+        FCC_FinQueryResponse response = this.scalarTotalResponse();
+
+        plain.parmOutputFormat('Csv');
+        FCC_FinReportFile::attach(plain, response);
+        str text = this.fileText(response, 'Csv');
+        this.assertEquals(0, strScan(text, 'Other currencies', 1, strLen(text)), text);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceFileNamesOtherCurrencies</Name>
+				<Source><![CDATA[
+    // FIN-75 with real data: the USD file of USMF lists the other open invoice currencies (CAD on DEV), never USD.
+    [SysTestMethodAttribute]
+    public void testServiceFileNamesOtherCurrencies()
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(this.serviceRequest('Vendor', 10, 'Csv'));
+
+        this.assertEquals('', response.parmErrorCode(), response.parmErrorMessage());
+        this.assertTrue(response.parmOtherCurrencies().elements() > 0, 'USMF holds open vendor invoices in another currency.');
+
+        str text = this.fileText(response, 'Csv');
+        ListEnumerator others = response.parmOtherCurrencies().getEnumerator();
+
+        this.assertTrue(strScan(text, 'Other currencies, not in this report', 1, strLen(text)) > 0, text);
+
+        while (others.moveNext())
+        {
+            FCC_FinQueryRow other = others.current();
+
+            this.assertNotEqual('USD', other.parmCurrencyCode());
+            this.assertTrue(strScan(text, other.parmCurrencyCode() + ',', 1, strLen(text)) > 0, other.parmCurrencyCode());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>testServiceIncompleteResultMakesNoFile</Name>
 				<Source><![CDATA[
     // FIN-38: a result that does not fit one complete file gives no file, no rows, no totals, and the code
