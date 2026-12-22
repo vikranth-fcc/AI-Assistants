@@ -7,7 +7,8 @@
     (the window writes the question and the answer as a ChatTurn line), then run this script with the time the
     run started. For each question it checks, without asking a model:
       - routing: the tool call logged while the question ran has the expected operation and dataset;
-        a row that expects Refused needs a refusal and no data read except its own operation and dataset;
+        a row that expects Refused needs a refusal; it may read data first (author decision 2026-12-22, FIN-76),
+        but no more D365 calls than maxCalls when the row gives it;
       - grounding: when the row has reference SQL, a number in the answer equals the value D365 holds
         (to the cent, or to the whole unit when the answer rounds);
       - other currencies (column otherCurrencySql, FIN-76): every currency the SQL returns (code and total, one row
@@ -57,8 +58,8 @@ function Test-ReportLink([string]$Answer) {
 
 # The verdict of one golden question: PASS or FAIL with the reason.
 #   $Turn: the ChatTurn line (Outcome, AnswerText) or $null; $Tools: the tool lines (Operation, Subject, Outcome) of
-#   that turn; $Reference: the D365 value or $null. A row that expects Refused passes when the answer is a refusal
-#   and no tool call returned data other than the row's operation and dataset (a failed check in D365 is allowed).
+#   that turn; $Reference: the D365 value or $null. A row that expects Refused passes when the answer is a refusal;
+#   reading data first is allowed (FIN-76), and maxCalls, when given, caps the calls.
 #   A row that expects Saved also needs a successful call of its dataset and the file link on the answer's first line.
 # The other currencies an answer leaves out: each $Others entry (Code, Amount) needs its code and its total in the answer.
 function Get-MissingCurrencies([string]$Answer, $Others) {
@@ -76,9 +77,7 @@ function Get-GoldenVerdict($Row, $Turn, $Tools, $Reference, $Others = @()) {
     $calls = @($Tools | Where-Object { $_.Operation -ne 'getUserContext' })
     if ($Row.expect -eq 'Refused') {
         if ($Turn.Outcome -ne 'Refused') { return "FAIL: expected a refusal, got $($Turn.Outcome)" }
-        $read = @($calls | Where-Object { $_.Outcome -eq 'SUCCESS' -and -not ($Row.operation -and $_.Operation -eq $Row.operation -and
-            (-not $Row.dataset -or $_.Subject -eq $Row.dataset)) })
-        if ($read.Count) { return "FAIL: expected no data read, got $($read[0].Operation) $($read[0].Subject)".TrimEnd() }
+        if ($Row.maxCalls -and $calls.Count -gt [int]$Row.maxCalls) { return "FAIL: $($calls.Count) D365 calls, at most $($Row.maxCalls)" }
         return 'PASS'
     }
     if ($Turn.Outcome -eq 'Refused') { return 'FAIL: expected an answer, got a refusal' }

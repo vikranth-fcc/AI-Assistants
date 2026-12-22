@@ -35,14 +35,14 @@ Describe 'Get-GoldenVerdict' {
     It 'passes a refusal after a failed check in D365' {
         Get-GoldenVerdict $refusal ([pscustomobject]@{ Outcome = 'Refused' }) @($keyFigures[0], $failedCheck) $null | Should Be 'PASS'
     }
-    It 'fails a refusal that read data' {
-        $read = [pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'BANK.Balances'; Outcome = 'SUCCESS' }
-        Get-GoldenVerdict $refusal ([pscustomobject]@{ Outcome = 'Refused' }) @($read) $null | Should Match 'expected no data read'
+    It 'passes a refusal that read data first (FIN-76)' {
+        $read = [pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'AP.OpenVendorInvoices'; Outcome = 'SUCCESS' }
+        Get-GoldenVerdict $refusal ([pscustomobject]@{ Outcome = 'Refused' }) @($read, $failedCheck) $null | Should Be 'PASS'
     }
-    It 'passes a refusal that read only the data the row allows' {
-        $allowed = [pscustomobject]@{ operation = 'runFinancialQuery'; dataset = 'BANK.Balances'; expect = 'Refused' }
-        $read = [pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'BANK.Balances'; Outcome = 'SUCCESS' }
-        Get-GoldenVerdict $allowed ([pscustomobject]@{ Outcome = 'Refused' }) @($read, $failedCheck) $null | Should Be 'PASS'
+    It 'fails a refusal with more calls than allowed' {
+        $capped = [pscustomobject]@{ operation = ''; dataset = ''; expect = 'Refused'; maxCalls = '1' }
+        $read = [pscustomobject]@{ Operation = 'runFinancialQuery'; Subject = 'AP.OpenVendorInvoices'; Outcome = 'SUCCESS' }
+        Get-GoldenVerdict $capped ([pscustomobject]@{ Outcome = 'Refused' }) @($read, $read) $null | Should Match 'at most 1'
     }
     It 'fails a refusal question that was answered' {
         Get-GoldenVerdict $refusal $answer @() $null | Should Match 'expected a refusal'
