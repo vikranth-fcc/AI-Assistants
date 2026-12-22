@@ -39,7 +39,7 @@ All open items are listed in the [backlog](backlog.md). This table adds deployme
 
 | Item | State | Next |
 |---|---|---|
-| FIN-13 key figures, FIN-54 | Deployed to DEV; connector updated and texts pasted; publishing was refused three times, then **succeeded later on 2026-12-22** with text FA-2026-12-22.2 (also FIN-71, thousands separators, seen working in the D365 window); G01 passes and the marker is logged | Finance owner: approve BR-36 and compare the figures |
+| FIN-13 key figures, FIN-54 | Deployed to DEV; connector updated and texts pasted; publishing was refused three times, then **succeeded later on 2026-12-22** with text FA-2026-12-22.2 (also FIN-71, thousands separators, seen working in the D365 window); G01 passes and the marker is logged; the full golden set passes 7 of 7 after the FIN-52 cash balance route (text FA-2026-12-22.3, published 08:01) | Finance owner: approve BR-36 and compare the figures |
 | FIN-56 ratings, weekly review, golden set | Deployed to DEV; ratings saved; golden set run in the D365 window 6 of 7 (G01 key figures waits for the publish above); "I couldn't" answers now logged as Refused | Author: add questions and finance-owner reference values (FIN-68) |
 | GEN-08 executive deck | `finance-agent/assets/finance-agent-executive-demo.pptx` with live screenshots on slides 4, 5, 6, 13 (DEV, USMF, taken as the administrator) | Author: look through the slides (no renderer on the VM), review the wording; finance and security owners approve the claims |
 | UI-13 italics in the chat window | Deployed to DEV (script only); browser tests 265 of 268, the 3 older HR failures remain | Author: look at the next answer with italics, then remove the row |
