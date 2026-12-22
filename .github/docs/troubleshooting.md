@@ -88,6 +88,7 @@ Direct connector: `INVALID_PARAMETER`, `COMPANY_CONTEXT_REQUIRED`, and `AUTHORIZ
 | `D365_VALIDATION_FAILED` | D365 service call and event logs | Service not deployed (HTTP 404), an X++ exception (HTTP 500), or a response that breaks the requested filters |
 | Function App does not start | Application logs | A required setting is missing, or `D365__BaseUrl` is not HTTPS |
 | Balance summary returns `D365_VALIDATION_FAILED` | API logs, D365 build version | The reply has more vendors than `top`, a repeated or unrequested vendor, or a missing field: usually the deployed model is older than the API |
+| The chat shows a short note such as "Need company currency; call getUserContext." before the answer (found 2026-12-22, FIN-74) | The agent wrote a working note before a tool call. Since FIN-74 the chat window removes streamed text that never got a final message, and the main text forbids such notes. If a note still shows, it came as a complete message: record the question and time in the backlog. |
 | `INVALID_PARAMETER` for a vendor account | The value sent | It is blank, padded, or contains control or invisible characters (often pasted text) |
 | Aging returns `INVALID_PARAMETER` | `bucketDays` | Missing, not increasing, more than six, or outside 1–3650 |
 | Aging returns 404 or 403 after an update | D365 build and database | The new operation is not built, or its privilege is not synchronized |
