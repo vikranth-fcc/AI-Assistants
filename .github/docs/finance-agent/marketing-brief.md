@@ -1,6 +1,6 @@
 # Finance Agent: marketing brief
 
-> Status: **Draft**, 2026-12-22. Written for digital marketing. It states what may be said about the Finance Agent today and what may not. The agent runs in a development environment only and is **not released**; nothing here may be published until the author and the finance and security owners approve the wording (backlog FIN-47). Technical detail for presenters: [demo guide](demo-guide.md).
+> Status: **Draft**, 2026-12-23. Written for digital marketing. It states what may be said about the Finance Agent today and what may not. The agent runs in a development environment only and is **not released**; nothing here may be published until the author and the finance and security owners approve the wording (backlog FIN-47). Technical detail for presenters: [demo guide](demo-guide.md).
 
 **Contents:** [Positioning](#1-positioning) · [Audience](#2-audience) · [Key messages](#3-key-messages) · [Claims](#4-claims-you-may-and-may-not-make) · [Feature copy](#5-feature-copy) · [Example questions](#6-example-questions-for-posts-and-demos) · [FAQ](#7-faq) · [Assets](#8-assets) · [Before publishing](#9-before-publishing)
 
@@ -27,7 +27,7 @@
 2. **Figures you can trace.** D365 finds, totals, ranks and compares the data. Each answer shows the company, date, currency, source and record count, and links to the standard D365 page.
 3. **Safe by design.** It only reads. It cannot post, approve or pay. Each person sees only the companies and data their D365 roles allow.
 4. **Speaks your language.** It answers in the user's language, including Arabic.
-5. **From answer to file.** A report can be saved as PDF, Excel, Word or CSV with the company logo, in the user's own OneDrive.
+5. **From answer to file.** A report can be saved as PDF, Excel, Word or CSV with the company logo, in the user's own folder of the Finance reports library.
 6. **Careful with judgement.** It never calls a transaction fraud or a customer a bad payer; it shows items to check against rules the user states.
 
 ## 4. Claims you may and may not make

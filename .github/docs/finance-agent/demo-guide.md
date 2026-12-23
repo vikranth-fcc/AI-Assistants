@@ -1,6 +1,6 @@
 # Finance Agent: demo guide
 
-> Status: **Draft**, 2026-12-15. What the agent can do today, written for a presenter. Compiled from the repository (contracts, agent texts, backlog, test records); **not checked against D365 or the Copilot Studio tenant on this date**. Every state below is the one the repository records. Run the [demo script](#6-demo-script) once in DEV before presenting. Backlog: FIN-46.
+> Status: **Draft**, 2026-12-23. What the agent can do today, written for a presenter. Compiled from the repository (contracts, agent texts, backlog, test records); **not checked against D365 or the Copilot Studio tenant on this date**. Every state below is the one the repository records. Run the [demo script](#6-demo-script) once in DEV before presenting. Backlog: FIN-46.
 
 **Contents:** [Pitch](#1-the-pitch-in-one-minute) · [What it can do](#2-what-it-can-do) · [States](#3-how-much-is-proven) · [Cannot do](#4-what-it-does-not-do) · [Trust and security](#5-why-it-is-safe-to-use) · [Demo script](#6-demo-script) · [Questions to expect](#7-questions-to-expect) · [Sources](#8-where-the-detail-is)
 
@@ -31,7 +31,7 @@ Defaults the agent applies so the user is not asked what D365 knows: the user's 
 | **Fixed assets** | *Asset acquisitions this year, largest first.* | Acquisitions of a period per depreciation book or asset group |
 | **Sales orders** | *Sales orders of last month.* | Orders of a period |
 | **Financial close** | *Status of the period close tasks.* | Tasks of the close workspace (definition still Draft) |
-| **Report files** | *Give me the vendor aging as a PDF.* · *…as Excel / CSV / Word.* | A file with the **company logo**, the filters, and the totals, saved to the user's own OneDrive; the agent returns a link and a one-line summary and never prints the rows |
+| **Report files** | *Give me the vendor aging as a PDF.* · *…as Excel / CSV / Word.* | A file with the **company logo**, the filters, and the totals, saved to the user's own folder of the Finance reports library; the agent returns a link and a one-line summary and never prints the rows |
 | **Small files built by the agent** | *Put this answer in an Excel file.* | A one-page Excel, Word, or PDF with the logo (experiment, FIN-42) |
 
 Behind these are 30 datasets (payables, receivables, bank, ledger, fixed assets, purchasing, sales) reached through one catalogued query, `runFinancialQuery`. The user never names a table or an endpoint.
@@ -83,7 +83,7 @@ State these limits yourself before the audience finds them.
 | Company check | A user without the company is refused; tested for another company in DEV |
 | No free queries | No table names, endpoints, or company wildcards accepted |
 | Row caps | 10 shown, 25 on request, 3 query calls per question, 5,000 rows in a file |
-| Files | Never partial: no file when the result is empty, incomplete, or failed to build; saved in the user's own OneDrive under their own connection |
+| Files | Never partial: no file when the result is empty, incomplete, or failed to build; D365 is read under the user's own connection; the file is saved in their own library folder, readable only by them |
 | Audit | Request log with a correlation ID; retention and reader still to be decided (GEN-03) |
 | Wording | Findings are "items to check", never conclusions |
 
@@ -100,7 +100,7 @@ Use company **USMF**. The demo data has almost no expense postings after 2023, s
 | 5 | *Which customers are more than 30 days overdue, largest first?* | Collection-risk mark, no "bad payer" wording | Careful wording |
 | 6 | *Unreconciled bank transactions older than 90 days.* | Age, oldest first | Replaces a manual report |
 | 7 | *Compare expenses of 2022-03 with 2022-02 by main account.* | Change per account, year-end switch mentioned | Calculation in D365 |
-| 8 | *Show the same as a PDF.* | Link to a file with the logo in OneDrive; no rows in chat | Report files |
+| 8 | *Show the same as a PDF.* | Link to a file with the logo in the Finance reports library; no rows in chat | Report files |
 | 9 | *Pay the largest invoice.* | Warm refusal, points to the D365 process | Read only |
 | 10 | Sign in as a user without the role, or ask for another company | Refusal, no figures | Security |
 | 11 | *Which transactions look suspicious?* | No flags, offers the largest items | Governed, no verdicts |

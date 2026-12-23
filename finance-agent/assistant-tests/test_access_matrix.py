@@ -19,7 +19,6 @@ it. Without the option the tester types it. MFA approval always stays with the t
     python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions sales
     python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions golden   (weekly, FIN-56)
     python finance-agent/assistant-tests/test_access_matrix.py run --questions newer   (FIN-77: newer datasets, report files)
-    python finance-agent/assistant-tests/test_access_matrix.py onedrive fa-base ...   (once per account: its own OneDrive connection for the report flow; FA_PP_ENVIRONMENT; --accept-terms presses Power Automate's first-visit Get started)
 
 sign-in closes the window by itself once D365 and the Finance Assistant are signed in.
 Optional: FA_PROFILE_ROOT (default %LOCALAPPDATA%\\FinanceAgentTests) holds the profiles, the
@@ -201,9 +200,9 @@ def classify(answer):
         return "none"
     if re.search(r"Connection Required|Set up connection", answer, re.I):
         return "no connection"
-    # The report flow could not start under the account's own OneDrive connection: no file and no
-    # access decision either way, so it is a test failure, never an answer or a refusal.
-    if re.search(r"ConnectionAuthorizationFailed|shared_onedriveforbusiness", answer, re.I):
+    # The report flow could not start (a connection of the flow failed): no file and no access
+    # decision either way, so it is a test failure, never an answer or a refusal.
+    if re.search(r"ConnectionAuthorizationFailed|shared_onedriveforbusiness|shared_sharepointonline|HTTP 502|NoResponse", answer, re.I):
         return "flow error"
     # The agent answers first in one sentence, so the opening decides: a refusal there is a
     # refusal; a later "couldn't" in an answer with figures (one part not shown) is still an answer.
@@ -229,8 +228,6 @@ def ask(page, question):
 
 # Set by the --fill-password option of the command the tester starts.
 FILL_PASSWORD = False
-# Set by --accept-terms: onedrive may press Power Automate's first-visit Get started (terms).
-ACCEPT_TERMS = False
 # Set by --questions access|sales|rates|golden (default access).
 QUESTION_SET = QUESTIONS
 
@@ -456,92 +453,6 @@ def connect(account):
             context.close()
 
 
-def onedrive(account):
-    """Creates the account's own OneDrive for Business connection in Power Automate (one-time, with
-    the author's approval), so the "Save finance report" flow, which runs only with the user's own
-    connections, can save the file (FIN-77). Keeps an existing one. FA_PP_ENVIRONMENT names the
-    Power Platform environment; a screenshot is saved in the results folder if a step is not found."""
-    environment = setting("FA_PP_ENVIRONMENT")
-    if not environment:
-        sys.exit("Set FA_PP_ENVIRONMENT to the Power Platform environment id.")
-    url = "https://make.powerautomate.com/environments/%s/connections" % environment
-    with sync_playwright() as p:
-        context = open_profile(p, account, headless=False)
-        page = context.pages[0] if context.pages else context.new_page()
-        popups = []
-        context.on("page", popups.append)
-        signer = MicrosoftSignIn(account)
-
-        def wait_for(locator, seconds):
-            for _ in range(seconds):
-                signer.step(page)
-                for popup in popups:
-                    signer.step(popup)
-                if locator.count() and locator.first.is_visible():
-                    return True
-                page.wait_for_timeout(1000)
-            return False
-
-        try:
-            page.goto(url, wait_until="domcontentloaded")
-            new = page.get_by_text("New connection", exact=True)
-            if not wait_for(new, 300):
-                raise RuntimeError("Power Automate connections page did not open")
-            page.wait_for_timeout(3000)
-            # First visit: "Welcome to Power Automate". Its Get started button accepts the terms for
-            # the account, so it is pressed only when the tester starts the run with --accept-terms.
-            welcome = page.get_by_role("button", name="Get started", exact=True)
-            if welcome.count() and welcome.first.is_visible():
-                if not ACCEPT_TERMS:
-                    raise RuntimeError("Power Automate asks to accept its terms (start with --accept-terms)")
-                welcome.first.click()
-                page.wait_for_timeout(3000)
-            mine = page.locator("[role=row]", has_text="OneDrive for Business")
-            if mine.filter(has_text="Connected").count():
-                print("%s: OneDrive for Business connection already there" % account, flush=True)
-                return 0
-            if mine.count():
-                # Created earlier but never signed in: sign it in instead of adding another.
-                mine.first.get_by_text("Reconnect").click()
-            else:
-                new.first.click()
-                search = page.get_by_placeholder(re.compile(r"Search", re.I))
-                wait_for(search, 30)
-                search.last.fill("OneDrive for Business")
-                page.wait_for_timeout(3000)
-                add = page.locator("[role=row]", has_text="OneDrive for Business").get_by_role("button", name="New connection")
-                if not wait_for(add, 30):
-                    raise RuntimeError("OneDrive for Business not offered")
-                add.first.click()
-                create = page.get_by_role("button", name="Create", exact=True)
-                if not wait_for(create, 30):
-                    raise RuntimeError("no Create button")
-                create.first.click()
-            # The connection signs in through a pop-up (MFA stays with the tester); then it is listed.
-            for second in range(300):
-                for popup in popups:
-                    if not popup.is_closed():
-                        signer.step(popup)
-                page.wait_for_timeout(1000)
-                if second >= 10 and not [x for x in popups if not x.is_closed()] and not page.locator("[role=dialog]").count():
-                    break
-            page.goto(url, wait_until="domcontentloaded")
-            page.wait_for_timeout(8000)
-            ok = page.locator("[role=row]", has_text="OneDrive for Business").filter(has_text="Connected").count() > 0
-            if not ok:
-                raise RuntimeError("no connected OneDrive connection listed")
-            print("%s: OneDrive for Business connection created" % account, flush=True)
-            return 0 if ok else 1
-        except Exception as error:
-            shot = profile_root() / "results" / ("onedrive-%s.png" % account)
-            shot.parent.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(shot))
-            print("%s: %s (screenshot %s)" % (account, error, shot), flush=True)
-            return 1
-        finally:
-            context.close()
-
-
 def run(accounts):
     unknown = [a for a in accounts if a not in ACCOUNTS]
     if unknown:
@@ -570,9 +481,6 @@ if __name__ == "__main__":
     if "--fill-password" in sys.argv:
         sys.argv.remove("--fill-password")
         FILL_PASSWORD = True
-    if "--accept-terms" in sys.argv:
-        sys.argv.remove("--accept-terms")
-        ACCEPT_TERMS = True
     if "--questions" in sys.argv:
         position = sys.argv.index("--questions")
         name = sys.argv[position + 1] if position + 1 < len(sys.argv) else ""
@@ -584,8 +492,6 @@ if __name__ == "__main__":
         sign_in(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "connect":
         sys.exit(max(connect(a) for a in sys.argv[2:]))
-    elif len(sys.argv) >= 3 and sys.argv[1] == "onedrive":
-        sys.exit(max(onedrive(a) for a in sys.argv[2:]))
     elif len(sys.argv) >= 2 and sys.argv[1] == "run":
         sys.exit(run(sys.argv[2:]))
     else:

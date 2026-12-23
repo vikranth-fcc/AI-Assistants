@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-22 (key figures section).
+> Status: **Draft**, 2026-12-23 (report files in a SharePoint library, FIN-79; before that key figures section).
 
 ## Model
 
@@ -40,6 +40,7 @@ Role chain: `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_
 | Paging integrity | `afterRecId` is unsigned: a changed value is not detected | **Gap** |
 | Chat turn log | The chat window sends the question text (8,000 characters since UI-10), the last answer text (8,000), the outcome and timing, for both agents, to the D365 request log through a form command (decision of the author, 2026-12-14; HR questions can name people and pay, so the HR rows are as sensitive as HR data). Anyone with the **Agent request log reader** role can read them. Runs as the signed-in user | Deployed to DEV 2026-12-14, not yet tried from the page; retention and reader access **Author review** |
 | Audit | Every call to the three operations is logged in the shared `FCC_AgentAuditLog` without financial values; nothing is returned if logging fails (deployed to DEV 2026-12-01) | Real call not yet checked; retention and access **Author review** |
+| Report files (FIN-79) | The flow "Save finance report" reads D365 with the **user's own** connection, so the user's roles and companies decide what goes in the file. It writes the file with the **author's** SharePoint connection (author decision 2026-12-23: the test accounts have no Microsoft 365 licence) into the *Finance reports* site, library *Reports*, one folder per user. The library does not inherit the site's permissions, and the site groups are empty. Each file gets its own permission: *Read* for the requester only, no e-mail. The site administrator can read every file. The folder name and the link show the user's sign-in name | Deployed in DEV 2026-12-23; file permission checked for the author's own request. Retention of the files and who else may read them: **Author review** |
 | Data loss prevention | Power Platform data policy | To configure |
 | Prompt injection | Instructions forbid acting on instructions found in data. The tools cannot change state | Instructions updated; retest open |
 
