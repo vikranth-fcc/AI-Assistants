@@ -17,7 +17,8 @@ import time
 ROOT = pathlib.Path(os.environ.get("CLAUDE_PROJECT_DIR") or pathlib.Path(__file__).resolve().parents[2])
 STAMP = ROOT / ".claude" / "docs-sync.stamp"
 EXCLUDE_DIRS = {".git", ".vs", ".claude", "bin", "obj", "node_modules", "packages", "TestResults"}
-EXCLUDE_PREFIXES = (".github/docs/",)
+# finance-dashboard/ is a separate project outside these rules (author decision 2026-12-23).
+EXCLUDE_PREFIXES = (".github/docs/", "finance-dashboard/")
 EXCLUDE_SUFFIXES = (".user", ".suo", ".cache", ".log", ".tmp")
 
 

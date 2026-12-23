@@ -287,6 +287,7 @@ Claude Code keeps these docs in sync without being asked:
 - **Hooks** (`.claude/settings.json` → `.claude/hooks/docs_sync_check.py`) compare file timestamps with `.claude/docs-sync.stamp`:
   - *SessionStart* hook: when Claude Code opens, it reports files changed since the last sync, including edits made by hand in Visual Studio, and starts a sync.
   - *Stop* hook: Claude cannot finish a task while changed files have not been synced.
+  - Not checked: `.github/docs/` itself and `finance-dashboard/`, a separate project (author decision 2026-12-23).
 
 Requires Python on `PATH`. To check links by hand: `python .claude/hooks/docs_sync_check.py links`.
 
