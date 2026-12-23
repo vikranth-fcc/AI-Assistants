@@ -1,3 +1,43 @@
 {
-  "app.title": "Finance dashboard"
+  "app.title": "Finance dashboard",
+
+  "terms.revenue": "revenue",
+  "terms.directCost": "direct cost",
+  "terms.staffCost": "staff cost",
+  "terms.otherCost": "other cost",
+
+  "rules.profit.below": "Net profit is {amount}, {difference} below budget.",
+  "rules.profit.above": "Net profit is {amount}, {difference} above budget.",
+  "rules.profit.onBudget": "Net profit is {amount}, on budget.",
+
+  "rules.cause.largest": "The largest negative effect is {line}, at {amount}.",
+  "rules.cause.none": "Every line is at or better than budget.",
+
+  "rules.entity.behind": "{entity} is furthest behind, {amount} under its profit budget with gross margin at {actualMargin} against {budgetMargin}.",
+  "rules.entity.behindNoMargin": "{entity} is furthest behind, {amount} under its profit budget.",
+  "rules.entity.onBudget": "{entity} is on its profit budget.",
+  "rules.entity.ahead": "{entity} is {amount} ahead of its profit budget.",
+
+  "rules.cash.below": "Cash falls below the {minimum} minimum in the week of {date}.",
+  "rules.cash.above.one": "Cash stays above the {minimum} minimum for {count} week.",
+  "rules.cash.above.other": "Cash stays above the {minimum} minimum for {count} weeks.",
+  "rules.cash.noForecast": "There is no cash forecast for this selection.",
+  "rules.cash.lowest": "The lowest point is {amount} in the week of {date}, from {opening} today.",
+
+  "rules.approvals.none": "No approvals are waiting.",
+  "rules.approvals.waiting.one": "{count} approval is waiting, {late} for more than {days} days.",
+  "rules.approvals.waiting.other": "{count} approvals are waiting, {late} for more than {days} days.",
+
+  "rules.close.late.one": "{count} close task is late, which holds up the {month} consolidation.",
+  "rules.close.late.other": "{count} close tasks are late, which holds up the {month} consolidation.",
+  "rules.close.allDone": "All {month} close tasks are done.",
+  "rules.close.noneLate": "No close tasks are late. Consolidation can start.",
+
+  "rules.payables.onHold": "{amount} of overdue payables is on hold.",
+  "rules.payables.noneOnHold": "No overdue payables are on hold.",
+  "rules.payables.nothingOverdue": "No payables are overdue.",
+  "rules.payables.share": "That is {share} of the {overdue} overdue.",
+  "rules.payables.oldest.one": "The oldest hold is {id} from {vendor}, at {count} day.",
+  "rules.payables.oldest.other": "The oldest hold is {id} from {vendor}, at {count} days.",
+  "rules.payables.noHolds": "No invoices with exceptions are listed."
 }

@@ -2,7 +2,9 @@
 
 ## Expected figures from the sample data
 
-These come from the approved prototype. Use them as automated tests. K means thousands of KWD.
+These come from the approved prototype. Use them as automated tests. K means thousands of KWD, M millions.
+
+Figures are rounded half up from the exact amounts. One differs from the prototype screen: revenue for All, January to November, is exactly KWD 22,365,000, which rounds to 22.37M. The prototype shows 22.36M because of a floating-point rounding error.
 
 ### CFO, November 2026
 
@@ -18,7 +20,7 @@ These come from the approved prototype. Use them as automated tests. K means tho
 
 | Entity | Revenue | Against budget | Gross margin | Net profit | Against budget |
 |---|---|---|---|---|---|
-| All | 22.36M | −1.8% | 40.0% | 3.02M | −15.5% |
+| All | 22.37M | −1.8% | 40.0% | 3.02M | −15.5% |
 | Kuwait | 9.12M | +0.6% | 43.5% | 1.49M | −2.9% |
 | Saudi Arabia | 6.50M | −1.2% | 38.2% | 845K | −16.6% |
 | UAE | 4.19M | −10.4% | 32.5% | 159K | −71.1% |

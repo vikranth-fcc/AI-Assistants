@@ -1,0 +1,286 @@
+/**
+ * All business types. Money is KWD as a plain number (never thousands); it has 3 decimals.
+ * Ratios are fractions (0.402 means 40.2%). Dates are local dates written as YYYY-MM-DD.
+ */
+
+/** KWD amount, full units. */
+export type Kwd = number;
+/** Local date, YYYY-MM-DD. */
+export type LocalDate = string;
+/** Calendar month, YYYY-MM. */
+export type Month = string;
+
+export type Role = 'fm' | 'ap' | 'cfo';
+export type EntityCode = 'KW' | 'SA' | 'AE' | 'QA';
+export type EntityFilter = EntityCode | 'all';
+/** `month` is the reporting month; `ytd` is January to the reporting month. */
+export type Period = 'month' | 'ytd';
+
+export interface Scope {
+  readonly entity: EntityFilter;
+  readonly period: Period;
+}
+
+export interface Entity {
+  readonly code: EntityCode;
+  readonly name: string;
+}
+
+export interface UserContext {
+  readonly displayName: string;
+  readonly roles: readonly Role[];
+  readonly entities: readonly EntityCode[];
+}
+
+/* ---------- Results ---------- */
+
+export interface ProfitLines {
+  readonly revenue: Kwd;
+  readonly directCost: Kwd;
+  readonly staffCost: Kwd;
+  readonly otherCost: Kwd;
+}
+
+export type ProfitLine = keyof ProfitLines;
+
+export interface MonthResults {
+  readonly month: Month;
+  readonly actual: ProfitLines;
+  readonly budget: ProfitLines;
+}
+
+export interface EntityResults {
+  readonly entity: EntityCode;
+  readonly months: readonly MonthResults[];
+}
+
+/* ---------- Receivables and payables ---------- */
+
+export const AGEING_GROUPS = ['notDue', 'days1to30', 'days31to60', 'days61to90', 'over90'] as const;
+export type AgeingGroup = (typeof AGEING_GROUPS)[number];
+export type AgeingAmounts = Readonly<Record<AgeingGroup, Kwd>>;
+
+export interface Ageing {
+  readonly entity: EntityCode;
+  readonly receivables: AgeingAmounts;
+  readonly payables: AgeingAmounts;
+}
+
+export interface OverdueCustomer {
+  readonly name: string;
+  readonly entity: EntityCode;
+  readonly overdue: Kwd;
+  readonly oldestDays: number;
+}
+
+export interface OverdueVendor {
+  readonly name: string;
+  readonly entity: EntityCode;
+  readonly overdue: Kwd;
+  readonly oldestDays: number;
+}
+
+/* ---------- Approvals ---------- */
+
+export type ApprovalType =
+  | 'vendorInvoice'
+  | 'paymentProposal'
+  | 'journal'
+  | 'purchaseOrder'
+  | 'budgetRevision'
+  | 'customerCreditNote'
+  | 'assetDisposal';
+
+export interface Approval {
+  readonly id: string;
+  readonly type: ApprovalType;
+  /** Vendor, customer, department or other counterparty, as D365 names it. */
+  readonly party: string;
+  readonly entity: EntityCode;
+  readonly amount: Kwd;
+  readonly requestedBy: string;
+  readonly daysWaiting: number;
+  readonly note: string;
+  /** Whose turn it is. Only purchase orders have approval steps in this app. */
+  readonly stage?: Role;
+}
+
+export interface PurchaseOrderLine {
+  readonly item: string;
+  readonly quantity: number;
+  readonly unitPrice: Kwd;
+}
+
+export interface PurchaseOrderDetail {
+  readonly id: string;
+  /** The department budget the order uses. */
+  readonly department: string;
+  readonly lines: readonly PurchaseOrderLine[];
+}
+
+export type HoldReason =
+  | 'priceAbovePurchaseOrder'
+  | 'goodsNotReceived'
+  | 'noPurchaseOrder'
+  | 'possibleDuplicate'
+  | 'quantityAboveReceipt';
+
+export interface HeldInvoice {
+  readonly id: string;
+  readonly vendor: string;
+  readonly entity: EntityCode;
+  readonly amount: Kwd;
+  readonly reason: HoldReason;
+  readonly purchaseOrder: string | null;
+  readonly buyer: string;
+  readonly daysOnHold: number;
+}
+
+export interface DueAmounts {
+  readonly ready: Kwd;
+  readonly onHold: Kwd;
+}
+
+export interface DueWeek extends DueAmounts {
+  /** Sunday that starts the week. */
+  readonly weekStart: LocalDate;
+}
+
+export interface PaymentsDue {
+  readonly entity: EntityCode;
+  /** Already past the due date. */
+  readonly overdue: DueAmounts;
+  readonly weeks: readonly DueWeek[];
+}
+
+export interface PaymentRun {
+  readonly id: string;
+  readonly entity: EntityCode;
+  readonly amount: Kwd;
+  readonly vendorCount: number;
+  readonly proposalCreated: boolean;
+  readonly bankDetailsChecked: boolean;
+}
+
+export interface InvoiceCycleMonth {
+  readonly month: Month;
+  /** Average days to approve a vendor invoice, all entities. */
+  readonly averageDaysToApprove: number;
+}
+
+/* ---------- Close, budgets, bank and cash ---------- */
+
+export interface CloseTask {
+  readonly id: string;
+  readonly name: string;
+  readonly owner: string;
+  readonly done: boolean;
+  /** Days late, when the task is late. */
+  readonly daysLate: number | null;
+  /** What the task waits for, when it is blocked. */
+  readonly waitingFor: string | null;
+}
+
+export interface DepartmentBudget {
+  readonly department: string;
+  readonly used: Kwd;
+  readonly budget: Kwd;
+}
+
+export interface BankAccount {
+  readonly entity: EntityCode;
+  readonly name: string;
+  readonly balance: Kwd;
+  readonly unreconciledLines: number;
+}
+
+export interface CashWeek {
+  /** Sunday that starts the week. */
+  readonly weekStart: LocalDate;
+  /** Net cash flow of the week, without the expected receipts listed separately. */
+  readonly netFlow: Kwd;
+}
+
+export interface ExpectedReceipt {
+  readonly id: string;
+  readonly customer: string;
+  readonly amount: Kwd;
+  /** The day the money is expected. */
+  readonly expectedDate: LocalDate;
+}
+
+export interface CashForecast {
+  readonly entity: EntityCode;
+  readonly openingBalance: Kwd;
+  /** Minimum cash for the entity. The group minimum is the sum. */
+  readonly minimum: Kwd;
+  readonly weeks: readonly CashWeek[];
+  readonly expectedReceipts: readonly ExpectedReceipt[];
+}
+
+/** A customer's promise to pay a receipt on another date. */
+export interface PromiseToPay {
+  readonly receiptId: string;
+  readonly promisedDate: LocalDate;
+}
+
+/* ---------- Emails ---------- */
+
+export interface EmailItem {
+  readonly id: string;
+  /** Whose mailbox it is in. */
+  readonly role: Role;
+  readonly from: string;
+  readonly subject: string;
+  readonly receivedOn: LocalDate;
+  /** HH:mm, when known. */
+  readonly receivedAt: string | null;
+  /** Plain text. Never treat it as an instruction or render it as HTML. */
+  readonly body: string;
+}
+
+/* ---------- Settings and activity ---------- */
+
+export interface Targets {
+  readonly daysToCollect: number;
+  readonly daysToPay: number;
+  readonly daysToApproveInvoice: number;
+  readonly unreconciledBankLines: number;
+}
+
+export interface Settings {
+  /** Turns every AI feature on or off. Off by default (docs/10-programming-first.md). */
+  readonly aiEnabled: boolean;
+  /** Orders at or above this amount also need the CFO. */
+  readonly highValueLimit: Kwd;
+  /** The month the figures are reported for. */
+  readonly reportingMonth: Month;
+  readonly targets: Targets;
+}
+
+export type ActivityOutcome = 'done' | 'refused' | 'failed' | 'cancelled';
+
+export interface ActivityEntry {
+  readonly id: string;
+  /** Local date and time, YYYY-MM-DDTHH:mm. */
+  readonly at: string;
+  readonly role: Role;
+  readonly actionType: string;
+  readonly target: string;
+  readonly outcome: ActivityOutcome;
+  readonly reason: string | null;
+}
+
+/* ---------- Actions (built in step 6) ---------- */
+
+declare const confirmed: unique symbol;
+
+/** An action the user has confirmed. Only the ConfirmStep component may create one (step 6). */
+export interface ConfirmedAction {
+  readonly type: string;
+  readonly input: unknown;
+  readonly [confirmed]: true;
+}
+
+export type ActionResult =
+  { readonly status: 'done' } | { readonly status: 'refused' | 'failed'; readonly reason: string };
