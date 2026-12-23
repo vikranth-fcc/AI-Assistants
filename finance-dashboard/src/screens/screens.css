@@ -1,0 +1,85 @@
+.fd-section-note {
+  margin: 0;
+  padding-block: 12px;
+}
+.fd-section-failed {
+  color: var(--fd-bad);
+  font-weight: 500;
+}
+.fd-placeholder {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--fd-line);
+  border-radius: 12px;
+  text-align: center;
+}
+.fd-note {
+  margin: 0;
+  padding-block-start: 12px;
+  padding-inline: 4px;
+}
+/* Rows of a list: a name and an amount, with details below. */
+.fd-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--fd-line);
+}
+.fd-row:last-child {
+  border-block-end: 0;
+}
+.fd-row__amount {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.fd-row .fd-late {
+  color: var(--fd-bad);
+}
+.fd-meter {
+  block-size: 8px;
+  border-radius: 4px;
+  background: var(--fd-soft);
+  overflow: hidden;
+}
+.fd-meter > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 4px;
+  background: var(--fd-accent-text);
+}
+.fd-meter[data-status='nearLimit'] > span {
+  background: var(--fd-warning);
+}
+.fd-meter[data-status='overBudget'] > span {
+  background: var(--fd-bad);
+}
+.fd-budget {
+  padding-block: 9px;
+}
+.fd-budget__head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-block-end: 6px;
+}
+.fd-run__amount {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-block: 10px;
+}
+.fd-commentary p {
+  margin-block: 0 10px;
+}
+.fd-side-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}

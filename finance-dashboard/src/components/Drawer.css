@@ -1,6 +1,7 @@
 /* Doubled class: wins over Fluent's single-class styles without !important. */
 .fd-drawer.fd-drawer {
-  max-inline-size: 100vw;
+  /* 100% of the window without its scrollbar; 100vw includes it and pushes the drawer off screen. */
+  max-inline-size: 100%;
   background: var(--fd-glass-strong, var(--fd-panel));
   -webkit-backdrop-filter: blur(28px) saturate(1.5);
   backdrop-filter: blur(28px) saturate(1.5);

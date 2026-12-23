@@ -40,3 +40,13 @@ export function lastMonths(month: Month, count: number): Month[] {
     return `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   });
 }
+
+/** The date `days` days after `date` (before it when negative). */
+export function addDays(date: LocalDate, days: number): LocalDate {
+  const d = parseLocalDate(date);
+  d.setDate(d.getDate() + days);
+  return toLocalDate(d);
+}
+
+/** The Sunday that starts the week after the one holding this date. */
+export const nextWeekStart = (date: LocalDate): LocalDate => addDays(weekStart(date), 7);

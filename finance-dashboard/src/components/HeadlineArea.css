@@ -42,6 +42,9 @@
   border-radius: 18px;
   padding: 20px;
 }
+.fd-hero__split[data-single='true'] {
+  grid-template-columns: minmax(0, 1fr);
+}
 @media (max-width: 1000px) {
   .fd-hero__split {
     grid-template-columns: minmax(0, 1fr);

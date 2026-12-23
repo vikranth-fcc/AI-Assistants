@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Drawer } from '@/components/Drawer';
 import type {
   DataStatus,
@@ -15,7 +15,8 @@ import { RoleScreen } from '@/screens/RoleScreen';
 import { useDataService } from './dataServiceContext';
 import { FilterBar } from './FilterBar';
 import { Header } from './Header';
-import { ROLE_ORDER } from './roles';
+import { hashForRole, roleFromHash } from './roleAddress';
+import { ROLE_ORDER, roleName } from './roles';
 import './Shell.css';
 
 interface ShellData {
@@ -73,11 +74,33 @@ export function Shell() {
 }
 
 function LoadedShell({ data }: { readonly data: ShellData }) {
-  const roles = ROLE_ORDER.filter((r) => data.user.roles.includes(r));
-  const [role, setRole] = useState<Role | undefined>(roles[0]);
+  const roles = useMemo(
+    () => ROLE_ORDER.filter((r) => data.user.roles.includes(r)),
+    [data.user.roles],
+  );
+  const [role, setRoleState] = useState<Role | undefined>(
+    () => roleFromHash(window.location.hash, roles) ?? roles[0],
+  );
   const [entity, setEntity] = useState<EntityFilter>('all');
   const [period, setPeriod] = useState<Period>('month');
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+
+  const setRole = useCallback((next: Role) => {
+    setRoleState(next);
+    window.history.replaceState(null, '', hashForRole(window.location.hash, next));
+  }, []);
+
+  // A pasted or edited link changes the hash without reloading the page.
+  useEffect(() => {
+    const follow = () => {
+      const linked = roleFromHash(window.location.hash, roles);
+      if (linked) setRoleState(linked);
+    };
+    window.addEventListener('hashchange', follow);
+    return () => {
+      window.removeEventListener('hashchange', follow);
+    };
+  }, [roles]);
 
   if (role === undefined) {
     return (
@@ -106,8 +129,15 @@ function LoadedShell({ data }: { readonly data: ShellData }) {
         status={data.status}
       />
       {/* A new key replays the rise-in motion when the role changes. */}
-      <main key={role} className="fd-wrap fd-screen">
-        <RoleScreen role={role} scope={{ entity, period }} />
+      <main key={role} className="fd-wrap fd-screen" aria-label={roleName(role)}>
+        <RoleScreen
+          role={role}
+          scope={{ entity, period }}
+          entities={data.entities}
+          settings={data.settings}
+          status={data.status}
+          onEntityChange={setEntity}
+        />
       </main>
       <Drawer
         open={appearanceOpen}

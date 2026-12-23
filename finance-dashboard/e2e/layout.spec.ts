@@ -41,7 +41,7 @@ for (const width of WIDTHS) {
     await page.goto('/');
     for (const role of ROLES) {
       await page.getByRole('button', { name: role, exact: true }).click();
-      await expect(page.getByRole('heading', { level: 1, name: role })).toBeVisible();
+      await expect(page.getByRole('main', { name: role })).toBeVisible();
       await noSidewaysScroll(page);
     }
     await page.getByRole('button', { name: 'Appearance' }).click();
@@ -56,7 +56,7 @@ test('everything works with the keyboard, and focus returns when the drawer clos
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Finance Manager' })).toBeVisible();
+  await expect(page.getByRole('main', { name: 'Finance Manager' })).toBeVisible();
 
   // Tab to the CFO role button and press it.
   const cfo = page.getByRole('button', { name: 'CFO', exact: true });
@@ -64,7 +64,7 @@ test('everything works with the keyboard, and focus returns when the drawer clos
     await page.keyboard.press('Tab');
   await expect(cfo).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1, name: 'CFO' })).toBeVisible();
+  await expect(page.getByRole('main', { name: 'CFO' })).toBeVisible();
 
   // Tab on to Appearance, open it with Enter, and change the mode with the keyboard.
   const appearance = page.getByRole('button', { name: 'Appearance' });
@@ -116,6 +116,8 @@ test('focus is visible on the controls', async ({ page }) => {
 
 test('touch targets are at least 44 px tall', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
+  // Measure at rest: panels scale slightly while they rise in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Appearance' }).click();

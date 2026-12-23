@@ -1,4 +1,12 @@
-import { lastMonths, parseLocalDate, toLocalDate, weekStart, yearToDate } from './dates';
+import {
+  addDays,
+  nextWeekStart,
+  lastMonths,
+  parseLocalDate,
+  toLocalDate,
+  weekStart,
+  yearToDate,
+} from './dates';
 
 describe('dates', () => {
   it('parses a local date without a time zone shift', () => {
@@ -25,5 +33,17 @@ describe('dates', () => {
     expect(lastMonths('2026-11', 3)).toEqual(['2026-09', '2026-10', '2026-11']);
     expect(lastMonths('2027-01', 3)).toEqual(['2026-11', '2026-12', '2027-01']);
     expect(lastMonths('2026-11', 0)).toEqual([]);
+  });
+});
+
+describe('addDays and nextWeekStart', () => {
+  it('moves across months and years', () => {
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+    expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
+  });
+  it('finds the Sunday of the next week', () => {
+    expect(nextWeekStart('2026-12-23')).toBe('2026-12-27');
+    expect(nextWeekStart('2026-12-27')).toBe('2027-01-03');
+    expect(nextWeekStart('2026-12-26')).toBe('2026-12-27');
   });
 });

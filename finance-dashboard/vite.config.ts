@@ -10,6 +10,9 @@ export default defineConfig({
   },
   server: { port: 5173, strictPort: true },
   build: {
+    // ECharts is about 605 KB minified, in its own file that loads only when a chart is first
+    // shown. Every other file stays far below 500 KB. Raised with the user's approval (step 5).
+    chunkSizeWarningLimit: 650,
     rolldownOptions: {
       output: {
         // Libraries change less often than app code, so they get their own files and stay cached.

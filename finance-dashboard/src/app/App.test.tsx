@@ -19,9 +19,7 @@ afterEach(() => {
 describe('App shell', () => {
   it('opens on the Finance Manager screen with the header and filters', async () => {
     setup();
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Finance Manager' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('main', { name: 'Finance Manager' })).toBeInTheDocument();
     const roles = screen.getByRole('group', { name: 'Role' });
     expect(
       within(roles)
@@ -55,7 +53,7 @@ describe('App shell', () => {
   it('switches role', async () => {
     const { user } = setup();
     await user.click(await screen.findByRole('button', { name: 'CFO' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'CFO' })).toBeInTheDocument();
+    expect(screen.getByRole('main', { name: 'CFO' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'CFO' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -67,9 +65,7 @@ describe('App shell', () => {
       entities: ['KW'],
     });
     setup(service);
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'AP Manager' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('main', { name: 'AP Manager' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Role' })).not.toBeInTheDocument();
     const entity = screen.getByLabelText('Legal entity');
     expect(

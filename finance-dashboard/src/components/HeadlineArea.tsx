@@ -19,7 +19,7 @@ export function HeadlineArea({ title, summary, main, side }: HeadlineAreaProps) 
       </h1>
       {summary !== undefined && <div className="fd-hero__summary">{summary}</div>}
       {(main !== undefined || side !== undefined) && (
-        <div className="fd-hero__split">
+        <div className="fd-hero__split" data-single={main === undefined || side === undefined}>
           {main !== undefined && <div className="fd-hero__pane">{main}</div>}
           {side !== undefined && <div className="fd-hero__pane">{side}</div>}
         </div>
