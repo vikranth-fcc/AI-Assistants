@@ -159,7 +159,7 @@ Skill `vendor-ledger`. Description ("When will this be used"): "Use only for: ve
 
 ## 2H. Sales orders Skill (draft, not tried)
 
-Skill `sales-orders`. Description ("When will this be used"): "Use only for: sales orders of a period or all of them, for all customers or one, and the list of one customer's posted invoices, paid or open. Do not use for: revenue, item or profit analysis (sales-analysis); overdue or open totals, balances, aging or collections (customer-reports)." Tool: `runFinancialQuery` and `getUserContext`. Needs the role **Finance Agent sales order reader** for orders and **Finance Agent receivables reader** for invoices, for the company.
+Skill `sales-orders`. Description ("When will this be used"): "Use only for: sales orders of a period or all of them, for all customers or one, and the list of one customer's posted invoices, paid or open. Do not use for: revenue, item or profit analysis (sales-analysis); overdue customer invoices (main instructions); open totals, balances, aging or collections (customer-reports)." Tool: `runFinancialQuery` and `getUserContext`. Needs the role **Finance Agent sales order reader** for orders and **Finance Agent receivables reader** for invoices, for the company.
 
 **Text:** [sales-orders.md](agent-texts/sales-orders.md)
 
@@ -171,7 +171,7 @@ Skill `vendor-reports`. Description ("When will this be used"): "Use only for: v
 
 ## 2J. Customer reports Skill (draft, not tried)
 
-Skill `customer-reports`. Description ("When will this be used"): "Use only for: customer outstanding, overdue and not yet due balances, customer aging, open and unapplied transactions, invoice payment history, customer receipts by bank account or method of payment, and increases in customer outstanding. Do not use for: sales orders or one customer's posted invoice list (sales-orders); revenue (sales-analysis)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
+Skill `customer-reports`. Description ("When will this be used"): "Use only for: customer outstanding balances (including who owes the most) with their overdue and not yet due split, customer aging, open and unapplied transactions, invoice payment history, customer receipts by bank account or method of payment, and increases in customer outstanding. Do not use for: overdue customer invoices (main instructions); sales orders or one customer's posted invoice list (sales-orders); revenue (sales-analysis)." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
 
 **Text:** [customer-reports.md](agent-texts/customer-reports.md)
 
