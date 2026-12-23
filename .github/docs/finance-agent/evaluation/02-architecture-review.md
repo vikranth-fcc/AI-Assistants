@@ -14,7 +14,7 @@
 | Languages | X++ (service, engines, security, tests), C# (API), JSON (contracts, catalogue), PowerShell and Python (scripts, widget tests) | `metadata/`, `finance-agent/`, `scripts/` |
 | AI model | Microsoft Copilot harness, model **Auto**, default environment; not the standard harness the design asks for | [agent operations](../../services/agent-operations.md#1-cost-and-speed) |
 | Orchestration | Copilot Studio generative orchestration: main text plus 14 skills selected by description | `agent-texts/*.md` |
-| Instructions | Common voice block plus main text, 9,967 characters kept by the instructions field (`FA-2026-12-23.1`); 33 left before 10,000 | [main.md](../agent-texts/main.md) |
+| Instructions | Common voice block plus main text, 9,810 characters kept by the instructions field (`FA-2026-12-23.2`); 190 left before 10,000 | [main.md](../agent-texts/main.md) |
 | Tools | 7 service operations; `runFinancialQuery` carries 32 datasets; a Power Automate flow saves report files to the user's own folder of a SharePoint library (FIN-79, 2026-12-23) | `FCC_FinanceAgentService`, `FCC_FinIntelligenceService`, `semantic-model/*.json` |
 | MCP | Not used | [testing-and-release](../testing-and-release.md#when-to-add-mcp) |
 | Data access | Live D365 queries; no replica, warehouse, vector search, or RAG; no model-generated queries | engines `FCC_Fin*ReportEngine`, `FCC_FinQueryEngine` |

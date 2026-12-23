@@ -358,7 +358,7 @@ Supported error categories include:
 
 ## Implementation status
 
-- `getOverdueVendorInvoices`, `summarizeVendorBalances`, and `summarizeVendorAging`: implemented by the X++ service `FCC_FinanceAgentService` and the API in `finance-agent/api/`. The API is not deployed. The aging operation is deployed in DEV and covered by X++ tests; the author confirms live verification in DEV (2026-11-30, results not captured here).
+- `getOverdueVendorInvoices`, `summarizeVendorBalances`, and `summarizeVendorAging`: implemented by the X++ service `FCC_FinanceAgentService` and the API in `finance-agent/api/`. The API is not deployed. The aging operation is deployed in DEV and covered by X++ tests; the author confirms live verification in DEV (2026-11-30, results not captured here). Not attached to the agent since 2026-12-23 (FIN-52): vendor balances and aging go to the `vendor-reports` Skill.
 - `RESULT_LIMIT_EXCEEDED` remains reserved; no implemented tool returns it.
 - Other tools on this page: no schema or implementation.
 - Each response output closes its properties with `unevaluatedProperties: false`, so the common metadata and tool fields validate together.

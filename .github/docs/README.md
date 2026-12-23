@@ -260,8 +260,8 @@ The production option adds an Azure Function between the connector and D365; it 
 | Tool | Required input | Returns |
 |---|---|---|
 | `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100); optional `vendorAccount`, `continuationToken` | Paged overdue invoice lines plus common response metadata; `otherCurrencies` gives the overdue lines of every other currency with their own totals (FIN-75) |
-| `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100); optional `vendorAccounts` | Top vendors by current open invoice amount, including invoices not yet due |
-| `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Open invoice amounts by days past due, with totals and calculation basis |
+| `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100); optional `vendorAccounts` | Top vendors by current open invoice amount, including invoices not yet due (connector only; not an agent tool since 2026-12-23) |
+| `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Open invoice amounts by days past due, with totals and calculation basis (connector only; not an agent tool since 2026-12-23) |
 
 Every response includes `dataAreaId`, `retrievedAtUtc`, and `isComplete`; the API path adds `correlationId` and `sourceSystem`. Company IDs must be explicit (1–5 alphanumeric characters, no wildcards). The other planned tools (`getVendorTransactions`, `getLedgerTransactions`, `getExpenseSummary`, `getFinancialCloseStatus`, `getReconciliationExceptions`) are described in the contracts document only and have no schema yet.
 

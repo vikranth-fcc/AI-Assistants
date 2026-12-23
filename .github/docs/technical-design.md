@@ -64,8 +64,8 @@ sequenceDiagram
 | Operation | Purpose |
 |---|---|
 | `getOverdueVendorInvoices` | Overdue open invoice lines, paged |
-| `summarizeVendorBalances` | Top vendors by open invoice amount |
-| `summarizeVendorAging` | Open invoice amounts by days past due |
+| `summarizeVendorBalances` | Top vendors by open invoice amount (connector only; not an agent tool since 2026-12-23, FIN-52) |
+| `summarizeVendorAging` | Open invoice amounts by days past due (connector only; not an agent tool since 2026-12-23, FIN-52) |
 | `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | Tasks of active period close projects: counts, past due, next tasks. Reads `LedgerPeriodCloseProjectTask`, `LedgerPeriodCloseProject`, `LedgerPeriodCloseArea`; the model now references **ApplicationWorkspaces** |
 | `getExchangeRates` (FIN-66, deployed to DEV 2026-12-16; tests passed) | Exchange rates of the currency module for the company's rate type on a date, direct or cross (through USD, EUR or the accounting currency), and converted amounts. Shared class `FCC_AgentExchangeRate` with contracts `FCC_AgentExchangeRateRequest`, `…Response`, `…Row`, so any agent's service can offer it; the Finance service checks for any Finance Agent role and logs the call. `FCC_FinCurrencyConverter` and the sales company comparison use the same class. D365 is asked for a rate only when the rate type holds the pair, so no error is raised inside a transaction |
 | `getUserContext` (deployed to DEV 2026-12-04; tests passed) | Conversation defaults: the companies where the user holds a Finance Agent reader, receivables, purchase review, or payment review role (or System administrator), each with its accounting currency, a suggested company, and today in the user's time zone. The ledger reader role and the `ledger` flag were deployed to DEV on 2026-12-11. Reads `CompanyInfo`, `Ledger`, `UserInfo`, and role assignments. Companies without a ledger are left out; at most 50 are listed, and the user's own company is always among them (deployed to DEV 2026-12-08) |
