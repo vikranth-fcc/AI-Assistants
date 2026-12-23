@@ -22,7 +22,7 @@ Duplicates and overlaps: the three vendor operations versus datasets (EV-09). Ex
 
 | Aspect | Finding |
 |---|---|
-| Size | Common block and main text are 9,810 characters (`FA-2026-12-23.2`); 190 left (EV-10) |
+| Size | Common block and main text are 9,815 characters (`FA-2026-12-23.3`); 185 left (EV-10) |
 | Skills | 14 skills, 1,550 to 6,800 characters; each description has use-only and do-not-use parts, checked by script |
 | Strengths | Short, imperative, defaults not asked, data only from tools, restrictions stated, closing questions limited to two |
 | Weak or conflicting points | (0) The main text defaults the currency to the company's, while `vendor-reports` sends none for every currency; overdue questions follow the first and can omit other currencies (EV-27). (a) "Invoice tool amounts are open now, even for a past date" sits beside datasets that rebuild past balances, so the model must know which; (b) "Never round or convert yourself" and "send reportingCurrencyCode, D365 converts" read as a conflict until understood (text changed 2026-12-14); (c) "Never call anything unusual" means the agent cannot answer "is this normal?" even when the user gives a limit |
