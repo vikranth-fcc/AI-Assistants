@@ -26,6 +26,12 @@ export interface Entity {
   readonly name: string;
 }
 
+/** Where the figures come from and the date they are as at. */
+export interface DataStatus {
+  readonly source: 'sample' | 'live';
+  readonly asOf: LocalDate;
+}
+
 export interface UserContext {
   readonly displayName: string;
   readonly roles: readonly Role[];

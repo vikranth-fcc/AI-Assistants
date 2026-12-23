@@ -24,6 +24,13 @@ describe('SampleDataService', () => {
     expect(await a.getSettings()).toEqual(await b.getSettings());
   });
 
+  it('says the figures are sample data as at 23 Dec 2026', async () => {
+    await expect(new SampleDataService().getDataStatus()).resolves.toEqual({
+      source: 'sample',
+      asOf: '2026-12-23',
+    });
+  });
+
   it('has AI off in its settings', async () => {
     expect((await new SampleDataService().getSettings()).aiEnabled).toBe(false);
   });

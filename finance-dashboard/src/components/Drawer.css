@@ -1,0 +1,40 @@
+/* Doubled class: wins over Fluent's single-class styles without !important. */
+.fd-drawer.fd-drawer {
+  max-inline-size: 100vw;
+  background: var(--fd-glass-strong, var(--fd-panel));
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  border-inline-start: 1px solid var(--fd-edge);
+}
+/* A pale scrim with a light blur, not Fluent's default dark grey. The class is Fluent's stable slot name. */
+.fui-OverlayDrawer__backdrop.fui-OverlayDrawer__backdrop {
+  background: var(--fd-scrim);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.fd-drawer__body > * + * {
+  margin-block-start: 16px;
+}
+.fd-drawer__body h3 {
+  margin-block: 24px 10px;
+  font-size: 16px;
+}
+.fd-drawer__body h3:first-child {
+  margin-block-start: 0;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .fd-drawer.fd-drawer {
+    background: var(--fd-panel);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fui-OverlayDrawer__backdrop.fui-OverlayDrawer__backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .fd-drawer.fd-drawer {
+    background: var(--fd-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

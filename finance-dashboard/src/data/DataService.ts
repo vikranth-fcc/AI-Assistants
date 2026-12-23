@@ -7,6 +7,7 @@ import type {
   CashForecast,
   CloseTask,
   ConfirmedAction,
+  DataStatus,
   DepartmentBudget,
   EmailItem,
   Entity,
@@ -32,6 +33,7 @@ import type {
  */
 export interface DataService {
   getUserContext(): Promise<UserContext>;
+  getDataStatus(): Promise<DataStatus>;
   getEntities(): Promise<Entity[]>;
   getSettings(): Promise<Settings>;
 

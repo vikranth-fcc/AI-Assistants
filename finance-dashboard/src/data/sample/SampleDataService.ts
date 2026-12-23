@@ -22,6 +22,9 @@ export class SampleDataService implements DataService {
   getUserContext() {
     return copy(this.data.userContext);
   }
+  getDataStatus() {
+    return copy(this.data.dataStatus);
+  }
   getEntities() {
     return copy(this.data.entities);
   }

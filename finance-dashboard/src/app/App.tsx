@@ -1,12 +1,40 @@
-import { FluentProvider, Title1, webLightTheme } from '@fluentui/react-components';
-import { t } from '@/i18n';
+import { FluentProvider } from '@fluentui/react-components';
+import { useMemo, useState } from 'react';
+import type { DataService } from '@/data/DataService';
+import { SampleDataService } from '@/data/sample/SampleDataService';
+import { AppearanceProvider } from '@/features/appearance/AppearanceProvider';
+import { useAppearance } from '@/features/appearance/appearanceContext';
+import { fluentTheme } from '@/theme/fluent';
+import { DataServiceContext } from './dataServiceContext';
+import { Shell } from './Shell';
+import './app.css';
 
-export function App() {
+interface AppProps {
+  readonly service?: DataService;
+  readonly storage?: Pick<Storage, 'getItem' | 'setItem'>;
+}
+
+export function App({ service, storage }: AppProps) {
+  const [sample] = useState(() => new SampleDataService());
   return (
-    <FluentProvider theme={webLightTheme}>
-      <main>
-        <Title1 as="h1">{t('app.title')}</Title1>
-      </main>
+    <DataServiceContext.Provider value={service ?? sample}>
+      <AppearanceProvider {...(storage ? { storage } : {})}>
+        <ThemedApp />
+      </AppearanceProvider>
+    </DataServiceContext.Provider>
+  );
+}
+
+function ThemedApp() {
+  const { theme } = useAppearance();
+  const fluent = useMemo(() => fluentTheme(theme), [theme]);
+  return (
+    // Transparent, so the brand backdrop shows through. Inline style beats Fluent's own class.
+    // Fluent copies the provider's class names to its portals, so the layout class sits inside.
+    <FluentProvider theme={fluent} style={{ backgroundColor: 'transparent' }}>
+      <div className="fd-root">
+        <Shell />
+      </div>
     </FluentProvider>
   );
 }

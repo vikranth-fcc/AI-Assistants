@@ -1,0 +1,12 @@
+.fd-confirm__summary {
+  border-radius: 12px;
+  background: var(--fd-soft);
+  padding-block: 14px;
+  padding-inline: 16px;
+}
+.fd-confirm__message:empty {
+  display: none;
+}
+.fd-confirm__message {
+  margin-block: 12px 0;
+}

@@ -1,0 +1,50 @@
+.fd-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  padding-block-start: 16px;
+}
+.fd-kpi {
+  border-radius: 18px;
+  padding-block: 18px 16px;
+  padding-inline: 18px;
+}
+.fd-kpi p {
+  margin: 0;
+}
+.fd-kpi__value {
+  display: block;
+  font-size: clamp(25px, 2.4vw, 34px);
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .fd-kpis {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .fd-kpi {
+    grid-column: span 2;
+  }
+  .fd-kpi:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 560px) {
+  .fd-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .fd-kpi,
+  .fd-kpi:nth-child(n + 4) {
+    grid-column: span 1;
+    padding: 14px;
+  }
+  .fd-kpi:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+  .fd-kpi__value {
+    font-size: 22px;
+  }
+}

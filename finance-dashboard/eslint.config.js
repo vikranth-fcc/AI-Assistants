@@ -16,6 +16,11 @@ const generatedImport = {
   regex: '^(@/|(\\.{1,2}/)+)(.*/)?generated(/.*)?$',
   message: 'Only src/data/live may import from src/generated.',
 };
+const confirmImport = {
+  regex: '^(@/|(\\.{1,2}/)+)(.*/)?confirmation$',
+  importNames: ['createConfirmedAction'],
+  message: 'Only src/components/ConfirmStep.tsx may create a ConfirmedAction (CLAUDE.md rule 1).',
+};
 const restrictImports = (...patterns) => ({
   'no-restricted-imports': ['error', { patterns }],
 });
@@ -50,10 +55,10 @@ export default tseslint.config(
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
   },
-  // Default for all app code: neither src/ai nor src/generated.
+  // Default for all app code: neither src/ai nor src/generated, and no creating confirmed actions.
   {
     files: ['src/**/*.{ts,tsx}'],
-    rules: restrictImports(aiImport, generatedImport),
+    rules: restrictImports(aiImport, generatedImport, confirmImport),
   },
   // The two features allowed to use AI, and the AI module itself.
   {
@@ -62,12 +67,17 @@ export default tseslint.config(
       'src/features/emails/**/*.{ts,tsx}',
       'src/ai/**/*.{ts,tsx}',
     ],
-    rules: restrictImports(generatedImport),
+    rules: restrictImports(generatedImport, confirmImport),
   },
   // The only place allowed to use generated Power Apps code.
   {
     files: ['src/data/live/**/*.{ts,tsx}'],
-    rules: restrictImports(aiImport),
+    rules: restrictImports(aiImport, confirmImport),
+  },
+  // The only place allowed to create a ConfirmedAction, and its test.
+  {
+    files: ['src/components/ConfirmStep.tsx', 'src/domain/actions/confirmation.test.ts'],
+    rules: restrictImports(aiImport, generatedImport),
   },
   prettier,
 );

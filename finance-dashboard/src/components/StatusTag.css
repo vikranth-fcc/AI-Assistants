@@ -1,0 +1,19 @@
+.fd-tag {
+  display: inline-block;
+  padding-block: 1px;
+  padding-inline: 8px;
+  border-radius: 5px;
+  background: var(--fd-soft);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.fd-tag--good {
+  color: var(--fd-good);
+}
+.fd-tag--warning {
+  color: var(--fd-warning);
+}
+.fd-tag--bad {
+  color: var(--fd-bad);
+}

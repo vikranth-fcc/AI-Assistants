@@ -5,6 +5,7 @@ import type {
   BankAccount,
   CashForecast,
   CloseTask,
+  DataStatus,
   DepartmentBudget,
   EmailItem,
   Entity,
@@ -26,6 +27,7 @@ import { bankAccounts } from './bankAccounts';
 import { budgets } from './budgets';
 import { cashForecasts } from './cashForecast';
 import { closeTasks } from './closeTasks';
+import { dataStatus } from './dataStatus';
 import { emails } from './emails';
 import { entities } from './entities';
 import { heldInvoices } from './heldInvoices';
@@ -40,6 +42,7 @@ import { userContext } from './userContext';
 
 export interface SampleData {
   userContext: UserContext;
+  dataStatus: DataStatus;
   entities: Entity[];
   settings: Settings;
   results: EntityResults[];
@@ -65,6 +68,7 @@ export interface SampleData {
 export function createSampleData(): SampleData {
   return structuredClone({
     userContext,
+    dataStatus,
     entities: [...entities],
     settings,
     results: [...results],

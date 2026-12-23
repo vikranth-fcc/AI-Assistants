@@ -1,8 +1,9 @@
 // Sample emails from prototype/index.html. Only the raw message is kept: matching, type,
 // fraud checks and draft replies are rules (step 7). The sample day is 23 December 2026.
 import type { EmailItem } from '@/domain/types';
+import { SAMPLE_TODAY } from './dataStatus';
 
-const today = '2026-12-23';
+const today = SAMPLE_TODAY;
 const yesterday = '2026-12-22';
 
 export const emails: readonly EmailItem[] = [
