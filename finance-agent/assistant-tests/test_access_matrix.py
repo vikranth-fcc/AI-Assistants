@@ -19,6 +19,7 @@ it. Without the option the tester types it. MFA approval always stays with the t
     python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions sales
     python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions golden   (weekly, FIN-56)
     python finance-agent/assistant-tests/test_access_matrix.py run --questions newer   (FIN-77: newer datasets, report files)
+    python finance-agent/assistant-tests/test_access_matrix.py reconnect fa-ar ...   (signs the account's D365 connection for the report flow in again; FA_PP_ENVIRONMENT; MFA by the tester; --accept-terms presses Power Automate's first-visit Get started)
 
 sign-in closes the window by itself once D365 and the Finance Assistant are signed in.
 Optional: FA_PROFILE_ROOT (default %LOCALAPPDATA%\\FinanceAgentTests) holds the profiles, the
@@ -228,6 +229,8 @@ def ask(page, question):
 
 # Set by the --fill-password option of the command the tester starts.
 FILL_PASSWORD = False
+# Set by --accept-terms: reconnect may press Power Automate's first-visit Get started (accepts its terms).
+ACCEPT_TERMS = False
 # Set by --questions access|sales|rates|golden (default access).
 QUESTION_SET = QUESTIONS
 
@@ -453,6 +456,83 @@ def connect(account):
             context.close()
 
 
+def reconnect(account):
+    """Signs the account's own "Finance Agent D365 Direct" connection in again in Power Automate, the
+    connection the report flow runs with (FIN-77: HTTP 401 "Authentication failed" in the flow while
+    chat still answered). Prints each such connection's status; presses Fix connection or Reconnect
+    where offered. MFA stays with the tester. FA_PP_ENVIRONMENT names the Power Platform environment."""
+    environment = setting("FA_PP_ENVIRONMENT")
+    if not environment:
+        sys.exit("Set FA_PP_ENVIRONMENT to the Power Platform environment id.")
+    url = "https://make.powerautomate.com/environments/%s/connections" % environment
+    with sync_playwright() as p:
+        context = open_profile(p, account, headless=False)
+        page = context.pages[0] if context.pages else context.new_page()
+        popups = []
+        context.on("page", popups.append)
+        signer = MicrosoftSignIn(account)
+
+        def rows():
+            return page.locator("[role=row]", has_text="Finance Agent D365 Direct")
+
+        def settle(seconds):
+            for _ in range(seconds):
+                signer.step(page)
+                for popup in popups:
+                    if not popup.is_closed():
+                        signer.step(popup)
+                page.wait_for_timeout(1000)
+
+        try:
+            page.goto(url, wait_until="domcontentloaded")
+            for _ in range(300):
+                signer.step(page)
+                if page.get_by_text("New connection", exact=True).count():
+                    break
+                page.wait_for_timeout(1000)
+            page.wait_for_timeout(8000)
+            welcome = page.get_by_role("button", name="Get started", exact=True)
+            if welcome.count() and welcome.first.is_visible():
+                if not ACCEPT_TERMS:
+                    raise RuntimeError("Power Automate asks to accept its terms (start with --accept-terms)")
+                welcome.first.click()
+                page.wait_for_timeout(3000)
+            found = rows()
+            if not found.count():
+                raise RuntimeError("no Finance Agent D365 Direct connection listed")
+            for i in range(found.count()):
+                print("%s: before: %s" % (account, " ".join(found.nth(i).inner_text().split())[:160]), flush=True)
+            fixed = 0
+            for i in range(found.count()):
+                fix = found.nth(i).get_by_text(re.compile(r"^(Fix connection|Reconnect)$"))
+                if fix.count():
+                    fix.first.click()
+                    fixed += 1
+                    settle(120)
+            if not fixed:
+                # Listed as connected: sign it in again from its menu so a stale token is replaced.
+                found.first.get_by_role("button", name=re.compile(r"More|\.\.\.", re.I)).first.click()
+                page.wait_for_timeout(1500)
+                item = page.get_by_role("menuitem", name=re.compile(r"Switch account|Reconnect|Fix connection", re.I))
+                if not item.count():
+                    raise RuntimeError("no reconnect option in the connection menu")
+                item.first.click()
+                settle(120)
+            page.goto(url, wait_until="domcontentloaded")
+            page.wait_for_timeout(8000)
+            for i in range(rows().count()):
+                print("%s: after: %s" % (account, " ".join(rows().nth(i).inner_text().split())[:160]), flush=True)
+            return 0
+        except Exception as error:
+            shot = profile_root() / "results" / ("reconnect-%s.png" % account)
+            shot.parent.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(shot))
+            print("%s: %s (screenshot %s)" % (account, error, shot), flush=True)
+            return 1
+        finally:
+            context.close()
+
+
 def run(accounts):
     unknown = [a for a in accounts if a not in ACCOUNTS]
     if unknown:
@@ -481,6 +561,9 @@ if __name__ == "__main__":
     if "--fill-password" in sys.argv:
         sys.argv.remove("--fill-password")
         FILL_PASSWORD = True
+    if "--accept-terms" in sys.argv:
+        sys.argv.remove("--accept-terms")
+        ACCEPT_TERMS = True
     if "--questions" in sys.argv:
         position = sys.argv.index("--questions")
         name = sys.argv[position + 1] if position + 1 < len(sys.argv) else ""
@@ -492,6 +575,8 @@ if __name__ == "__main__":
         sign_in(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "connect":
         sys.exit(max(connect(a) for a in sys.argv[2:]))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "reconnect":
+        sys.exit(max(reconnect(a) for a in sys.argv[2:]))
     elif len(sys.argv) >= 2 and sys.argv[1] == "run":
         sys.exit(run(sys.argv[2:]))
     else:
