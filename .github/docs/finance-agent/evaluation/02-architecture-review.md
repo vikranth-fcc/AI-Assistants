@@ -1,6 +1,6 @@
 # Finance Agent evaluation: architecture review
 
-> Status: **Updated**, 2026-12-22. Source: repository files named in each row, the request log, and the release checks.
+> Status: **Updated**, 2026-12-23. Source: repository files named in each row, the request log, and the release checks.
 
 **Contents:** [Inventory](#1-inventory-of-the-implementation) · [Data flow](#2-data-flow) · [D365 integration](#3-d365-integration-design) · [AI orchestration](#4-ai-orchestration) · [Weaknesses](#5-architectural-weaknesses) · [Target](#6-recommended-target-architecture)
 
@@ -14,7 +14,7 @@
 | Languages | X++ (service, engines, security, tests), C# (API), JSON (contracts, catalogue), PowerShell and Python (scripts, widget tests) | `metadata/`, `finance-agent/`, `scripts/` |
 | AI model | Microsoft Copilot harness, model **Auto**, default environment; not the standard harness the design asks for | [agent operations](../../services/agent-operations.md#1-cost-and-speed) |
 | Orchestration | Copilot Studio generative orchestration: main text plus 14 skills selected by description | `agent-texts/*.md` |
-| Instructions | Common voice block plus main text, 9,971 characters kept by the instructions field (`FA-2026-12-22.6`); 29 left before 10,000 | [main.md](../agent-texts/main.md) |
+| Instructions | Common voice block plus main text, 9,967 characters kept by the instructions field (`FA-2026-12-23.1`); 33 left before 10,000 | [main.md](../agent-texts/main.md) |
 | Tools | 7 service operations; `runFinancialQuery` carries 32 datasets; a Power Automate flow saves report files to the user's OneDrive | `FCC_FinanceAgentService`, `FCC_FinIntelligenceService`, `semantic-model/*.json` |
 | MCP | Not used | [testing-and-release](../testing-and-release.md#when-to-add-mcp) |
 | Data access | Live D365 queries; no replica, warehouse, vector search, or RAG; no model-generated queries | engines `FCC_Fin*ReportEngine`, `FCC_FinQueryEngine` |

@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-22. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-23. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -39,7 +39,7 @@ All open items are listed in the [backlog](backlog.md). This table adds deployme
 
 | Item | State | Next |
 |---|---|---|
-| Finance Agent text | **Published 2026-12-22, 12:49, text `FA-2026-12-22.6`** (FIN-75 otherCurrencies rule and FIN-78 one-call overdue route; before that 12:15, `.5`; 09:24, `.4`). The Instructions field kept all 9,971 characters after reload; 29 are left before 10,000 and the longest confirmed is 9,979 | Any new rule needs a cut elsewhere; FIN-52: decide the other overlapping routes |
+| Finance Agent text | **Published 2026-12-23, 01:49, text `FA-2026-12-23.1`** (FIN-78 customer overdue line: one call, never a second grouping; before that 2026-12-22 12:49, `.6`, FIN-75 otherCurrencies rule and FIN-78 vendor one-call route). The Instructions field kept all 9,967 characters after reload; 33 are left before 10,000 and the longest confirmed is 9,979 | Any new rule needs a cut elsewhere; FIN-52: decide the other overlapping routes |
 | FIN-75 other currencies (RM-24) | **Deployed to DEV 2026-12-22**, connector edited, texts pasted, agent published. Overdue question 5 of 5 with CAD 50,954.32. Golden set 11 of 12 on `.6` | Finance owner: approve the figures. Known gap: report-engine datasets with a minimum amount do not fill `otherCurrencies` ([tool contracts](finance-agent/tool-contracts.md)) |
 | FIN-77 access matrix (RM-26) | `newer` set run 2026-12-22 15:26: **50 of 63**. All 36 chat questions pass; no account could save a file (flow: HTTP 403 `ConnectionAuthorizationFailed`, no OneDrive connection of its own) ([run](finance-agent/testing-and-release.md)) | The nine test accounts are unlicensed, so they have no OneDrive (the `onedrive` try on `fa-full` stays at Reconnect). Author: assign a licence with OneDrive to the test accounts, or decide on a SharePoint library for the flow; then `onedrive` for each account and rerun |
 | FIN-78 flow failure alert (RM-27) | Not added: a mobile notification needs a new Notifications connection, an email needs a recipient | Author: choose and approve one |
