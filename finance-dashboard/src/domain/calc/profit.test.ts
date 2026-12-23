@@ -6,6 +6,7 @@ import {
   marginPoints,
   netProfit,
   periodResults,
+  profitBridge,
   profitEffects,
 } from './profit';
 
@@ -109,5 +110,27 @@ describe('profitEffects', () => {
   it('is positive for more revenue and less cost than budget', () => {
     const e = profitEffects({ actual: lines(110, 50, 30, 10), budget: lines(100, 60, 20, 10) });
     expect(e).toEqual({ revenue: 10, directCost: 10, staffCost: -10, otherCost: 0 });
+  });
+});
+
+describe('profitBridge', () => {
+  it('runs from budget profit through each line to actual profit', () => {
+    const steps = profitBridge({
+      actual: lines(1100, 500, 200, 90),
+      budget: lines(1000, 400, 210, 100),
+    });
+    expect(steps).toEqual([
+      { key: 'budget', value: 290, from: 0, to: 290 },
+      { key: 'revenue', value: 100, from: 290, to: 390 },
+      { key: 'directCost', value: -100, from: 390, to: 290 },
+      { key: 'staffCost', value: 10, from: 290, to: 300 },
+      { key: 'otherCost', value: 10, from: 300, to: 310 },
+      { key: 'actual', value: 310, from: 0, to: 310 },
+    ]);
+  });
+
+  it('ends where actual profit is', () => {
+    const steps = profitBridge({ actual: lines(5, 9, 1, 2), budget: lines(7, 3, 4, 1) });
+    expect(steps[4]?.to).toBe(steps[5]?.to);
   });
 });

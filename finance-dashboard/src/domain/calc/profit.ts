@@ -96,3 +96,30 @@ export function profitEffects(r: PeriodResults): Record<ProfitLine, number> {
     otherCost: r.budget.otherCost - r.actual.otherCost,
   };
 }
+
+export type BridgeKey = 'budget' | ProfitLine | 'actual';
+
+export interface BridgeStep {
+  readonly key: BridgeKey;
+  /** The amount the step shows: net profit for budget and actual, the effect for a line. */
+  readonly value: number;
+  /** Running net profit before and after the step. */
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Budget net profit, the effect of each line, then actual net profit, as a running total. */
+export function profitBridge(r: PeriodResults): BridgeStep[] {
+  const budget = netProfit(r.budget);
+  const effects = profitEffects(r);
+  const steps: BridgeStep[] = [{ key: 'budget', value: budget, from: 0, to: budget }];
+  let running = budget;
+  for (const line of PROFIT_LINES) {
+    const value = effects[line];
+    steps.push({ key: line, value, from: running, to: running + value });
+    running += value;
+  }
+  const actual = netProfit(r.actual);
+  steps.push({ key: 'actual', value: actual, from: 0, to: actual });
+  return steps;
+}

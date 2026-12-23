@@ -1,4 +1,4 @@
-import type { DueAmounts, HeldInvoice, LocalDate, PaymentsDue } from '@/domain/types';
+import type { DueAmounts, HeldInvoice, HoldReason, LocalDate, PaymentsDue } from '@/domain/types';
 import { ratio, sum } from './math';
 
 const add = (a: DueAmounts, b: DueAmounts): DueAmounts => ({
@@ -29,3 +29,37 @@ export const oldestHold = (invoices: readonly HeldInvoice[]): HeldInvoice | null
     (o, i) => (o === null || i.daysOnHold > o.daysOnHold ? i : o),
     null,
   );
+
+export interface DueColumn extends DueAmounts {
+  /** Sunday that starts the week, or null for the amounts already overdue. */
+  readonly weekStart: LocalDate | null;
+  readonly total: number;
+}
+
+/** Overdue amounts, then each week in date order, added over several entities. */
+export function paymentsDueByWeek(list: readonly PaymentsDue[]): DueColumn[] {
+  const column = (weekStart: LocalDate | null, d: DueAmounts): DueColumn => ({
+    weekStart,
+    ...d,
+    total: totalDue(d),
+  });
+  if (list.length === 0) return [];
+  const weeks = [...new Set(list.flatMap((p) => p.weeks.map((w) => w.weekStart)))].sort();
+  return [column(null, overduePayments(list)), ...weeks.map((w) => column(w, dueInWeek(list, w)))];
+}
+
+export interface HoldReasonTotal {
+  readonly reason: HoldReason;
+  readonly count: number;
+  readonly amount: number;
+}
+
+/** Value and number of invoices on hold for each reason, largest value first. */
+export function holdsByReason(invoices: readonly HeldInvoice[]): HoldReasonTotal[] {
+  const totals = new Map<HoldReason, HoldReasonTotal>();
+  for (const i of invoices) {
+    const t = totals.get(i.reason) ?? { reason: i.reason, count: 0, amount: 0 };
+    totals.set(i.reason, { ...t, count: t.count + 1, amount: t.amount + i.amount });
+  }
+  return [...totals.values()].sort((a, b) => b.amount - a.amount);
+}

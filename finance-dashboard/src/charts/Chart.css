@@ -1,0 +1,44 @@
+.fd-chart {
+  min-inline-size: 0;
+}
+.fd-chart__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+}
+.fd-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  margin-inline-end: auto;
+}
+.fd-chart__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fd-chart__key {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+.fd-chart__canvas {
+  inline-size: 100%;
+}
+.fd-chart__canvas[hidden] {
+  display: none;
+}
+.fd-chart__empty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  margin: 0;
+  padding: 12px;
+}

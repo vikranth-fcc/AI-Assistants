@@ -56,6 +56,9 @@ export function formatPercent(fraction: number, options: PercentOptions = {}): s
 export const formatPoints = (fraction: number, decimals = 1): string =>
   `${number(fraction * 100, decimals, 'exceptZero')} pts`;
 
+/** A plain number with fixed decimals: 9.14 → "9.1". */
+export const formatNumber = (value: number, decimals = 1): string => number(value, decimals);
+
 /** Whole days: "65". */
 export const formatDays = (days: number): string => number(days, 0);
 

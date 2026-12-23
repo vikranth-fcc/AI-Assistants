@@ -6,6 +6,7 @@ import {
   formatMillions,
   formatMoney,
   formatMonth,
+  formatNumber,
   formatPercent,
   formatPoints,
   formatThousands,
@@ -73,5 +74,13 @@ describe('dates', () => {
   it('formats months', () => {
     expect(formatMonth('2026-11')).toBe('November 2026');
     expect(formatMonth('2026-11', false)).toBe('November');
+  });
+});
+
+describe('formatNumber', () => {
+  it('rounds to the given decimals and uses the minus sign', () => {
+    expect(formatNumber(9.14)).toBe('9.1');
+    expect(formatNumber(5, 1)).toBe('5.0');
+    expect(formatNumber(-1234.56, 0)).toBe('−1,235');
   });
 });

@@ -46,7 +46,12 @@ describe('style rules', () => {
       for (const rule of PHYSICAL_CSS) expect(line).not.toMatch(rule);
   });
 
-  const tsx = entries.filter(([path]) => path.endsWith('.tsx'));
+  // Chart files describe ECharts options, not CSS: their left, right and width are chart geometry,
+  // and charts keep their direction in Arabic (docs/07-design-system.md). The wrapper, which
+  // sets real inline styles, is still checked.
+  const isChartOptions = (path: string) =>
+    path.startsWith('/src/charts/') && path !== '/src/charts/Chart.tsx';
+  const tsx = entries.filter(([path]) => path.endsWith('.tsx') && !isChartOptions(path));
   it.each(tsx)('%s uses logical properties in inline styles', (_, source) => {
     expect(source).not.toMatch(PHYSICAL_STYLE);
   });
@@ -58,5 +63,7 @@ describe('style rules', () => {
     expect(PHYSICAL_CSS.some((r) => r.test('  width: 10px;'))).toBe(true);
     expect(PHYSICAL_CSS.some((r) => r.test('  margin-inline-start: 4px;'))).toBe(false);
     expect('style={{ marginLeft: 4 }}').toMatch(PHYSICAL_STYLE);
+    expect(isChartOptions('/src/charts/Chart.tsx')).toBe(false);
+    expect(isChartOptions('/src/components/Panel.tsx')).toBe(false);
   });
 });
