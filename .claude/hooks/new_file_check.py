@@ -16,13 +16,15 @@ import sys
 ROOT = pathlib.Path(os.environ.get("CLAUDE_PROJECT_DIR") or pathlib.Path(__file__).resolve().parents[2]).resolve()
 CORE_DOCS = {"README", "architecture", "functional-specification", "technical-design", "data-model", "configuration",
              "deployment-guide", "troubleshooting", "release-notes", "handoff", "backlog"}
+# Separate projects kept outside these rules (author decision 2026-12-23).
+EXEMPT = ("finance-dashboard/",)
 VERSIONED = re.compile(r"(\d{8}|\d{4}-\d{2}-\d{2}|[-_ ](v\d+|final|new|copy|old|bak|backup)$)", re.I)
 
 
 def problem(rel):
     """Why a repository path breaks the standard, or None."""
     path = pathlib.PurePosixPath(rel)
-    if rel.startswith("metadata/"):
+    if rel.startswith(("metadata/",) + EXEMPT):
         return None
     if VERSIONED.search(path.stem):
         return "dated or versioned file name; update the existing file instead (Git holds history)"

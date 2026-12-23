@@ -1,6 +1,6 @@
 # File management standard
 
-> Status: **Current**, 2026-12-10. The single set of rules for creating, placing, and removing files. It applies to people and AI assistants. Writing and updating documents is covered by the [documentation standard](documentation.md).
+> Status: **Current**, 2026-12-23 (`finance-dashboard/` exception, GEN-09). The single set of rules for creating, placing, and removing files. It applies to people and AI assistants. Writing and updating documents is covered by the [documentation standard](documentation.md).
 
 ## 1. No redundancy
 
@@ -27,6 +27,8 @@ Every file has exactly one category, and the category decides where it goes.
 | Files with environment details (filled-in connector, deploy output, deployment backup) | `Documents\FinanceAgent` or `Documents\HrAgent` ([layout](#3-local-folders)) | No |
 | One-off scripts and temporary output | The session temporary folder | No |
 | Build output | `bin/`, `obj/`, `publish/` (ignored by Git) | No |
+
+**Exception:** `finance-dashboard/` is a separate project with its own documents and prompts (author decision 2026-12-23). These rules and the checks in [section 6](#6-enforcement) do not apply inside it.
 
 ## 3. Local folders
 
