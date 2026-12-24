@@ -282,6 +282,17 @@ export interface FollowUpTask {
   readonly emailId: string;
 }
 
+/** A journal prepared here. It stays a draft: a person posts it in D365. */
+export interface DraftJournal {
+  readonly id: string;
+  readonly entity: EntityCode;
+  readonly debit: string;
+  readonly credit: string;
+  readonly amount: Kwd;
+  readonly description: string;
+  readonly role: Role;
+}
+
 /** What happened to an email: a reply was sent, or it was finished without one. */
 export interface EmailOutcome {
   readonly emailId: string;

@@ -16,7 +16,6 @@ import { formatMoney, formatMonth, formatPercent, formatThousands } from '@/i18n
 import { renderSentence } from '@/i18n/sentence';
 import { PurchaseOrderPanel } from '@/features/approvals/PurchaseOrderPanel';
 import { ApprovalList } from '../ApprovalList';
-import { Placeholder } from '../Placeholder';
 import { SectionContent } from '../SectionContent';
 import { ageingTotals, otherApprovals } from '../sharedFigures';
 import { entityName, scopeName, type ScreenProps } from '../screenProps';
@@ -325,14 +324,13 @@ export function FinanceManagerScreen({ scope, entities, settings, status }: Scre
             )}
           </SectionContent>
         </Panel>
-        <Placeholder title={t('screen.assistant')} index={7} />
         <ReportsPanel
           role="fm"
           scope={scope}
           entities={entities}
           settings={settings}
           status={status}
-          index={8}
+          index={7}
         />
       </PanelGrid>
     </>

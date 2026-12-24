@@ -27,6 +27,9 @@ const BLOCKED_TYPES: Readonly<Record<string, Blocked>> = {
   closePeriod: 'period',
 };
 
+/** True for a name that only ever means a blocked action. */
+export const isBlockedType = (type: string): boolean => Object.hasOwn(BLOCKED_TYPES, type);
+
 /**
  * The reason an action is blocked, or null. Runs before every other check, for every action.
  * Approving or rejecting a payment proposal is blocked like releasing a payment.

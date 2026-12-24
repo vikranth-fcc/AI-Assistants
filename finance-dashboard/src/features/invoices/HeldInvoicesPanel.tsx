@@ -124,7 +124,8 @@ function InvoiceRow({
   );
 }
 
-function InvoiceDetails({
+/** One invoice on hold: its facts, a message to the buyer and release. */
+export function InvoiceDetails({
   invoice: x,
   entities,
   onClose,

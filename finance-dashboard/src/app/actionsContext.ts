@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Review } from '@/domain/actions/runner';
-import type { ActionType } from '@/domain/actions/types';
-import type { ActionResult, ConfirmedAction, Role } from '@/domain/types';
+import type { ActionResult, ActionSource, ConfirmedAction, Role } from '@/domain/types';
 
 export type ReadyReview = Extract<Review, { status: 'ready' }>;
 
@@ -12,7 +11,7 @@ export interface Actions {
   /** True while the app shows sample data. */
   readonly sample: boolean;
   /** Checks a proposal and describes what will change. */
-  review(type: ActionType, input: unknown): Promise<Review>;
+  review(type: string, input: unknown, source?: ActionSource): Promise<Review>;
   /** Checks again over fresh data, after the user confirms. */
   recheck(review: ReadyReview): Promise<string | null>;
   /** Makes the confirmed change. Screens reload when it is done. */

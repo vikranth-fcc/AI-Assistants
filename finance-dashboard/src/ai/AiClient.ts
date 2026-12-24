@@ -3,6 +3,7 @@
 // No real AI service is connected yet. Where AI runs is open decision D10: AI stays off until
 // client IT security agrees it.
 import { createContext } from 'react';
+import type { Role } from '@/domain/types';
 
 /** A plain fact the AI may use, such as "Overdue: KWD 138,000.000". */
 export interface AiFact {
@@ -21,6 +22,16 @@ export interface RewriteRequest {
   readonly facts: readonly AiFact[];
 }
 
+/**
+ * A question no rule understands. It carries only figures the user's role can see and the question
+ * needs: never email text, and nothing that can change data.
+ */
+export interface AskRequest {
+  readonly question: string;
+  readonly role: Role;
+  readonly facts: readonly AiFact[];
+}
+
 /** What came back. `text` is untrusted until code has checked it. */
 export type AiReply =
   | { readonly status: 'ok'; readonly text: unknown }
@@ -30,6 +41,8 @@ export type AiReply =
 /** AI returns text only. It has no tool or connection that can change data. */
 export interface AiClient {
   rewriteDraft(request: RewriteRequest): Promise<AiReply>;
+  /** Should return `{ reply, actions }`. Code checks it: see src/domain/rules/assistant/aiAnswer.ts. */
+  ask(request: AskRequest, signal: AbortSignal): Promise<AiReply>;
 }
 
 /** Null means no AI service: every AI feature stays hidden, even when aiEnabled is on. */

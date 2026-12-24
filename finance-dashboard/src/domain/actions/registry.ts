@@ -6,6 +6,8 @@ import { completeCloseTask } from './closeTasks';
 import { approve, reject } from './decide';
 import { handleEmail, sendReminder } from './emails';
 import { messageBuyer, releaseInvoice } from './invoices';
+import { draftJournal } from './journals';
+import { setLimit } from './limit';
 import { inputId } from './parse';
 import {
   isActionType,
@@ -58,6 +60,8 @@ const ACTIONS: Readonly<Record<ActionType, RegisteredAction>> = {
   completeCloseTask: register(completeCloseTask),
   handleEmail: register(handleEmail),
   sendReminder: register(sendReminder),
+  draftJournal: register(draftJournal),
+  setLimit: register(setLimit),
 };
 
 export type Evaluation =

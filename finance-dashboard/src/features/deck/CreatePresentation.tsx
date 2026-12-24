@@ -1,9 +1,9 @@
-import { Button, Dialog, DialogSurface } from '@fluentui/react-components';
+import { Button } from '@fluentui/react-components';
 import { useState } from 'react';
 import { useDrawerOpener } from '@/components/drawerFocus';
 import type { DataStatus, Entity, Scope, Settings } from '@/domain/types';
 import { t } from '@/i18n';
-import { DeckBuilder } from './DeckBuilder';
+import { DeckDialog } from './DeckDialog';
 import { newDeck, type DeckOptions } from './options';
 
 interface Props {
@@ -36,23 +36,15 @@ export function CreatePresentation({ scope, entities, settings, status }: Props)
       >
         {t('deck.create')}
       </Button>
-      <Dialog
+      <DeckDialog
         open={open}
-        onOpenChange={(_, data) => {
-          setOpen(data.open);
-        }}
-      >
-        <DialogSurface className="fd-deck" aria-label={t('deck.title')}>
-          <DeckBuilder
-            deck={deck}
-            onChange={setDeck}
-            entities={entities}
-            settings={settings}
-            status={status}
-            onClose={close}
-          />
-        </DialogSurface>
-      </Dialog>
+        deck={deck}
+        onChange={setDeck}
+        entities={entities}
+        settings={settings}
+        status={status}
+        onClose={close}
+      />
     </>
   );
 }

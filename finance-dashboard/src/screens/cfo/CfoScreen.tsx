@@ -18,7 +18,6 @@ import { formatDays, formatMoney, formatMonth, formatPercent, formatPoints } fro
 import { renderSentence } from '@/i18n/sentence';
 import { ApprovalList } from '../ApprovalList';
 import { PartyTable } from '../PartyTable';
-import { Placeholder } from '../Placeholder';
 import { SectionContent } from '../SectionContent';
 import { largestFirst } from '../sharedFigures';
 import { periodName, scopeName, type ScreenProps } from '../screenProps';
@@ -296,14 +295,13 @@ export function CfoScreen({ scope, entities, settings, status, onEntityChange }:
             )}
           </SectionContent>
         </Panel>
-        <Placeholder title={t('screen.assistant')} index={8} />
         <ReportsPanel
           role="cfo"
           scope={scope}
           entities={entities}
           settings={settings}
           status={status}
-          index={9}
+          index={8}
         />
       </PanelGrid>
     </>

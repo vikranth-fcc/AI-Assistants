@@ -3,6 +3,8 @@ import type {
   ActionSource,
   Approval,
   CloseTask,
+  DataStatus,
+  DraftJournal,
   EmailItem,
   EmailOutcome,
   FollowUpTask,
@@ -22,6 +24,8 @@ export const ACTION_TYPES = [
   'completeCloseTask',
   'handleEmail',
   'sendReminder',
+  'draftJournal',
+  'setLimit',
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
@@ -31,6 +35,7 @@ export const isActionType = (value: string): value is ActionType =>
 /** What a check reads. It is read again each time a check runs, so it is never out of date. */
 export interface ActionData extends EmailDirectory {
   readonly userContext: UserContext;
+  readonly dataStatus: DataStatus;
   readonly settings: Settings;
   /** All entities: an action may be about any record the user can see. */
   readonly approvals: readonly Approval[];
@@ -45,6 +50,7 @@ export interface ActionData extends EmailDirectory {
 /** What a change to the sample data can touch. */
 export interface ActionState extends ActionData {
   readonly paymentsDue: readonly PaymentsDue[];
+  readonly draftJournals: readonly DraftJournal[];
 }
 
 export interface ActionContext {

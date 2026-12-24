@@ -25,6 +25,11 @@ interface ConfirmStepProps {
   /** Shown after the action is done, for example an Undo button. */
   readonly afterDone?: ReactNode;
   readonly confirmLabel?: string;
+  /**
+   * Start on Confirm. Off in the assistant, where the user is typing: a held Enter key must never
+   * confirm a change.
+   */
+  readonly focusOnOpen?: boolean;
 }
 
 type State =
@@ -49,6 +54,7 @@ export function ConfirmStep({
   doneMessage,
   afterDone,
   confirmLabel,
+  focusOnOpen = true,
 }: ConfirmStepProps) {
   const [state, setState] = useState<State>({ step: 'ready' });
   const busy = useRef(false);
@@ -57,8 +63,8 @@ export function ConfirmStep({
 
   // The summary has just appeared: start on Confirm, which also scrolls it into view.
   useEffect(() => {
-    buttons.current?.querySelector('button')?.focus();
-  }, []);
+    if (focusOnOpen) buttons.current?.querySelector('button')?.focus();
+  }, [focusOnOpen]);
 
   // Confirm is disabled when the action ends: keep keyboard focus in the step, on Close.
   useEffect(() => {

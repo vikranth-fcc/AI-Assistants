@@ -9,6 +9,7 @@ import type {
   ConfirmedAction,
   Contact,
   DisputeHold,
+  DraftJournal,
   EmailOutcome,
   FollowUpTask,
   PrioritySender,
@@ -70,6 +71,8 @@ export interface DataService {
   getPrioritySenders(): Promise<PrioritySender[]>;
   getDisputeHolds(): Promise<DisputeHold[]>;
   getFollowUpTasks(): Promise<FollowUpTask[]>;
+  /** Journals prepared in this app. They are drafts: nothing here can post one. */
+  getDraftJournals(): Promise<DraftJournal[]>;
   /** Emails that were replied to or finished. */
   getEmailOutcomes(): Promise<EmailOutcome[]>;
   /** The role's reports, in the order to list them. */

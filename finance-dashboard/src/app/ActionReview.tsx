@@ -14,12 +14,26 @@ interface Props {
   readonly onBack: () => void;
   /** After the change has finished or was refused. */
   readonly onClose: () => void;
+  /** Called when the user confirms, before the change is made. */
+  readonly onConfirmed?: () => void;
+  /** Called when the change has been made. */
+  readonly onDone?: () => void;
   /** The confirm button's text, when "Confirm" is not clear enough. */
   readonly confirmLabel?: string | undefined;
+  /** See ConfirmStep. */
+  readonly focusOnOpen?: boolean;
 }
 
 /** Shows what will change, asks for confirmation, and makes the change. */
-export function ActionReview({ review, onBack, onClose, confirmLabel }: Props) {
+export function ActionReview({
+  review,
+  onBack,
+  onClose,
+  onConfirmed,
+  onDone,
+  confirmLabel,
+  focusOnOpen = true,
+}: Props) {
   const actions = useActions();
   const { summary } = review;
   const done = actions.sample
@@ -31,13 +45,21 @@ export function ActionReview({ review, onBack, onClose, confirmLabel }: Props) {
       <ConfirmStep
         type={review.request.type}
         input={confirmedInput(review)}
-        recheck={() => actions.recheck(review)}
-        onConfirm={(action) => actions.confirm(action)}
+        recheck={() => {
+          onConfirmed?.();
+          return actions.recheck(review);
+        }}
+        onConfirm={async (action) => {
+          const result = await actions.confirm(action);
+          if (result.status === 'done') onDone?.();
+          return result;
+        }}
         onCancel={() => {
           void actions.cancel(review).finally(onBack);
         }}
         onClose={onClose}
         doneMessage={done}
+        focusOnOpen={focusOnOpen}
         {...(confirmLabel === undefined ? {} : { confirmLabel })}
         afterDone={review.undoable && actions.undo ? <UndoButton /> : undefined}
       >

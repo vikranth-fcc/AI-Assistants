@@ -1,5 +1,5 @@
 // Emails: scenarios T09 and T11 from docs/08-test-plan.md, and saved drafts, as a user does them.
-// T10's reminder has no screen yet (the assistant adds it in step 9); its rule is unit tested.
+// T10 is in assistant.spec.ts, because reminders are sent from the assistant.
 // Each test loads the page afresh, so it starts from the original sample data.
 import { expect, test, type Page } from '@playwright/test';
 

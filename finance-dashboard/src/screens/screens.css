@@ -6,13 +6,6 @@
   color: var(--fd-bad);
   font-weight: 500;
 }
-.fd-placeholder {
-  margin: 0;
-  padding: 16px;
-  border: 1px dashed var(--fd-line);
-  border-radius: 12px;
-  text-align: center;
-}
 .fd-note {
   margin: 0;
   padding-block-start: 12px;

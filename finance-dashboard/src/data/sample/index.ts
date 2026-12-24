@@ -9,6 +9,7 @@ import type {
   DataStatus,
   DepartmentBudget,
   DisputeHold,
+  DraftJournal,
   EmailItem,
   EmailOutcome,
   Entity,
@@ -74,6 +75,7 @@ export interface SampleData {
   prioritySenders: PrioritySender[];
   disputeHolds: DisputeHold[];
   followUpTasks: FollowUpTask[];
+  draftJournals: DraftJournal[];
   emailOutcomes: EmailOutcome[];
   reports: Record<Role, RoleReport[]>;
   activity: ActivityEntry[];
@@ -106,6 +108,7 @@ export function createSampleData(): SampleData {
     prioritySenders: [...prioritySenders],
     disputeHolds: [],
     followUpTasks: [],
+    draftJournals: [],
     emailOutcomes: [],
     reports: { fm: [...reports.fm], ap: [...reports.ap], cfo: [...reports.cfo] },
     activity: [],

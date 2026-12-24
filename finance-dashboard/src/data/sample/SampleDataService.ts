@@ -128,6 +128,9 @@ export class SampleDataService implements DataService {
   getFollowUpTasks() {
     return copy(this.data.followUpTasks);
   }
+  getDraftJournals() {
+    return copy(this.data.draftJournals);
+  }
   getEmailOutcomes() {
     return copy(this.data.emailOutcomes);
   }
@@ -184,6 +187,7 @@ export class SampleDataService implements DataService {
     const d = this.data;
     return structuredClone({
       userContext: d.userContext,
+      dataStatus: d.dataStatus,
       settings: d.settings,
       approvals: d.approvals,
       heldInvoices: d.heldInvoices,
@@ -198,6 +202,7 @@ export class SampleDataService implements DataService {
       disputeHolds: d.disputeHolds,
       emailOutcomes: d.emailOutcomes,
       followUpTasks: d.followUpTasks,
+      draftJournals: d.draftJournals,
     });
   }
 
@@ -212,5 +217,7 @@ export class SampleDataService implements DataService {
     this.data.disputeHolds = [...copied.disputeHolds];
     this.data.emailOutcomes = [...copied.emailOutcomes];
     this.data.followUpTasks = [...copied.followUpTasks];
+    this.data.draftJournals = [...copied.draftJournals];
+    this.data.settings = copied.settings;
   }
 }

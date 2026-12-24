@@ -13,7 +13,7 @@ function Probe() {
 function show(status: DataStatus) {
   render(
     <DataServiceContext.Provider value={new SampleDataService()}>
-      <ActionsProvider role="ap" status={status}>
+      <ActionsProvider role="ap" status={status} onChange={() => undefined}>
         <Probe />
       </ActionsProvider>
     </DataServiceContext.Provider>,

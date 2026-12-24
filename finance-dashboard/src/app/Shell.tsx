@@ -11,6 +11,7 @@ import type {
 } from '@/domain/types';
 import { ActivityLog } from '@/features/activity/ActivityLog';
 import { AppearancePanel } from '@/features/appearance/AppearancePanel';
+import { Assistant } from '@/features/assistant/Assistant';
 import { EmailDraftsProvider } from '@/features/emails/EmailDraftsProvider';
 import { t } from '@/i18n';
 import { RoleScreen } from '@/screens/RoleScreen';
@@ -59,6 +60,21 @@ export function Shell() {
     };
   }, [service]);
 
+  // A change can be to the settings, such as the high-value limit.
+  const reloadSettings = useCallback(() => {
+    service
+      .getSettings()
+      .then((settings) => {
+        setLoad((now) =>
+          now.state === 'ready' ? { ...now, data: { ...now.data, settings } } : now,
+        );
+      })
+      .catch((error: unknown) => {
+        // The page keeps the settings it has. Every check reads them again from the service.
+        console.error('Could not read the settings again', error);
+      });
+  }, [service]);
+
   if (load.state === 'loading') {
     return (
       <p className="fd-wrap fd-shell-message" role="status">
@@ -73,10 +89,16 @@ export function Shell() {
       </p>
     );
   }
-  return <LoadedShell data={load.data} />;
+  return <LoadedShell data={load.data} onChange={reloadSettings} />;
 }
 
-function LoadedShell({ data }: { readonly data: ShellData }) {
+function LoadedShell({
+  data,
+  onChange,
+}: {
+  readonly data: ShellData;
+  readonly onChange: () => void;
+}) {
   const roles = useMemo(
     () => ROLE_ORDER.filter((r) => data.user.roles.includes(r)),
     [data.user.roles],
@@ -114,7 +136,7 @@ function LoadedShell({ data }: { readonly data: ShellData }) {
     );
   }
   return (
-    <ActionsProvider role={role} status={data.status}>
+    <ActionsProvider role={role} status={data.status} onChange={onChange}>
       <EmailDraftsProvider>
         <Header
           roles={roles}
@@ -166,6 +188,19 @@ function LoadedShell({ data }: { readonly data: ShellData }) {
         >
           {activityOpen && <ActivityLog />}
         </Drawer>
+        <Assistant
+          view={{
+            role,
+            roles,
+            scope: { entity, period },
+            entities: data.entities,
+            settings: data.settings,
+            status: data.status,
+          }}
+          onRoleChange={setRole}
+          onEntityChange={setEntity}
+          onPeriodChange={setPeriod}
+        />
       </EmailDraftsProvider>
     </ActionsProvider>
   );

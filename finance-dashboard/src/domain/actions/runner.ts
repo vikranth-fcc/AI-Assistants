@@ -14,13 +14,15 @@ const ROLES: readonly Role[] = ['fm', 'ap', 'cfo'];
 
 /** Fresh data for a check. Read each time, so a check never uses what the screen loaded earlier. */
 export async function loadActionData(service: DataService): Promise<ActionData> {
-  const [userContext, settings, approvals, heldInvoices, closeTasks] = await Promise.all([
-    service.getUserContext(),
-    service.getSettings(),
-    service.getApprovals(ALL),
-    service.getHeldInvoices(ALL),
-    service.getCloseTasks(ALL),
-  ]);
+  const [userContext, dataStatus, settings, approvals, heldInvoices, closeTasks] =
+    await Promise.all([
+      service.getUserContext(),
+      service.getDataStatus(),
+      service.getSettings(),
+      service.getApprovals(ALL),
+      service.getHeldInvoices(ALL),
+      service.getCloseTasks(ALL),
+    ]);
   const [contacts, prioritySenders, overdueCustomers, cashForecasts, promisesToPay] =
     await Promise.all([
       service.getContacts(),
@@ -37,6 +39,7 @@ export async function loadActionData(service: DataService): Promise<ActionData> 
   ]);
   return {
     userContext,
+    dataStatus,
     settings,
     approvals,
     heldInvoices,
@@ -57,6 +60,8 @@ export type Review =
   | {
       readonly status: 'ready';
       readonly request: ActionRequest;
+      /** The record the change is about, for the log. */
+      readonly target: string;
       readonly summary: ChangeSummary;
       readonly undoable: boolean;
     }
@@ -115,6 +120,7 @@ export async function reviewAction(service: DataService, request: ActionRequest)
     ? {
         status: 'ready',
         request,
+        target: evaluation.target,
         summary: evaluation.summary,
         undoable: evaluation.undoable,
       }
@@ -137,18 +143,13 @@ export async function cancelAction(
 ): Promise<void> {
   await record(
     service,
-    entryFor(review.request, inputTarget(review.request), {
+    entryFor(review.request, review.target, {
       summary: review.summary.logText,
       outcome: 'cancelled',
       reason: null,
     }),
   );
 }
-
-const inputTarget = (request: ActionRequest): string => {
-  const f = asFields(request.input);
-  return asText(f?.id) ?? asText(f?.emailId) ?? asText(f?.customer) ?? '';
-};
 
 /** What ConfirmStep puts in the ConfirmedAction. */
 export const confirmedInput = (review: Extract<Review, { status: 'ready' }>): ConfirmedInput => ({
