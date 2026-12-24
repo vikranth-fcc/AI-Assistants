@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 import { blockedReason } from './blocked';
 import { completeCloseTask } from './closeTasks';
 import { approve, reject } from './decide';
+import { handleEmail, sendReminder } from './emails';
 import { messageBuyer, releaseInvoice } from './invoices';
 import { inputId } from './parse';
 import {
@@ -55,6 +56,8 @@ const ACTIONS: Readonly<Record<ActionType, RegisteredAction>> = {
   releaseInvoice: register(releaseInvoice),
   messageBuyer: register(messageBuyer),
   completeCloseTask: register(completeCloseTask),
+  handleEmail: register(handleEmail),
+  sendReminder: register(sendReminder),
 };
 
 export type Evaluation =

@@ -9,6 +9,7 @@ import { KpiRow, KpiTile } from '@/components/KpiTile';
 import { Panel, PanelGrid } from '@/components/Panel';
 import { StatusTag } from '@/components/StatusTag';
 import type { BudgetStatus } from '@/domain/calc/budget';
+import { EmailsPanel } from '@/features/emails/EmailsPanel';
 import { t, tPlural } from '@/i18n';
 import { formatMoney, formatMonth, formatPercent, formatThousands } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
@@ -31,7 +32,7 @@ const BUDGET_TONE: Record<BudgetStatus, { tone: 'good' | 'warning' | 'bad'; text
     overBudget: { tone: 'bad', text: t('screen.fm.overBudget') },
   };
 
-export function FinanceManagerScreen({ scope, entities, settings }: ScreenProps) {
+export function FinanceManagerScreen({ scope, entities, settings, status }: ScreenProps) {
   const service = useDataService();
   const { entity, period } = scope;
   const month = settings.reportingMonth;
@@ -239,7 +240,7 @@ export function FinanceManagerScreen({ scope, entities, settings }: ScreenProps)
             )}
           </SectionContent>
         </Panel>
-        <Placeholder title={t('screen.emails')} span={5} index={3} />
+        <EmailsPanel settings={settings} status={status} span={5} index={3} />
         <Panel
           title={t('charts.ageing.title')}
           description={t('screen.unitScope', { scope: scopeText })}

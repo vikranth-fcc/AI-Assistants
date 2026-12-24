@@ -80,6 +80,7 @@ export default tseslint.config(
       'src/components/ConfirmStep.tsx',
       'src/domain/actions/confirmation.test.ts',
       'src/domain/actions/actions.test.ts',
+      'src/domain/actions/emailActions.test.ts',
     ],
     rules: restrictImports(aiImport, generatedImport),
   },

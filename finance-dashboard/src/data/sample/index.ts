@@ -5,17 +5,22 @@ import type {
   BankAccount,
   CashForecast,
   CloseTask,
+  Contact,
   DataStatus,
   DepartmentBudget,
+  DisputeHold,
   EmailItem,
+  EmailOutcome,
   Entity,
   EntityResults,
+  FollowUpTask,
   HeldInvoice,
   InvoiceCycleMonth,
   OverdueCustomer,
   OverdueVendor,
   PaymentRun,
   PaymentsDue,
+  PrioritySender,
   PromiseToPay,
   PurchaseOrderDetail,
   Settings,
@@ -27,6 +32,7 @@ import { bankAccounts } from './bankAccounts';
 import { budgets } from './budgets';
 import { cashForecasts } from './cashForecast';
 import { closeTasks } from './closeTasks';
+import { contacts, prioritySenders } from './contacts';
 import { dataStatus } from './dataStatus';
 import { emails } from './emails';
 import { entities } from './entities';
@@ -61,6 +67,11 @@ export interface SampleData {
   overdueCustomers: OverdueCustomer[];
   overdueVendors: OverdueVendor[];
   emails: EmailItem[];
+  contacts: Contact[];
+  prioritySenders: PrioritySender[];
+  disputeHolds: DisputeHold[];
+  followUpTasks: FollowUpTask[];
+  emailOutcomes: EmailOutcome[];
   activity: ActivityEntry[];
 }
 
@@ -87,6 +98,11 @@ export function createSampleData(): SampleData {
     overdueCustomers: [...overdueCustomers],
     overdueVendors: [...overdueVendors],
     emails: [...emails],
+    contacts: [...contacts],
+    prioritySenders: [...prioritySenders],
+    disputeHolds: [],
+    followUpTasks: [],
+    emailOutcomes: [],
     activity: [],
   });
 }

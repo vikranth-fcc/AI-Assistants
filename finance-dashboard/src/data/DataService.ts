@@ -7,6 +7,11 @@ import type {
   CashForecast,
   CloseTask,
   ConfirmedAction,
+  Contact,
+  DisputeHold,
+  EmailOutcome,
+  FollowUpTask,
+  PrioritySender,
   DataStatus,
   DepartmentBudget,
   EmailItem,
@@ -57,7 +62,15 @@ export interface DataService {
   /** Department budgets are for all entities together. */
   getBudgets(q: Scope): Promise<DepartmentBudget[]>;
 
+  /** Only the emails that need action: matched or from a priority sender (docs/04). */
   getEmails(role: Role): Promise<EmailItem[]>;
+  /** Customer and vendor contact addresses on record. */
+  getContacts(): Promise<Contact[]>;
+  getPrioritySenders(): Promise<PrioritySender[]>;
+  getDisputeHolds(): Promise<DisputeHold[]>;
+  getFollowUpTasks(): Promise<FollowUpTask[]>;
+  /** Emails that were replied to or finished. */
+  getEmailOutcomes(): Promise<EmailOutcome[]>;
   /** Newest first. */
   getActivity(): Promise<ActivityEntry[]>;
   /** Adds an entry. The service sets the ID, the time and the signed-in user. */

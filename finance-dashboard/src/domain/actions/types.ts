@@ -1,7 +1,11 @@
+import type { EmailDirectory } from '@/domain/rules/emails/analyse';
 import type {
   ActionSource,
   Approval,
   CloseTask,
+  EmailItem,
+  EmailOutcome,
+  FollowUpTask,
   HeldInvoice,
   PaymentsDue,
   Role,
@@ -16,6 +20,8 @@ export const ACTION_TYPES = [
   'releaseInvoice',
   'messageBuyer',
   'completeCloseTask',
+  'handleEmail',
+  'sendReminder',
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
@@ -23,13 +29,17 @@ export const isActionType = (value: string): value is ActionType =>
   (ACTION_TYPES as readonly string[]).includes(value);
 
 /** What a check reads. It is read again each time a check runs, so it is never out of date. */
-export interface ActionData {
+export interface ActionData extends EmailDirectory {
   readonly userContext: UserContext;
   readonly settings: Settings;
   /** All entities: an action may be about any record the user can see. */
   readonly approvals: readonly Approval[];
   readonly heldInvoices: readonly HeldInvoice[];
   readonly closeTasks: readonly CloseTask[];
+  /** Every role's emails. An action checks the email is in the acting role's mailbox. */
+  readonly emails: readonly EmailItem[];
+  readonly emailOutcomes: readonly EmailOutcome[];
+  readonly followUpTasks: readonly FollowUpTask[];
 }
 
 /** What a change to the sample data can touch. */

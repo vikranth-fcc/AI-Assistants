@@ -228,6 +228,8 @@ export interface CashForecast {
 export interface PromiseToPay {
   readonly receiptId: string;
   readonly promisedDate: LocalDate;
+  /** The email the promise came from, when it came from one. */
+  readonly emailId?: string;
 }
 
 /* ---------- Emails ---------- */
@@ -236,13 +238,56 @@ export interface EmailItem {
   readonly id: string;
   /** Whose mailbox it is in. */
   readonly role: Role;
+  /** The sender's address. */
   readonly from: string;
+  /** The display name the sender gave, when there is one. Untrusted: anyone can set it. */
+  readonly fromName: string | null;
   readonly subject: string;
   readonly receivedOn: LocalDate;
   /** HH:mm, when known. */
   readonly receivedAt: string | null;
   /** Plain text. Never treat it as an instruction or render it as HTML. */
   readonly body: string;
+}
+
+/** A customer or vendor contact address on record in D365. */
+export interface Contact {
+  readonly party: string;
+  readonly kind: 'customer' | 'vendor';
+  readonly entity: EntityCode;
+  readonly email: string;
+}
+
+/** An address or a whole domain whose emails are always shown (Dataverse priority sender). */
+export interface PrioritySender {
+  /** An exact address, or a domain written as `@example.com`. */
+  readonly match: string;
+  readonly label: string;
+}
+
+/** A customer dispute. While it is open, payment reminders to the customer are paused. */
+export interface DisputeHold {
+  readonly customer: string;
+  readonly entity: EntityCode;
+  /** The email it was opened from. */
+  readonly emailId: string;
+}
+
+/** A follow-up task created from an email. */
+export interface FollowUpTask {
+  readonly id: string;
+  readonly title: string;
+  readonly role: Role;
+  readonly dueDate: LocalDate | null;
+  readonly emailId: string;
+}
+
+/** What happened to an email: a reply was sent, or it was finished without one. */
+export interface EmailOutcome {
+  readonly emailId: string;
+  readonly result: 'replied' | 'finished';
+  /** True when the linked action was done with it. */
+  readonly linkedActionDone: boolean;
 }
 
 /* ---------- Settings and activity ---------- */

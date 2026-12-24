@@ -11,6 +11,7 @@ import type {
 } from '@/domain/types';
 import { ActivityLog } from '@/features/activity/ActivityLog';
 import { AppearancePanel } from '@/features/appearance/AppearancePanel';
+import { EmailDraftsProvider } from '@/features/emails/EmailDraftsProvider';
 import { t } from '@/i18n';
 import { RoleScreen } from '@/screens/RoleScreen';
 import { ActionsProvider } from './ActionsProvider';
@@ -114,56 +115,58 @@ function LoadedShell({ data }: { readonly data: ShellData }) {
   }
   return (
     <ActionsProvider role={role} status={data.status}>
-      <Header
-        roles={roles}
-        role={role}
-        onRoleChange={setRole}
-        onOpenAppearance={() => {
-          setAppearanceOpen(true);
-        }}
-        onOpenActivity={() => {
-          setActivityOpen(true);
-        }}
-      />
-      <FilterBar
-        entities={data.entities}
-        entity={entity}
-        onEntityChange={setEntity}
-        period={period}
-        onPeriodChange={setPeriod}
-        reportingMonth={data.settings.reportingMonth}
-        status={data.status}
-      />
-      {/* A new key replays the rise-in motion when the role changes. */}
-      <main key={role} className="fd-wrap fd-screen" aria-label={roleName(role)}>
-        <RoleScreen
+      <EmailDraftsProvider>
+        <Header
+          roles={roles}
           role={role}
-          scope={{ entity, period }}
-          entities={data.entities}
-          settings={data.settings}
-          status={data.status}
-          onEntityChange={setEntity}
+          onRoleChange={setRole}
+          onOpenAppearance={() => {
+            setAppearanceOpen(true);
+          }}
+          onOpenActivity={() => {
+            setActivityOpen(true);
+          }}
         />
-      </main>
-      <Drawer
-        open={appearanceOpen}
-        onClose={() => {
-          setAppearanceOpen(false);
-        }}
-        title={t('appearance.title')}
-      >
-        <AppearancePanel />
-      </Drawer>
-      <Drawer
-        open={activityOpen}
-        onClose={() => {
-          setActivityOpen(false);
-        }}
-        title={t('activity.title')}
-        size="wide"
-      >
-        {activityOpen && <ActivityLog />}
-      </Drawer>
+        <FilterBar
+          entities={data.entities}
+          entity={entity}
+          onEntityChange={setEntity}
+          period={period}
+          onPeriodChange={setPeriod}
+          reportingMonth={data.settings.reportingMonth}
+          status={data.status}
+        />
+        {/* A new key replays the rise-in motion when the role changes. */}
+        <main key={role} className="fd-wrap fd-screen" aria-label={roleName(role)}>
+          <RoleScreen
+            role={role}
+            scope={{ entity, period }}
+            entities={data.entities}
+            settings={data.settings}
+            status={data.status}
+            onEntityChange={setEntity}
+          />
+        </main>
+        <Drawer
+          open={appearanceOpen}
+          onClose={() => {
+            setAppearanceOpen(false);
+          }}
+          title={t('appearance.title')}
+        >
+          <AppearancePanel />
+        </Drawer>
+        <Drawer
+          open={activityOpen}
+          onClose={() => {
+            setActivityOpen(false);
+          }}
+          title={t('activity.title')}
+          size="wide"
+        >
+          {activityOpen && <ActivityLog />}
+        </Drawer>
+      </EmailDraftsProvider>
     </ActionsProvider>
   );
 }

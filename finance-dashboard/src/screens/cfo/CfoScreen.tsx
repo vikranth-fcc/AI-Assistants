@@ -11,6 +11,7 @@ import { StatusTag } from '@/components/StatusTag';
 import { netProfit } from '@/domain/calc/profit';
 import type { Period } from '@/domain/types';
 import { PurchaseOrderPanel } from '@/features/approvals/PurchaseOrderPanel';
+import { EmailsPanel } from '@/features/emails/EmailsPanel';
 import { t } from '@/i18n';
 import { formatDays, formatMoney, formatMonth, formatPercent, formatPoints } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
@@ -34,7 +35,7 @@ import {
 
 const CUSTOMERS_SHOWN = 6;
 
-export function CfoScreen({ scope, entities, settings, onEntityChange }: ScreenProps) {
+export function CfoScreen({ scope, entities, settings, status, onEntityChange }: ScreenProps) {
   const service = useDataService();
   const { entity, period } = scope;
   const { reportingMonth, targets, highValueLimit } = settings;
@@ -253,7 +254,7 @@ export function CfoScreen({ scope, entities, settings, onEntityChange }: ScreenP
             )}
           </SectionContent>
         </Panel>
-        <Placeholder title={t('screen.emails')} span={5} index={5} />
+        <EmailsPanel settings={settings} status={status} span={5} index={5} />
         <Panel
           title={t('screen.cfo.highValue')}
           description={t('screen.cfo.highValueNote', { limit: formatMoney(highValueLimit) })}

@@ -9,6 +9,7 @@ import { Panel, PanelGrid } from '@/components/Panel';
 import { holdsByReason } from '@/domain/calc/payables';
 import { PurchaseOrderPanel } from '@/features/approvals/PurchaseOrderPanel';
 import { HeldInvoicesPanel } from '@/features/invoices/HeldInvoicesPanel';
+import { EmailsPanel } from '@/features/emails/EmailsPanel';
 import { t, tPlural } from '@/i18n';
 import { formatDate, formatDays, formatMoney, formatNumber, formatPercent } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
@@ -227,7 +228,7 @@ export function ApManagerScreen({ scope, entities, settings, status }: ScreenPro
           index={1}
         />
         <HeldInvoicesPanel scope={scope} entities={entities} span={7} index={2} />
-        <Placeholder title={t('screen.emails')} span={5} index={3} />
+        <EmailsPanel settings={settings} status={status} span={5} index={3} />
         <Panel
           title={t('charts.holds.title')}
           description={t('screen.unitScope', { scope: scopeText })}

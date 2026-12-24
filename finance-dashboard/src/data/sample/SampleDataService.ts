@@ -116,6 +116,21 @@ export class SampleDataService implements DataService {
   getEmails(role: Role) {
     return copy(this.data.emails.filter((e) => e.role === role));
   }
+  getContacts() {
+    return copy(this.data.contacts);
+  }
+  getPrioritySenders() {
+    return copy(this.data.prioritySenders);
+  }
+  getDisputeHolds() {
+    return copy(this.data.disputeHolds);
+  }
+  getFollowUpTasks() {
+    return copy(this.data.followUpTasks);
+  }
+  getEmailOutcomes() {
+    return copy(this.data.emailOutcomes);
+  }
   getActivity() {
     return copy([...this.data.activity].reverse());
   }
@@ -163,22 +178,36 @@ export class SampleDataService implements DataService {
   }
 
   private state(): ActionState {
-    const { userContext, settings, approvals, heldInvoices, closeTasks, paymentsDue } = this.data;
+    const d = this.data;
     return structuredClone({
-      userContext,
-      settings,
-      approvals,
-      heldInvoices,
-      closeTasks,
-      paymentsDue,
+      userContext: d.userContext,
+      settings: d.settings,
+      approvals: d.approvals,
+      heldInvoices: d.heldInvoices,
+      closeTasks: d.closeTasks,
+      paymentsDue: d.paymentsDue,
+      emails: d.emails,
+      contacts: d.contacts,
+      prioritySenders: d.prioritySenders,
+      overdueCustomers: d.overdueCustomers,
+      cashForecasts: d.cashForecasts,
+      promisesToPay: d.promisesToPay,
+      disputeHolds: d.disputeHolds,
+      emailOutcomes: d.emailOutcomes,
+      followUpTasks: d.followUpTasks,
     });
   }
 
+  /** Writes back what an action may change. Everything else in the state is read only. */
   private setState(next: ActionState): void {
     const copied = structuredClone(next);
     this.data.approvals = [...copied.approvals];
     this.data.heldInvoices = [...copied.heldInvoices];
     this.data.closeTasks = [...copied.closeTasks];
     this.data.paymentsDue = [...copied.paymentsDue];
+    this.data.promisesToPay = [...copied.promisesToPay];
+    this.data.disputeHolds = [...copied.disputeHolds];
+    this.data.emailOutcomes = [...copied.emailOutcomes];
+    this.data.followUpTasks = [...copied.followUpTasks];
   }
 }

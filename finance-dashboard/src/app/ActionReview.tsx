@@ -14,10 +14,12 @@ interface Props {
   readonly onBack: () => void;
   /** After the change has finished or was refused. */
   readonly onClose: () => void;
+  /** The confirm button's text, when "Confirm" is not clear enough. */
+  readonly confirmLabel?: string | undefined;
 }
 
 /** Shows what will change, asks for confirmation, and makes the change. */
-export function ActionReview({ review, onBack, onClose }: Props) {
+export function ActionReview({ review, onBack, onClose, confirmLabel }: Props) {
   const actions = useActions();
   const { summary } = review;
   const done = actions.sample
@@ -36,6 +38,7 @@ export function ActionReview({ review, onBack, onClose }: Props) {
         }}
         onClose={onClose}
         doneMessage={done}
+        {...(confirmLabel === undefined ? {} : { confirmLabel })}
         afterDone={review.undoable && actions.undo ? <UndoButton /> : undefined}
       >
         <p className="fd-review__name">{summary.title}</p>

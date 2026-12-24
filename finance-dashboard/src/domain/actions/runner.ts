@@ -3,13 +3,14 @@
 // ConfirmStep creates the ConfirmedAction between recheck and DataService.runAction, which checks
 // once more over its own data, makes the change and logs the result.
 import type { DataService } from '@/data/DataService';
-import type { NewActivityEntry } from '@/domain/types';
+import type { NewActivityEntry, Role } from '@/domain/types';
 import { t } from '@/i18n';
 import { asFields, asRole, asText } from './parse';
 import { evaluateAction } from './registry';
 import type { ActionData, ActionRequest, ChangeSummary, ConfirmedInput } from './types';
 
 const ALL = { entity: 'all', period: 'month' } as const;
+const ROLES: readonly Role[] = ['fm', 'ap', 'cfo'];
 
 /** Fresh data for a check. Read each time, so a check never uses what the screen loaded earlier. */
 export async function loadActionData(service: DataService): Promise<ActionData> {
@@ -20,7 +21,36 @@ export async function loadActionData(service: DataService): Promise<ActionData> 
     service.getHeldInvoices(ALL),
     service.getCloseTasks(ALL),
   ]);
-  return { userContext, settings, approvals, heldInvoices, closeTasks };
+  const [contacts, prioritySenders, overdueCustomers, cashForecasts, promisesToPay] =
+    await Promise.all([
+      service.getContacts(),
+      service.getPrioritySenders(),
+      service.getOverdueCustomers(ALL),
+      service.getCashForecast(ALL),
+      service.getPromisesToPay(),
+    ]);
+  const [disputeHolds, emailOutcomes, followUpTasks, ...mailboxes] = await Promise.all([
+    service.getDisputeHolds(),
+    service.getEmailOutcomes(),
+    service.getFollowUpTasks(),
+    ...ROLES.map((r) => service.getEmails(r)),
+  ]);
+  return {
+    userContext,
+    settings,
+    approvals,
+    heldInvoices,
+    closeTasks,
+    contacts,
+    prioritySenders,
+    overdueCustomers,
+    cashForecasts,
+    promisesToPay,
+    disputeHolds,
+    emailOutcomes,
+    followUpTasks,
+    emails: mailboxes.flat(),
+  };
 }
 
 export type Review =
@@ -115,7 +145,10 @@ export async function cancelAction(
   );
 }
 
-const inputTarget = (request: ActionRequest): string => asText(asFields(request.input)?.id) ?? '';
+const inputTarget = (request: ActionRequest): string => {
+  const f = asFields(request.input);
+  return asText(f?.id) ?? asText(f?.emailId) ?? asText(f?.customer) ?? '';
+};
 
 /** What ConfirmStep puts in the ConfirmedAction. */
 export const confirmedInput = (review: Extract<Review, { status: 'ready' }>): ConfirmedInput => ({
