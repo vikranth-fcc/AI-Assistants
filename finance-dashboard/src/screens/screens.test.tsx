@@ -133,16 +133,25 @@ describe('role screens', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the purchase orders and invoices on hold built in step 6', async () => {
+    show(new SampleDataService(), 'ap');
+    await screen.findByRole('main', { name: 'AP Manager' });
+    expect(
+      await within(panel('Purchase order approvals')).findByRole('button', {
+        name: /Najd Security Services/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await within(panel('Invoices on hold')).findByRole('button', {
+        name: /Desert Line Logistics/,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('labels the parts that come in later steps', async () => {
     show(new SampleDataService(), 'ap');
     await screen.findByRole('main', { name: 'AP Manager' });
-    for (const title of [
-      'Purchase order approvals',
-      'Invoices on hold',
-      'Emails that need action',
-      'Assistant',
-      'Reports',
-    ]) {
+    for (const title of ['Emails that need action', 'Assistant', 'Reports']) {
       expect(
         within(panel(title)).getByText('This part is added in a later step.'),
       ).toBeInTheDocument();

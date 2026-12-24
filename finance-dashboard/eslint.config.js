@@ -74,9 +74,13 @@ export default tseslint.config(
     files: ['src/data/live/**/*.{ts,tsx}'],
     rules: restrictImports(aiImport, confirmImport),
   },
-  // The only place allowed to create a ConfirmedAction, and its test.
+  // The only place allowed to create a ConfirmedAction, and the tests of the action pattern.
   {
-    files: ['src/components/ConfirmStep.tsx', 'src/domain/actions/confirmation.test.ts'],
+    files: [
+      'src/components/ConfirmStep.tsx',
+      'src/domain/actions/confirmation.test.ts',
+      'src/domain/actions/actions.test.ts',
+    ],
     rules: restrictImports(aiImport, generatedImport),
   },
   prettier,

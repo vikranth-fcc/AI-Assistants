@@ -1,0 +1,18 @@
+.fd-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.fd-facts__row {
+  display: grid;
+  grid-template-columns: minmax(7em, 35%) minmax(0, 1fr);
+  gap: 12px;
+}
+.fd-facts dt {
+  color: var(--fd-mute);
+}
+.fd-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

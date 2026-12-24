@@ -10,9 +10,16 @@ interface HeaderProps {
   readonly role: Role;
   readonly onRoleChange: (role: Role) => void;
   readonly onOpenAppearance: () => void;
+  readonly onOpenActivity: () => void;
 }
 
-export function Header({ roles, role, onRoleChange, onOpenAppearance }: HeaderProps) {
+export function Header({
+  roles,
+  role,
+  onRoleChange,
+  onOpenAppearance,
+  onOpenActivity,
+}: HeaderProps) {
   const { brand, mode, setMode } = useAppearance();
   const opener = useDrawerOpener();
   return (
@@ -52,6 +59,9 @@ export function Header({ roles, role, onRoleChange, onOpenAppearance }: HeaderPr
           }}
         >
           {mode === 'dark' ? t('shell.lightMode') : t('shell.darkMode')}
+        </Button>
+        <Button {...opener} className="fd-touch fd-lift" onClick={onOpenActivity}>
+          {t('activity.open')}
         </Button>
         <Button {...opener} className="fd-touch fd-lift" onClick={onOpenAppearance}>
           {t('appearance.title')}

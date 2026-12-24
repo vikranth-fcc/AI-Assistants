@@ -9,9 +9,11 @@ import type {
   Settings,
   UserContext,
 } from '@/domain/types';
+import { ActivityLog } from '@/features/activity/ActivityLog';
 import { AppearancePanel } from '@/features/appearance/AppearancePanel';
 import { t } from '@/i18n';
 import { RoleScreen } from '@/screens/RoleScreen';
+import { ActionsProvider } from './ActionsProvider';
 import { useDataService } from './dataServiceContext';
 import { FilterBar } from './FilterBar';
 import { Header } from './Header';
@@ -84,6 +86,7 @@ function LoadedShell({ data }: { readonly data: ShellData }) {
   const [entity, setEntity] = useState<EntityFilter>('all');
   const [period, setPeriod] = useState<Period>('month');
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
 
   const setRole = useCallback((next: Role) => {
     setRoleState(next);
@@ -110,13 +113,16 @@ function LoadedShell({ data }: { readonly data: ShellData }) {
     );
   }
   return (
-    <>
+    <ActionsProvider role={role} status={data.status}>
       <Header
         roles={roles}
         role={role}
         onRoleChange={setRole}
         onOpenAppearance={() => {
           setAppearanceOpen(true);
+        }}
+        onOpenActivity={() => {
+          setActivityOpen(true);
         }}
       />
       <FilterBar
@@ -148,6 +154,16 @@ function LoadedShell({ data }: { readonly data: ShellData }) {
       >
         <AppearancePanel />
       </Drawer>
-    </>
+      <Drawer
+        open={activityOpen}
+        onClose={() => {
+          setActivityOpen(false);
+        }}
+        title={t('activity.title')}
+        size="wide"
+      >
+        {activityOpen && <ActivityLog />}
+      </Drawer>
+    </ActionsProvider>
   );
 }

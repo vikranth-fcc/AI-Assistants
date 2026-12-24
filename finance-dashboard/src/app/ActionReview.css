@@ -1,0 +1,19 @@
+.fd-review {
+  margin-block-start: 20px;
+}
+.fd-review__title {
+  margin-block: 0 10px;
+  font-size: 16px;
+}
+.fd-review__name {
+  margin-block: 0 10px;
+  font-weight: 600;
+}
+.fd-review__warning {
+  margin-block: 10px 0;
+  color: var(--fd-bad);
+  font-weight: 500;
+}
+.fd-review__undone {
+  margin-block: 12px 0;
+}

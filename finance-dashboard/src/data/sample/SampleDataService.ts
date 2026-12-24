@@ -1,5 +1,17 @@
-import type { DataService } from '@/data/DataService';
-import type { ActionResult, ConfirmedAction, EntityCode, Role, Scope } from '@/domain/types';
+import type { DataService, SampleUndo } from '@/data/DataService';
+import { actionName } from '@/domain/actions/names';
+import { runOnSample } from '@/domain/actions/sample';
+import type { ActionState } from '@/domain/actions/types';
+import type {
+  ActionResult,
+  ActivityEntry,
+  ConfirmedAction,
+  EntityCode,
+  NewActivityEntry,
+  Role,
+  Scope,
+} from '@/domain/types';
+import { t } from '@/i18n';
 import { createSampleData, type SampleData } from './index';
 
 const inScope = (q: Scope) => (row: { entity: EntityCode }) =>
@@ -8,15 +20,35 @@ const inScope = (q: Scope) => (row: { entity: EntityCode }) =>
 /** Returns a copy, so callers can never change the service's state by accident. */
 const copy = <T>(value: T): Promise<T> => Promise.resolve(structuredClone(value));
 
+const pad = (n: number) => String(n).padStart(2, '0');
+/** Local date and time, YYYY-MM-DDTHH:mm. */
+const localTime = (d: Date) =>
+  `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+interface UndoStep {
+  readonly entry: ActivityEntry;
+  readonly before: ActionState;
+}
+
 /**
  * DataService over the sample data. Each instance keeps its own copy in memory, so changes
  * made in one instance (or one test) never reach another.
  */
 export class SampleDataService implements DataService {
   private readonly data: SampleData;
+  private readonly now: () => Date;
+  /** Changes that can be undone, latest last. Sample data only. */
+  private readonly undoSteps: UndoStep[] = [];
+  private nextEntry = 1;
 
-  constructor(data: SampleData = createSampleData()) {
+  readonly sampleUndo: SampleUndo = {
+    canUndo: () => this.undoSteps.length > 0,
+    undoLast: (role) => Promise.resolve(this.undoLast(role)),
+  };
+
+  constructor(data: SampleData = createSampleData(), now: () => Date = () => new Date()) {
     this.data = data;
+    this.now = now;
   }
 
   getUserContext() {
@@ -85,11 +117,68 @@ export class SampleDataService implements DataService {
     return copy(this.data.emails.filter((e) => e.role === role));
   }
   getActivity() {
-    return copy(this.data.activity);
+    return copy([...this.data.activity].reverse());
   }
 
-  /** Actions are added in step 6. Until then every action is refused, and nothing changes. */
+  recordActivity(entry: NewActivityEntry): Promise<void> {
+    this.addEntry(entry);
+    return Promise.resolve();
+  }
+
   runAction(a: ConfirmedAction): Promise<ActionResult> {
-    return Promise.resolve({ status: 'refused', reason: `Unknown action: ${a.type}` });
+    const before = this.state();
+    const run = runOnSample(a, before);
+    if (run.next) this.setState(run.next);
+    const entry = run.entry && this.addEntry(run.entry);
+    if (run.next && run.undoable && entry) this.undoSteps.push({ entry, before });
+    return Promise.resolve(run.result);
+  }
+
+  private undoLast(role: Role): ActionResult {
+    const step = this.undoSteps.pop();
+    if (!step) return { status: 'refused', reason: t('actions.undo.nothing') };
+    this.setState(step.before);
+    this.addEntry({
+      role,
+      actionType: 'undo',
+      target: step.entry.target,
+      summary: t('actions.undo.summary', { action: actionName(step.entry.actionType) }),
+      source: 'screen',
+      outcome: 'done',
+      reason: null,
+      undoes: step.entry.id,
+    });
+    return { status: 'done' };
+  }
+
+  private addEntry(entry: NewActivityEntry): ActivityEntry {
+    const full: ActivityEntry = {
+      ...entry,
+      id: `ACT-${String(this.nextEntry++)}`,
+      at: localTime(this.now()),
+      user: this.data.userContext.displayName,
+    };
+    this.data.activity.push(full);
+    return full;
+  }
+
+  private state(): ActionState {
+    const { userContext, settings, approvals, heldInvoices, closeTasks, paymentsDue } = this.data;
+    return structuredClone({
+      userContext,
+      settings,
+      approvals,
+      heldInvoices,
+      closeTasks,
+      paymentsDue,
+    });
+  }
+
+  private setState(next: ActionState): void {
+    const copied = structuredClone(next);
+    this.data.approvals = [...copied.approvals];
+    this.data.heldInvoices = [...copied.heldInvoices];
+    this.data.closeTasks = [...copied.closeTasks];
+    this.data.paymentsDue = [...copied.paymentsDue];
   }
 }

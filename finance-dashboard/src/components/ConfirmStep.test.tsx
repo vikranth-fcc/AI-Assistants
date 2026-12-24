@@ -15,7 +15,8 @@ function setup(
     options.onConfirm ?? (() => Promise.resolve<ActionResult>({ status: 'done' })),
   );
   const onClose = vi.fn();
-  const recheck = vi.fn(options.recheck ?? (() => null));
+  const check = options.recheck ?? (() => null);
+  const recheck = vi.fn(() => Promise.resolve(check()));
   render(
     <FluentProvider theme={webLightTheme}>
       <ConfirmStep
@@ -49,16 +50,19 @@ describe('ConfirmStep', () => {
     expect(isConfirmedAction(action)).toBe(true);
     expect(action).toMatchObject({ type: 'approve', input: { id: 'PO-7731' } });
     expect(await screen.findByRole('status')).toHaveTextContent('Done.');
-    expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   });
 
   it('does nothing when the second check fails, and says why', async () => {
     const { user, onConfirm } = setup({ recheck: () => 'The order was approved by someone else.' });
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(
+      await screen.findByText(
+        'This change is no longer allowed: The order was approved by someone else.',
+      ),
+    ).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'This change is no longer allowed: The order was approved by someone else.',
-    );
   });
 
   it('acts once when Confirm is pressed twice', async () => {
@@ -76,6 +80,15 @@ describe('ConfirmStep', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Working…');
     finish({ status: 'done' });
     expect(await screen.findByText('Done.')).toBeInTheDocument();
+  });
+
+  it('acts once when Confirm is pressed twice while the second check is running', async () => {
+    const { user, onConfirm, recheck } = setup();
+    const button = screen.getByRole('button', { name: 'Confirm' });
+    await Promise.all([user.click(button), user.click(button)]);
+    expect(await screen.findByText('Done.')).toBeInTheDocument();
+    expect(recheck).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('changes nothing on cancel', async () => {

@@ -10,6 +10,7 @@ import { Panel, PanelGrid } from '@/components/Panel';
 import { StatusTag } from '@/components/StatusTag';
 import { netProfit } from '@/domain/calc/profit';
 import type { Period } from '@/domain/types';
+import { PurchaseOrderPanel } from '@/features/approvals/PurchaseOrderPanel';
 import { t } from '@/i18n';
 import { formatDays, formatMoney, formatMonth, formatPercent, formatPoints } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
@@ -208,7 +209,13 @@ export function CfoScreen({ scope, entities, settings, onEntityChange }: ScreenP
       </section>
 
       <PanelGrid>
-        <Placeholder title={t('screen.purchaseOrders')} index={1} />
+        <PurchaseOrderPanel
+          role="cfo"
+          scope={scope}
+          entities={entities}
+          settings={settings}
+          index={1}
+        />
         <Panel
           title={t('charts.bridge.title')}
           description={t('screen.unitPeriod', { scope: scopeText, period: periodText })}

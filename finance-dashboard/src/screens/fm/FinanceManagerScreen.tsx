@@ -12,6 +12,7 @@ import type { BudgetStatus } from '@/domain/calc/budget';
 import { t, tPlural } from '@/i18n';
 import { formatMoney, formatMonth, formatPercent, formatThousands } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
+import { PurchaseOrderPanel } from '@/features/approvals/PurchaseOrderPanel';
 import { ApprovalList } from '../ApprovalList';
 import { Placeholder } from '../Placeholder';
 import { SectionContent } from '../SectionContent';
@@ -19,6 +20,7 @@ import { ageingTotals, otherApprovals } from '../sharedFigures';
 import { entityName, scopeName, type ScreenProps } from '../screenProps';
 import { useSection } from '../useSection';
 import { budgetRows, closeFigures, fmHeadline, fmKpis } from './figures';
+import { MarkTaskDone } from './MarkTaskDone';
 
 const OTHER_APPROVALS_SHOWN = 6;
 
@@ -142,6 +144,9 @@ export function FinanceManagerScreen({ scope, entities, settings }: ScreenProps)
                                 })
                               : t('screen.fm.open', { owner: task.owner })}
                         </span>
+                        <span className="fd-row__action">
+                          <MarkTaskDone task={task} />
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -211,7 +216,13 @@ export function FinanceManagerScreen({ scope, entities, settings }: ScreenProps)
       </section>
 
       <PanelGrid>
-        <Placeholder title={t('screen.purchaseOrders')} index={1} />
+        <PurchaseOrderPanel
+          role="fm"
+          scope={scope}
+          entities={entities}
+          settings={settings}
+          index={1}
+        />
         <Panel
           title={t('screen.otherApprovals')}
           description={t('screen.fm.otherApprovalsNote', { scope: scopeText })}

@@ -266,22 +266,40 @@ export interface Settings {
 
 export type ActivityOutcome = 'done' | 'refused' | 'failed' | 'cancelled';
 
+/** Where a change was proposed. */
+export type ActionSource = 'screen' | 'assistant' | 'email';
+
+/**
+ * One line of the activity log (docs/05-security.md): time, user, role, action, record, summary,
+ * source and result. Entries are only ever added, never changed. Never put email bodies, tokens or
+ * AI conversations in it.
+ */
 export interface ActivityEntry {
   readonly id: string;
   /** Local date and time, YYYY-MM-DDTHH:mm. */
   readonly at: string;
+  /** The signed-in user. */
+  readonly user: string;
   readonly role: Role;
   readonly actionType: string;
+  /** The record the action is about, for example PO-7759. */
   readonly target: string;
+  readonly summary: string;
+  readonly source: ActionSource;
   readonly outcome: ActivityOutcome;
   readonly reason: string | null;
+  /** For an undo: the ID of the entry it undid. */
+  readonly undoes: string | null;
 }
 
-/* ---------- Actions (built in step 6) ---------- */
+/** What a caller gives when it records an entry. The service adds the ID, time and user. */
+export type NewActivityEntry = Omit<ActivityEntry, 'id' | 'at' | 'user'>;
+
+/* ---------- Actions ---------- */
 
 declare const confirmed: unique symbol;
 
-/** An action the user has confirmed. Only the ConfirmStep component may create one (step 6). */
+/** An action the user has confirmed. Only the ConfirmStep component may create one. */
 export interface ConfirmedAction {
   readonly type: string;
   readonly input: unknown;

@@ -37,6 +37,48 @@ export function waitingGroup(days: number): WaitingGroup {
 export const needsCfo = (amount: number, highValueLimit: number): boolean =>
   amount >= highValueLimit;
 
+/**
+ * The approval steps of a purchase order: AP Manager and Finance Manager, then the CFO at or
+ * above the limit. An order already with the CFO keeps that step when the limit changes.
+ */
+export function approvalPath(amount: number, stage: Role, highValueLimit: number): Role[] {
+  return needsCfo(amount, highValueLimit) || stage === 'cfo' ? ['ap', 'fm', 'cfo'] : ['ap', 'fm'];
+}
+
+/** The step after the current one, or null when the current step is the last. */
+export function nextStep(amount: number, stage: Role, highValueLimit: number): Role | null {
+  const path = approvalPath(amount, stage, highValueLimit);
+  return path[path.indexOf(stage) + 1] ?? null;
+}
+
+export type StepStatus = 'approved' | 'waiting' | 'next';
+
+/** Each step of the path with its status. */
+export function approvalSteps(
+  amount: number,
+  stage: Role,
+  highValueLimit: number,
+): { readonly role: Role; readonly status: StepStatus }[] {
+  const path = approvalPath(amount, stage, highValueLimit);
+  const current = path.indexOf(stage);
+  return path.map((role, i) => ({
+    role,
+    status: i < current ? 'approved' : i === current ? 'waiting' : 'next',
+  }));
+}
+
+/**
+ * Whether a role may act on an approval. Purchase orders: only at the role's step. Other items:
+ * the Finance Manager all of them, the CFO those at or above the limit, the AP Manager vendor
+ * invoices. D365 decides in live use; this only shapes what the app offers.
+ */
+export function canActOn(role: Role, a: Approval, highValueLimit: number): boolean {
+  if (a.stage !== undefined) return a.stage === role;
+  if (role === 'fm') return true;
+  if (role === 'cfo') return a.amount >= highValueLimit;
+  return a.type === 'vendorInvoice';
+}
+
 /** Order of approval types in the heatmap. */
 export const APPROVAL_TYPES: readonly ApprovalType[] = [
   'vendorInvoice',

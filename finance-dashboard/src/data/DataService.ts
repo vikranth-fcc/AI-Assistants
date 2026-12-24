@@ -14,6 +14,7 @@ import type {
   EntityResults,
   HeldInvoice,
   InvoiceCycleMonth,
+  NewActivityEntry,
   OverdueCustomer,
   OverdueVendor,
   PaymentRun,
@@ -57,7 +58,24 @@ export interface DataService {
   getBudgets(q: Scope): Promise<DepartmentBudget[]>;
 
   getEmails(role: Role): Promise<EmailItem[]>;
+  /** Newest first. */
   getActivity(): Promise<ActivityEntry[]>;
+  /** Adds an entry. The service sets the ID, the time and the signed-in user. */
+  recordActivity(entry: NewActivityEntry): Promise<void>;
 
+  /**
+   * Makes a confirmed change and logs the result. Refuses anything that is not a ConfirmedAction,
+   * and an action that has already run. Checks the action again over its own data.
+   */
   runAction(a: ConfirmedAction): Promise<ActionResult>;
+
+  /** Sample data only. A live service never has it: D365 steps and sent emails cannot be undone. */
+  readonly sampleUndo?: SampleUndo;
+}
+
+export interface SampleUndo {
+  /** True when there is a change to undo. */
+  canUndo(): boolean;
+  /** Undoes the latest change that can be undone, and logs it. */
+  undoLast(role: Role): Promise<ActionResult>;
 }

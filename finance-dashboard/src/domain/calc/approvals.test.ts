@@ -1,8 +1,12 @@
 import type { Approval } from '@/domain/types';
 import {
   approvalHeat,
+  approvalPath,
+  approvalSteps,
+  canActOn,
   isLate,
   needsCfo,
+  nextStep,
   summarizeApprovals,
   waitingFor,
   waitingGroup,
@@ -89,5 +93,51 @@ describe('approvalHeat', () => {
 
   it('has no rows for no items', () => {
     expect(approvalHeat([])).toEqual([]);
+  });
+});
+
+describe('approval path', () => {
+  it('adds the CFO at or above the limit', () => {
+    expect(approvalPath(18_400, 'ap', 50_000)).toEqual(['ap', 'fm']);
+    expect(approvalPath(72_500, 'ap', 50_000)).toEqual(['ap', 'fm', 'cfo']);
+    expect(approvalPath(50_000, 'fm', 50_000)).toEqual(['ap', 'fm', 'cfo']);
+  });
+
+  it('keeps the CFO step for an order already with the CFO after the limit rises', () => {
+    expect(approvalPath(64_000, 'cfo', 100_000)).toEqual(['ap', 'fm', 'cfo']);
+  });
+
+  it('gives the next step, or null at the last one', () => {
+    expect(nextStep(72_500, 'ap', 50_000)).toBe('fm');
+    expect(nextStep(72_500, 'fm', 50_000)).toBe('cfo');
+    expect(nextStep(72_500, 'cfo', 50_000)).toBeNull();
+    expect(nextStep(18_400, 'fm', 50_000)).toBeNull();
+  });
+
+  it('marks steps before the current one approved and later ones next', () => {
+    expect(approvalSteps(72_500, 'fm', 50_000)).toEqual([
+      { role: 'ap', status: 'approved' },
+      { role: 'fm', status: 'waiting' },
+      { role: 'cfo', status: 'next' },
+    ]);
+  });
+});
+
+describe('canActOn', () => {
+  it('lets a role act on an order only at its step', () => {
+    const po = item('PO', 18_400, 1, 'ap');
+    expect(canActOn('ap', po, 50_000)).toBe(true);
+    expect(canActOn('cfo', po, 50_000)).toBe(false);
+  });
+
+  it('follows who sees other approvals', () => {
+    const small = item('J', 10_000, 1);
+    const large = item('J', 60_000, 1);
+    const invoice: Approval = { ...small, type: 'vendorInvoice' };
+    expect(canActOn('fm', small, 50_000)).toBe(true);
+    expect(canActOn('cfo', small, 50_000)).toBe(false);
+    expect(canActOn('cfo', large, 50_000)).toBe(true);
+    expect(canActOn('ap', small, 50_000)).toBe(false);
+    expect(canActOn('ap', invoice, 50_000)).toBe(true);
   });
 });
