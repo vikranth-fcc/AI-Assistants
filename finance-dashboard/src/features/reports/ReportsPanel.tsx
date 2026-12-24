@@ -45,7 +45,9 @@ export function ReportsPanel({ role, scope, entities, settings, status, index }:
                   type="button"
                   className="fd-reports__pin fd-touch"
                   aria-pressed={r.pinned}
-                  aria-label={t('reports.pinReport', { report: t(`reports.names.${r.id}`) })}
+                  aria-label={t(r.pinned ? 'reports.pinnedReport' : 'reports.pinReport', {
+                    report: t(`reports.names.${r.id}`),
+                  })}
                   onClick={() => {
                     toggle(role, r.id, list);
                   }}

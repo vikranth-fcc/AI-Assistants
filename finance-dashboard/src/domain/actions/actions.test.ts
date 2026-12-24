@@ -1,6 +1,7 @@
 // The action pattern over sample data: checks, changes, refusals, the log and undo.
 // Scenario IDs (T01 and so on) are from docs/08-test-plan.md.
 import { SampleDataService } from '@/data/sample/SampleDataService';
+import { createSampleData } from '@/data/sample';
 import type { ActionSource, Approval, ConfirmedAction, Role } from '@/domain/types';
 import { createConfirmedAction } from './confirmation';
 import { decisionInput } from './decide';
@@ -135,7 +136,7 @@ describe('purchase order approvals', () => {
 
   it('keeps the CFO step for an order already with the CFO when the limit rises', () => {
     const data = {
-      userContext: { displayName: 'X', roles: [], entities: [] },
+      userContext: { displayName: 'X', roles: ['cfo'], entities: ['KW'] },
       settings: { highValueLimit: 1_000_000 },
       approvals: [
         {
@@ -152,6 +153,9 @@ describe('purchase order approvals', () => {
       ],
       heldInvoices: [],
       closeTasks: [],
+      contacts: [],
+      overdueCustomers: [],
+      cashForecasts: [],
     } as unknown as Parameters<typeof evaluateAction>[3];
     const result = evaluateAction(
       'approve',
@@ -360,7 +364,63 @@ describe('invoices on hold', () => {
   });
 });
 
+describe('the roles and entities the user holds', () => {
+  const evaluate = async (role: Role, type: string, input: unknown) => {
+    const data = await loadActionData(service());
+    return evaluateAction(type, role, input, {
+      ...data,
+      userContext: { ...data.userContext, roles: ['ap'], entities: ['KW'] },
+    });
+  };
+  const decision = async (id: string) => {
+    const item = await approval(service(), id);
+    if (!item) throw new Error(`No ${id} in the sample`);
+    return decisionInput(item, '');
+  };
+
+  it('refuses a role the user does not hold', async () => {
+    expect(await evaluate('cfo', 'approve', await decision('PO-7748'))).toMatchObject({
+      allowed: false,
+      reason: 'You do not have the role this change needs.',
+    });
+  });
+
+  it('refuses a record in an entity the user cannot see, and allows one they can', async () => {
+    // PO-7759 is in Saudi Arabia, PO-7755 in Kuwait. Both wait for the AP Manager.
+    expect(await evaluate('ap', 'approve', await decision('PO-7759'))).toMatchObject({
+      allowed: false,
+    });
+    expect(await evaluate('ap', 'approve', await decision('PO-7755'))).toMatchObject({
+      allowed: true,
+    });
+    expect(await evaluate('ap', 'releaseInvoice', { id: 'PV-20971' })).toMatchObject({
+      allowed: false,
+    });
+  });
+
+  it('the service refuses it too, and changes nothing', async () => {
+    const data = createSampleData();
+    data.userContext = { ...data.userContext, roles: ['fm'] };
+    const s = new SampleDataService(data, () => NOW);
+    const before = await s.getApprovals(ALL);
+    expect(await s.runAction(await confirmedApprove(s, 'ap', 'PO-7759'))).toEqual({
+      status: 'refused',
+      reason: 'You do not have the role this change needs.',
+    });
+    expect(await s.getApprovals(ALL)).toEqual(before);
+  });
+});
+
 describe('close tasks', () => {
+  it.each(['ap', 'cfo'] as const)('refuses the %s role: Finance Manager only', async (role) => {
+    const s = service();
+    const task = (await s.getCloseTasks()).find((c) => !c.done && c.name !== 'Consolidation');
+    expect(await act(s, role, 'completeCloseTask', { id: task?.id })).toEqual({
+      status: 'refused',
+      reason: 'Only the Finance Manager marks close tasks as done.',
+    });
+  });
+
   it('T12: Consolidation is refused while other tasks are open', async () => {
     const s = service();
     const consolidation = (await s.getCloseTasks()).find((c) => c.name === 'Consolidation');

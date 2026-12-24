@@ -131,9 +131,9 @@ test('a logo in the brand goes on the cover', async ({ page }) => {
 test('a pinned report is still pinned after a reload', async ({ page }) => {
   await page.goto('/#role=ap');
   const reports = page.getByRole('region', { name: 'Reports' });
-  await reports.getByRole('button', { name: 'Pin Vendor list' }).click();
+  await reports.getByRole('button', { name: 'Pin: Vendor list' }).click();
   await page.reload();
-  await expect(reports.getByRole('button', { name: 'Pin Vendor list' })).toHaveAttribute(
+  await expect(reports.getByRole('button', { name: 'Pinned: Vendor list' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

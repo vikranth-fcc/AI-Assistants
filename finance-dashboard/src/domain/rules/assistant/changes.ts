@@ -351,6 +351,7 @@ export const CHANGE_COMMANDS: readonly Command[] = [
       'Close the consolidation task',
       'Mark Consolidation as done',
     ],
+    exampleRole: 'fm',
     handle: completeTask,
   },
   {

@@ -6,6 +6,15 @@
 }
 html {
   color-scheme: light;
+  /* A control reached with Tab scrolls clear of the header, which takes up to two rows, and
+     of the assistant button. */
+  scroll-padding-block: 140px 84px;
+}
+/* Three rows, until the header stops being sticky on a phone. */
+@media (max-width: 720px) {
+  html {
+    scroll-padding-block-start: 184px;
+  }
 }
 body {
   margin: 0;

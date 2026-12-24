@@ -89,9 +89,9 @@ describe('reports section', () => {
   it('moves a report up when it is pinned, keeps focus, and remembers it', async () => {
     const { user, panel, storage } = await show('ap');
     expect(names(panel).indexOf('Vendor list')).toBe(8);
-    await user.click(panel.getByRole('button', { name: 'Pin Vendor list' }));
+    await user.click(panel.getByRole('button', { name: 'Pin: Vendor list' }));
     expect(names(panel).indexOf('Vendor list')).toBe(6);
-    const pin = panel.getByRole('button', { name: 'Pin Vendor list' });
+    const pin = panel.getByRole('button', { name: 'Pinned: Vendor list' });
     expect(pin).toHaveAttribute('aria-pressed', 'true');
     expect(pin).toHaveFocus();
     expect(storage.store.get(PINS_KEY)).toContain('vendorList');
@@ -111,7 +111,7 @@ describe('reports section', () => {
       throw new Error('full');
     };
     const { user, panel } = await show('ap', storage);
-    await user.click(panel.getByRole('button', { name: 'Pin Vendor list' }));
+    await user.click(panel.getByRole('button', { name: 'Pin: Vendor list' }));
     expect(panel.getByRole('status')).toHaveTextContent('could not be saved');
   });
 

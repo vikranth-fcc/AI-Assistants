@@ -1,5 +1,5 @@
 // Every change goes through here: blocked actions first, then the action's own check.
-import type { Role } from '@/domain/types';
+import type { EntityCode, Role } from '@/domain/types';
 import { t } from '@/i18n';
 import { blockedReason } from './blocked';
 import { completeCloseTask } from './closeTasks';
@@ -74,8 +74,26 @@ export type Evaluation =
     };
 
 /**
- * Checks a proposed change over the given data: blocked actions, unknown actions and bad input
- * are refused; then the action's own check runs. Pure: it changes nothing.
+ * The data without records of legal entities the user cannot see, so an action on one is refused
+ * as if it did not exist. Dispute holds stay: one the user cannot see still pauses reminders.
+ */
+function visibleData(data: ActionData): ActionData {
+  const visible = (row: { readonly entity: EntityCode }) =>
+    data.userContext.entities.includes(row.entity);
+  return {
+    ...data,
+    approvals: data.approvals.filter(visible),
+    heldInvoices: data.heldInvoices.filter(visible),
+    contacts: data.contacts.filter(visible),
+    overdueCustomers: data.overdueCustomers.filter(visible),
+    cashForecasts: data.cashForecasts.filter(visible),
+  };
+}
+
+/**
+ * Checks a proposed change over the given data: blocked actions, unknown actions, a role the user
+ * does not hold and bad input are refused; then the action's own check runs. Pure: it changes
+ * nothing. In live use D365 also enforces access.
  */
 export function evaluateAction(
   type: string,
@@ -91,7 +109,10 @@ export function evaluateAction(
   }
   const action = ACTIONS[type];
   const target = action.target(input) ?? fallbackTarget;
-  const result = action.evaluate(input, { role, data });
+  if (!data.userContext.roles.includes(role)) {
+    return { allowed: false, target, reason: t('actions.roleNotHeld') };
+  }
+  const result = action.evaluate(input, { role, data: visibleData(data) });
   return 'reason' in result
     ? { allowed: false, target, reason: result.reason }
     : { allowed: true, target, summary: result.summary, undoable: action.undoable };
@@ -115,7 +136,7 @@ export function applyAction(type: string, role: Role, input: unknown, state: Act
   return {
     status: 'done',
     target: evaluation.target,
-    changes: action.apply(input, { role, data: state }, state),
+    changes: action.apply(input, { role, data: visibleData(state) }, state),
     undoable: evaluation.undoable,
   };
 }

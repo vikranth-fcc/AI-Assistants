@@ -162,7 +162,7 @@ test('T08: AP tries to release PV-20960 and is refused as a possible duplicate',
 
 test('T12: Consolidation cannot be marked done while other tasks are open', async ({ page }) => {
   await open(page, 'fm');
-  await page.getByRole('button', { name: 'Mark Consolidation as done' }).click();
+  await page.getByRole('button', { name: 'Mark done: Consolidation' }).click();
   await expect(dialog(page).getByRole('alert')).toHaveText(
     'Consolidation has to wait until the other close tasks are done.',
   );
@@ -243,4 +243,33 @@ test('refusals are logged, and Undo puts the sample data back', async ({ page })
       'Refused: PV-20960 may be a duplicate, so it cannot be released here. Compare it with the earlier invoice from Northwind Cloud Hosting in D365.',
     ],
   ]);
+});
+
+for (const way of ['Escape', 'Close'] as const) {
+  test(`focus goes to the panel heading when the approved order has moved on: ${way}`, async ({
+    page,
+  }) => {
+    await open(page, 'ap');
+    await openOrder(page, 'PO-7759');
+    await dialog(page).getByRole('button', { name: 'Approve' }).click();
+    await dialog(page).getByRole('button', { name: 'Confirm' }).click();
+    await expect(dialog(page).getByText(/Done in the sample data/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /PO-7759/, includeHidden: true })).toHaveCount(1);
+    if (way === 'Escape') await page.keyboard.press('Escape');
+    else await dialog(page).getByRole('button', { name: 'Close' }).last().click();
+    await expect(dialog(page)).toBeHidden();
+    await expect(
+      orders(page).getByRole('heading', { name: 'Purchase order approvals' }),
+    ).toBeFocused();
+  });
+}
+
+test('focus stays on the page after a close task is marked done', async ({ page }) => {
+  await open(page, 'fm');
+  await page.getByRole('button', { name: 'Mark done: Expense allocation, UAE' }).click();
+  await dialog(page).getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByRole('button', { name: /Expense allocation/ })).toHaveCount(0);
+  await page.waitForTimeout(500);
+  if (await dialog(page).isVisible()) await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 });

@@ -76,6 +76,7 @@ A draft must never invent a payment date, commitment, amount or admission of fau
 **Needs confirmation:** approve, reject, mark a close task done, draft a journal, send a payment reminder, message a buyer, release an invoice to approval, change the high-value limit.
 
 - "Do not approve PO-7731" must never prepare an approval.
+- Only the Finance Manager can mark a close task done.
 - Consolidation cannot be marked done while other close tasks are open.
 - A reminder is refused while the customer has a dispute hold.
 - A drafted journal stays a draft. A person posts it in D365.

@@ -200,3 +200,45 @@ test('panels rise in when motion is allowed', async ({ page }) => {
   expect(names.length).toBeGreaterThan(0);
   expect(names.every((n) => n === 'fd-rise')).toBe(true);
 });
+
+for (const width of [360, 600, 768, 1280]) {
+  for (const role of ['fm', 'ap', 'cfo']) {
+    test(`no focused control is hidden behind the header or the assistant button: ${role} at ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 720 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/#role=${role}`);
+      await expect(page.locator('main .fd-chart__canvas[data-ready="true"]').first()).toBeVisible();
+      const hidden: string[] = [];
+      let checked = 0;
+      for (const key of ['Tab', 'Shift+Tab']) {
+        for (let i = 0; i < 60; i++) {
+          await page.keyboard.press(key);
+          const found = await page.evaluate(() => {
+            const el = document.activeElement;
+            if (!el?.closest('main')) return null;
+            const box = el.getBoundingClientRect();
+            const covers = [...document.querySelectorAll('.fd-header, .fd-chat-launcher')].filter(
+              (c) => {
+                const over = c.getBoundingClientRect();
+                return (
+                  over.top < box.bottom - 1 &&
+                  over.bottom > box.top + 1 &&
+                  over.left < box.right - 1 &&
+                  over.right > box.left + 1
+                );
+              },
+            );
+            return { name: el.textContent.slice(0, 40), covered: covers.length > 0 };
+          });
+          if (!found) continue;
+          checked++;
+          if (found.covered) hidden.push(`${key}: ${found.name}`);
+        }
+      }
+      expect(checked).toBeGreaterThan(40);
+      expect(hidden).toEqual([]);
+    });
+  }
+}

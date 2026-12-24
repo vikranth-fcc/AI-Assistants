@@ -7,7 +7,7 @@ import {
   OverlayDrawer,
   useRestoreFocusSource,
 } from '@fluentui/react-components';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { t } from '@/i18n';
 import './Drawer.css';
 
@@ -24,10 +24,25 @@ interface DrawerProps {
 /**
  * A panel that slides in on the side where text ends. It keeps focus inside while open, closes
  * with Escape, and returns focus to the control that opened it (mark that control with
- * `useDrawerOpener`).
+ * `useDrawerOpener`). If that control is gone, for example an order that was just approved, focus
+ * goes to the heading of the section it was in.
  */
 export function Drawer({ open, onClose, title, children, footer, size = 'medium' }: DrawerProps) {
   const restoreFocus = useRestoreFocusSource();
+  // Runs before the drawer takes focus, so the active element is still the opener.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement;
+    const heading = opener?.closest('section')?.querySelector<HTMLElement>('h1, h2') ?? null;
+    return () => {
+      // After React has removed what is going away.
+      window.setTimeout(() => {
+        if (opener?.isConnected === true || heading?.isConnected !== true) return;
+        heading.tabIndex = -1;
+        heading.focus();
+      });
+    };
+  }, [open]);
   return (
     <OverlayDrawer
       {...restoreFocus}

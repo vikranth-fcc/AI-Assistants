@@ -44,7 +44,24 @@ The app runs on ordinary programming. AI is **off by default** and allowed in on
 
 Steps 1 to 11 need no D365 or Power Platform access. They use sample data only.
 
-## Install and start
+## Run, test and build the app
+
+You need Node.js (LTS version). The browser tests also need Google Chrome. Run these in the `finance-dashboard` folder:
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Installs the packages. Do this first |
+| `npm run dev` | Starts the app at http://localhost:5173 with sample data |
+| `npm run lint` | Checks the code rules, including who may import `src/ai` |
+| `npm run typecheck` | Checks the types |
+| `npm test` | Runs the unit tests |
+| `npm run test:e2e` | Runs the browser tests. It starts the app if it is not running |
+| `npm run build` | Builds the app into `dist` |
+| `npx vite preview` | Shows the built app |
+
+Add `#role=fm`, `#role=ap` or `#role=cfo` to the address to open a role's screen. Changes made in the app are to sample data only, and are lost when the page is refreshed.
+
+## Install Claude Code and start
 
 Windows PowerShell:
 

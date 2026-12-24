@@ -12,7 +12,7 @@
 - Keep `D365` and `PowerPoint` as they are.
 - Arabic has six plural forms. The key says which numbers a form is for.
 
-There are 189 texts from Microsoft and 952 to review, plus 717 words the assistant understands.
+There are 189 texts from Microsoft and 955 to review, plus 717 words the assistant understands.
 
 ## Questions for the reviewer
 
@@ -500,6 +500,7 @@ There are 189 texts from Microsoft and 952 to review, plus 717 words the assista
 | `actions.blocked.journal` | Journals are posted in D365, not in this app. | يتم ترحيل دفاتر اليومية في D365، وليس في هذا التطبيق. | Review | |
 | `actions.blocked.period` | Periods are opened and closed in D365, not in this app. | يتم فتح الفترات وإقفالها في D365، وليس في هذا التطبيق. | Review | |
 | `actions.unknown` | This app cannot make that change. | لا يمكن لهذا التطبيق إجراء هذا التغيير. | Review | |
+| `actions.roleNotHeld` | You do not have the role this change needs. | ليس لديك الدور المطلوب لهذا التغيير. | Review | |
 | `actions.invalid` | The details of this change are not complete, so nothing was changed. | تفاصيل هذا التغيير غير مكتملة، لذلك لم يتغير شيء. | Review | |
 | `actions.noData` | The latest data could not be read, so nothing was changed. Try again. | تعذرت قراءة أحدث البيانات، لذلك لم يتغير شيء. حاول مرة أخرى. | Review | |
 | `actions.notConfirmed` | This change was not confirmed, so nothing was changed. | لم يتم تأكيد هذا التغيير، لذلك لم يتغير شيء. | Review | |
@@ -540,6 +541,7 @@ There are 189 texts from Microsoft and 952 to review, plus 717 words the assista
 | `actions.message.log` | Message to {buyer} | رسالة إلى {buyer} | Review | |
 | `actions.close.title` | Mark {task} as done | وضع علامة "تم" على {task} | Review | |
 | `actions.close.gone` | That close task no longer exists. | لم تعد مهمة الإقفال هذه موجودة. | Review | |
+| `actions.close.fmOnly` | Only the Finance Manager marks close tasks as done. | يضع مدير الإدارة المالية وحده علامة "تم" على مهام الإقفال. | Review | |
 | `actions.close.alreadyDone` | {task} is already done. | {task}: تم إنجازها من قبل. | Review | |
 | `actions.close.consolidationWaits` | Consolidation has to wait until the other close tasks are done. | يجب أن ينتظر التوحيد حتى تُنجز مهام الإقفال الأخرى. | Review | |
 | `actions.close.result` | The task is marked as done | توضع علامة "تم" على المهمة | Review | |
@@ -680,7 +682,7 @@ There are 189 texts from Microsoft and 952 to review, plus 717 words the assista
 | Key | English | Arabic | Source | Correction |
 |---|---|---|---|---|
 | `close.markDone` | Mark done | تم الإنجاز | Review | |
-| `close.markTask` | Mark {task} as done | وضع علامة "تم" على {task} | Review | |
+| `close.markTask` | Mark done: {task} | تم الإنجاز: {task} | Review | |
 | `close.drawerTitle` | Close task: {task} | مهمة إقفال: {task} | Review | |
 
 ### Invoices on hold
@@ -919,7 +921,8 @@ There are 189 texts from Microsoft and 952 to review, plus 717 words the assista
 | `reports.empty` | No reports are set up for this role. | لا توجد تقارير معدّة لهذا الدور. | Review | |
 | `reports.pin` | Pin | تثبيت | Microsoft `FormRunConfiguration:Pin` | |
 | `reports.pinned` | Pinned | مثبت | Review | |
-| `reports.pinReport` | Pin {report} | تثبيت {report} | Review | |
+| `reports.pinReport` | Pin: {report} | تثبيت: {report} | Review | |
+| `reports.pinnedReport` | Pinned: {report} | مثبت: {report} | Review | |
 | `reports.notSaved` | Your pins could not be saved on this device. They stay until you close the page. | تعذر حفظ التثبيت على هذا الجهاز. يبقى حتى تغلق الصفحة. | Review | |
 | `reports.preview` | Preview | معاينة | Microsoft `SalesAndMarketing:Preview` | |
 | `reports.basisPeriod` | KWD thousands, {period} | بآلاف الدنانير الكويتية، {period} | Review | |

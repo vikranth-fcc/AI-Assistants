@@ -27,6 +27,7 @@ export const completeCloseTask: ActionDefinition<CloseTaskInput> = {
   },
   target: (input) => input.id,
   check(input, ctx) {
+    if (ctx.role !== 'fm') return t('actions.close.fmOnly');
     const task = ctx.data.closeTasks.find((c) => c.id === input.id);
     if (!task) return t('actions.close.gone');
     if (task.done) return t('actions.close.alreadyDone', { task: task.name });
