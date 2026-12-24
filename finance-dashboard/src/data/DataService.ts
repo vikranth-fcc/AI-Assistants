@@ -27,6 +27,7 @@ import type {
   PromiseToPay,
   PurchaseOrderDetail,
   Role,
+  RoleReport,
   Scope,
   Settings,
   UserContext,
@@ -71,6 +72,8 @@ export interface DataService {
   getFollowUpTasks(): Promise<FollowUpTask[]>;
   /** Emails that were replied to or finished. */
   getEmailOutcomes(): Promise<EmailOutcome[]>;
+  /** The role's reports, in the order to list them. */
+  getReports(role: Role): Promise<RoleReport[]>;
   /** Newest first. */
   getActivity(): Promise<ActivityEntry[]>;
   /** Adds an entry. The service sets the ID, the time and the signed-in user. */

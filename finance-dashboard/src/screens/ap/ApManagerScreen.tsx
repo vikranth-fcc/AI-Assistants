@@ -10,6 +10,7 @@ import { holdsByReason } from '@/domain/calc/payables';
 import { PurchaseOrderPanel } from '@/features/approvals/PurchaseOrderPanel';
 import { HeldInvoicesPanel } from '@/features/invoices/HeldInvoicesPanel';
 import { EmailsPanel } from '@/features/emails/EmailsPanel';
+import { ReportsPanel } from '@/features/reports/ReportsPanel';
 import { t, tPlural } from '@/i18n';
 import { formatDate, formatDays, formatMoney, formatNumber, formatPercent } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
@@ -280,7 +281,14 @@ export function ApManagerScreen({ scope, entities, settings, status }: ScreenPro
           </SectionContent>
         </Panel>
         <Placeholder title={t('screen.assistant')} index={8} />
-        <Placeholder title={t('screen.reports')} index={9} />
+        <ReportsPanel
+          role="ap"
+          scope={scope}
+          entities={entities}
+          settings={settings}
+          status={status}
+          index={9}
+        />
       </PanelGrid>
     </>
   );

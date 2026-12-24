@@ -16,6 +16,9 @@ export interface Brand {
 
 export type FontName = 'Red Hat Text' | 'Figtree' | 'IBM Plex Sans';
 
+/** Slides use a font that comes with PowerPoint: the brand fonts are not on every reader's computer. */
+export const SLIDE_FONT = 'Calibri';
+
 export const BRAND_ORDER: readonly BrandId[] = ['client', 'company', 'default'];
 
 export const BRANDS: Readonly<Record<BrandId, Brand>> = {

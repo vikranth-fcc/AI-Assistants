@@ -28,8 +28,10 @@ interface ChartProps {
   readonly empty?: string | null;
   readonly legend?: readonly LegendItem[];
   /** The headline area has its own tint, so its charts use their own colours. */
-  readonly surface?: 'panel' | 'hero';
+  readonly surface?: 'panel' | 'hero' | 'slide';
   readonly height: number;
+  /** Fills its container, without the key and the table button. The container offers the table. */
+  readonly fill?: boolean;
   /** A small chart, such as a trend line in a key figure. */
   readonly small?: boolean;
   /** Called with the bar or point the user selected. */
@@ -48,6 +50,7 @@ export function Chart({
   legend = [],
   surface = 'panel',
   height,
+  fill = false,
   small = false,
   onSelect,
 }: ChartProps) {
@@ -57,7 +60,8 @@ export function Chart({
   const [width, setWidth] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const tableId = useId();
-  const colours = surface === 'hero' ? theme.hero.chart : theme.chart;
+  const colours =
+    surface === 'panel' ? theme.chart : surface === 'hero' ? theme.hero.chart : theme.slide.chart;
 
   useEffect(() => {
     const el = box.current;
@@ -88,8 +92,8 @@ export function Chart({
   const hasData = empty === null;
 
   return (
-    <div ref={box} className="fd-chart" data-small={small} data-surface={surface}>
-      {(legend.length > 0 || hasData) && (
+    <div ref={box} className="fd-chart" data-small={small} data-surface={surface} data-fill={fill}>
+      {!fill && (legend.length > 0 || hasData) && (
         <div className="fd-chart__bar">
           {legend.length > 0 && hasData && (
             <ul className="fd-chart__legend" aria-label={t('charts.legend')}>
@@ -128,7 +132,7 @@ export function Chart({
           figures={build}
           // Without ResizeObserver (as in tests) the size is never measured, so draw anyway.
           measured={width > 0 || typeof ResizeObserver === 'undefined'}
-          height={height}
+          height={fill ? '100%' : height}
           hidden={showTable}
           onSelect={onSelect}
         />
@@ -137,7 +141,7 @@ export function Chart({
           {empty}
         </p>
       )}
-      {hasData && (
+      {!fill && hasData && (
         <div id={tableId} className="fd-chart__table" hidden={!showTable}>
           {showTable && table}
         </div>
@@ -153,7 +157,7 @@ interface CanvasProps {
   readonly figures: unknown;
   /** False until the chart's width is known, so the first draw is not redone at once. */
   readonly measured: boolean;
-  readonly height: number;
+  readonly height: number | '100%';
   readonly hidden: boolean;
   readonly onSelect: ((dataIndex: number) => void) | undefined;
 }

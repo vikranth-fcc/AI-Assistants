@@ -108,6 +108,25 @@ export interface BridgeStep {
   readonly to: number;
 }
 
+export interface FloatingBar {
+  /** Invisible part that lifts the bar off zero. */
+  readonly base: number;
+  readonly above: number;
+  readonly below: number;
+}
+
+/**
+ * Splits a bar between two running totals for a stacked chart, which stacks amounts above and
+ * below zero separately. A bar that crosses zero has a part on each side.
+ */
+export function floatingBar(from: number, to: number): FloatingBar {
+  const low = Math.min(from, to);
+  const high = Math.max(from, to);
+  if (low >= 0) return { base: low, above: high - low, below: 0 };
+  if (high <= 0) return { base: high, above: 0, below: low - high };
+  return { base: 0, above: high, below: low };
+}
+
 /** Budget net profit, the effect of each line, then actual net profit, as a running total. */
 export function profitBridge(r: PeriodResults): BridgeStep[] {
   const budget = netProfit(r.budget);

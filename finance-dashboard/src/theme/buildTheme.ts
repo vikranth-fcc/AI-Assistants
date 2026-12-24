@@ -68,6 +68,16 @@ export interface ChartColours {
   readonly ageing: readonly string[];
 }
 
+export interface SlideColours {
+  /** The cover's background, and its text. */
+  readonly brand: string;
+  readonly onBrand: string;
+  /** Slide titles, in the brand colour, on the white slide. */
+  readonly title: string;
+  /** Text, lines and chart marks on the white slide. */
+  readonly chart: ChartColours;
+}
+
 export interface ThemeTokens {
   readonly mode: Mode;
   readonly font: FontName;
@@ -102,8 +112,8 @@ export interface ThemeTokens {
     readonly chart: ChartColours;
   };
   readonly chart: ChartColours;
-  /** Presentations use the brand colours, never the personal palette. */
-  readonly slide: { readonly brand: string; readonly onBrand: string };
+  /** Presentations use the brand colours, never the personal palette or dark mode. */
+  readonly slide: SlideColours;
 }
 
 /** Corrects `colour` until it reaches `ratio` against every background. */
@@ -236,6 +246,20 @@ export function buildTheme({ brand, palette, mode }: ThemeInput): ThemeTokens {
   const heroMute = fitAll(mix(heroStart, heroInk, 0.84), heroAll, TEXT_CONTRAST);
 
   const slideBrand = solidArea(brand.main);
+  const slidePage = BASE.light.panel;
+  const slideColours: SlideColours = {
+    brand: slideBrand,
+    onBrand: textOn(slideBrand),
+    title: fitAll(brand.main, [slidePage], TEXT_CONTRAST),
+    chart: chartColours(
+      slidePage,
+      [slidePage],
+      brand.accent,
+      BASE.light,
+      BASE.light.ink,
+      BASE.light.mute,
+    ),
+  };
 
   return {
     mode,
@@ -262,6 +286,6 @@ export function buildTheme({ brand, palette, mode }: ThemeInput): ThemeTokens {
       chart: chartColours(heroStart, heroAll, colours.accent, b, heroInk, heroMute),
     },
     chart: chartColours(b.panel, all, colours.accent, b, ink, mute),
-    slide: { brand: slideBrand, onBrand: textOn(slideBrand) },
+    slide: slideColours,
   };
 }

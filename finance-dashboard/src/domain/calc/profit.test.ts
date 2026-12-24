@@ -1,6 +1,7 @@
 import type { EntityResults, ProfitLines } from '@/domain/types';
 import {
   againstBudget,
+  floatingBar,
   grossMargin,
   lastQuarterActual,
   marginPoints,
@@ -132,5 +133,18 @@ describe('profitBridge', () => {
   it('ends where actual profit is', () => {
     const steps = profitBridge({ actual: lines(5, 9, 1, 2), budget: lines(7, 3, 4, 1) });
     expect(steps[4]?.to).toBe(steps[5]?.to);
+  });
+});
+
+describe('floatingBar', () => {
+  it.each([
+    ['above zero, going up', 10, 30, { base: 10, above: 20, below: 0 }],
+    ['above zero, going down', 30, 10, { base: 10, above: 20, below: 0 }],
+    ['below zero', -10, -30, { base: -10, above: 0, below: -20 }],
+    ['down through zero', 20, -5, { base: 0, above: 20, below: -5 }],
+    ['up through zero', -5, 20, { base: 0, above: 20, below: -5 }],
+    ['no change', 10, 10, { base: 10, above: 0, below: 0 }],
+  ])('%s', (_, from, to, bar) => {
+    expect(floatingBar(from, to)).toEqual(bar);
   });
 });

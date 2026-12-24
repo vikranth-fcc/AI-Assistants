@@ -1,6 +1,9 @@
 .fd-chart {
   min-inline-size: 0;
 }
+.fd-chart[data-fill='true'] {
+  block-size: 100%;
+}
 .fd-chart__bar {
   display: flex;
   flex-wrap: wrap;

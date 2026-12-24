@@ -10,6 +10,7 @@ import { Panel, PanelGrid } from '@/components/Panel';
 import { StatusTag } from '@/components/StatusTag';
 import type { BudgetStatus } from '@/domain/calc/budget';
 import { EmailsPanel } from '@/features/emails/EmailsPanel';
+import { ReportsPanel } from '@/features/reports/ReportsPanel';
 import { t, tPlural } from '@/i18n';
 import { formatMoney, formatMonth, formatPercent, formatThousands } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
@@ -325,7 +326,14 @@ export function FinanceManagerScreen({ scope, entities, settings, status }: Scre
           </SectionContent>
         </Panel>
         <Placeholder title={t('screen.assistant')} index={7} />
-        <Placeholder title={t('screen.reports')} index={8} />
+        <ReportsPanel
+          role="fm"
+          scope={scope}
+          entities={entities}
+          settings={settings}
+          status={status}
+          index={8}
+        />
       </PanelGrid>
     </>
   );

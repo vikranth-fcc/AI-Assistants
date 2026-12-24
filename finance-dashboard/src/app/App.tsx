@@ -4,6 +4,7 @@ import type { DataService } from '@/data/DataService';
 import { SampleDataService } from '@/data/sample/SampleDataService';
 import { AppearanceProvider } from '@/features/appearance/AppearanceProvider';
 import { useAppearance } from '@/features/appearance/appearanceContext';
+import { PinnedReportsProvider } from '@/features/reports/PinnedReportsProvider';
 import { fluentTheme } from '@/theme/fluent';
 import { DataServiceContext } from './dataServiceContext';
 import { Shell } from './Shell';
@@ -19,7 +20,9 @@ export function App({ service, storage }: AppProps) {
   return (
     <DataServiceContext.Provider value={service ?? sample}>
       <AppearanceProvider {...(storage ? { storage } : {})}>
-        <ThemedApp />
+        <PinnedReportsProvider {...(storage ? { storage } : {})}>
+          <ThemedApp />
+        </PinnedReportsProvider>
       </AppearanceProvider>
     </DataServiceContext.Provider>
   );

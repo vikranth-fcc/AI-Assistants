@@ -69,6 +69,7 @@ describe.each(cases)('$label', ({ brand, palette, mode }) => {
 
   it('slide text on the brand colour reaches 4.5:1', () => {
     expect(contrast(t.slide.onBrand, t.slide.brand)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+    expect(contrast(t.slide.title, t.slide.chart.background)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
   });
 });
 
@@ -87,6 +88,13 @@ describe('buildTheme', () => {
     expect(t.accent).toBe(emerald.accent);
     expect(t.slide.brand).toBe(BRANDS.company.main);
     expect(t.font).toBe('Figtree');
+  });
+
+  it('slides look the same in every palette and in dark mode', () => {
+    const plain = buildTheme({ brand: BRANDS.company, palette: null, mode: 'light' });
+    for (const palette of PALETTES)
+      for (const mode of MODES)
+        expect(buildTheme({ brand: BRANDS.company, palette, mode }).slide).toEqual(plain.slide);
   });
 
   it('good, warning and bad are the same in every brand and palette', () => {

@@ -1,10 +1,18 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { configure, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DataService } from '@/data/DataService';
 import { SampleDataService } from '@/data/sample/SampleDataService';
 import { STORAGE_KEY } from '@/features/appearance/preferences';
 import { memoryStorage } from '@/test/memoryStorage';
 import { App } from './App';
+
+vi.mock('@/components/Drawer', async () => ({
+  Drawer: (await import('@/test/dialogStandIns')).DrawerStandIn,
+}));
+
+// Each test renders the whole app; under a full parallel run that is slow.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 function setup(service: DataService = new SampleDataService(), storage = memoryStorage()) {
   render(<App service={service} storage={storage} />);

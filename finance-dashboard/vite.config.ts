@@ -8,6 +8,9 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // Loaded only when a presentation is made. Prepared at start, so that the first use does not
+  // make the dev server reload the page.
+  optimizeDeps: { include: ['pptxgenjs'] },
   server: { port: 5173, strictPort: true },
   build: {
     // ECharts is about 605 KB minified, in its own file that loads only when a chart is first

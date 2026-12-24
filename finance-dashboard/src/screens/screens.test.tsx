@@ -158,13 +158,11 @@ describe('role screens', () => {
     expect(within(emails).queryByText(/Dispute on invoice CINV-5521/)).not.toBeInTheDocument();
   });
 
-  it('labels the parts that come in later steps', async () => {
+  it('labels the part that comes in a later step', async () => {
     show(new SampleDataService(), 'ap');
     await screen.findByRole('main', { name: 'AP Manager' });
-    for (const title of ['Assistant', 'Reports']) {
-      expect(
-        within(panel(title)).getByText('This part is added in a later step.'),
-      ).toBeInTheDocument();
-    }
+    expect(
+      within(panel('Assistant')).getByText('This part is added in a later step.'),
+    ).toBeInTheDocument();
   });
 });

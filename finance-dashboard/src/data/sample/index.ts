@@ -23,6 +23,8 @@ import type {
   PrioritySender,
   PromiseToPay,
   PurchaseOrderDetail,
+  Role,
+  RoleReport,
   Settings,
   UserContext,
 } from '@/domain/types';
@@ -42,6 +44,7 @@ import { overdueCustomers, overdueVendors } from './overdueParties';
 import { paymentRuns } from './paymentRuns';
 import { paymentsDue } from './paymentsDue';
 import { purchaseOrders } from './purchaseOrders';
+import { reports } from './reports';
 import { results } from './results';
 import { settings } from './settings';
 import { userContext } from './userContext';
@@ -72,6 +75,7 @@ export interface SampleData {
   disputeHolds: DisputeHold[];
   followUpTasks: FollowUpTask[];
   emailOutcomes: EmailOutcome[];
+  reports: Record<Role, RoleReport[]>;
   activity: ActivityEntry[];
 }
 
@@ -103,6 +107,7 @@ export function createSampleData(): SampleData {
     disputeHolds: [],
     followUpTasks: [],
     emailOutcomes: [],
+    reports: { fm: [...reports.fm], ap: [...reports.ap], cfo: [...reports.cfo] },
     activity: [],
   });
 }

@@ -131,6 +131,9 @@ export class SampleDataService implements DataService {
   getEmailOutcomes() {
     return copy(this.data.emailOutcomes);
   }
+  getReports(role: Role) {
+    return copy(this.data.reports[role]);
+  }
   getActivity() {
     return copy([...this.data.activity].reverse());
   }

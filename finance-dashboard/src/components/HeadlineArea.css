@@ -9,6 +9,16 @@
     0 14px 40px var(--fd-shadow),
     inset 0 1px 0 var(--fd-edge);
 }
+.fd-hero__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px 24px;
+}
+.fd-hero__head > :first-child {
+  flex: 1 1 320px;
+}
 .fd-hero__title {
   margin: 0;
   font-size: clamp(28px, 3.6vw, 44px);

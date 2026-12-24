@@ -1,0 +1,183 @@
+/* The builder. Doubled class: wins over Fluent's own dialog styles. */
+.fd-deck.fd-deck {
+  inline-size: min(1180px, 96vw);
+  max-inline-size: none;
+  max-block-size: 94dvh;
+  padding: 24px;
+  overflow: auto;
+  background: var(--fd-panel);
+}
+.fd-deck__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-block-end: 18px;
+}
+.fd-deck__split {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 28px;
+}
+.fd-deck__options {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.fd-deck__options h3 {
+  font-size: 16px;
+  margin-block-start: 6px;
+}
+.fd-deck__sections {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fd-deck__sections li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  align-items: center;
+  border-block-end: 1px solid var(--fd-line);
+}
+.fd-deck__sections button {
+  min-inline-size: 44px;
+}
+.fd-deck__preview {
+  min-inline-size: 0;
+}
+.fd-deck__stage {
+  overflow: hidden;
+}
+.fd-deck__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 12px;
+}
+.fd-deck__notes {
+  margin-block-start: 12px;
+}
+.fd-deck__message {
+  min-block-size: 1.5em;
+  margin-block-start: 10px;
+}
+@media (max-width: 860px) {
+  .fd-deck.fd-deck {
+    inline-size: 100%;
+    max-block-size: 100dvh;
+    padding: 16px;
+    border-radius: 0;
+  }
+  .fd-deck__split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A slide. Every size inside is a share of its width, from layout.ts. */
+.fd-slide {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--fd-line);
+  background: var(--fd-slide-page);
+  color: var(--fd-slide-ink);
+}
+.fd-slide__title,
+.fd-slide__body,
+.fd-slide__footer,
+.fd-slide__logo {
+  position: absolute;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.fd-slide__title {
+  display: flex;
+  align-items: center;
+  color: var(--fd-slide-title);
+  font-weight: 700;
+}
+.fd-slide__title[data-cover='true'] {
+  align-items: flex-end;
+}
+.fd-slide__logo {
+  object-fit: contain;
+  object-position: 0 0;
+}
+.fd-slide__footer,
+.fd-slide__mute {
+  color: var(--fd-slide-mute);
+}
+.fd-slide__number,
+.fd-slide .fd-slide__end {
+  text-align: end;
+}
+.fd-slide__figure {
+  font-weight: 700;
+}
+.fd-slide__chart {
+  display: flex;
+  flex-direction: column;
+}
+.fd-slide__canvas {
+  flex: 1;
+  min-block-size: 0;
+}
+.fd-slide__key {
+  display: flex;
+  justify-content: center;
+  gap: 2em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fd-slide__key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.fd-slide__key span {
+  inline-size: 0.8em;
+  block-size: 0.8em;
+}
+.fd-slide__table {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.fd-slide__table th,
+.fd-slide__table td {
+  padding-block: 0;
+  border-block-end: 1px solid var(--fd-slide-line);
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+.fd-slide__table th {
+  color: var(--fd-slide-mute);
+  font-weight: 400;
+}
+
+/* The next slide comes from the end side, the previous one from the start side. */
+@keyframes fd-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes fd-slide-previous {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+.fd-deck__stage[data-direction='next'] .fd-slide {
+  animation: fd-slide-next 0.35s ease-out;
+}
+.fd-deck__stage[data-direction='previous'] .fd-slide {
+  animation: fd-slide-previous 0.35s ease-out;
+}
+
+/* The box lines up with its label in a 44 px row. */
+.fd-deck .fui-Checkbox__indicator {
+  align-self: center;
+}

@@ -9,9 +9,10 @@ import { KpiRow, KpiTile } from '@/components/KpiTile';
 import { Panel, PanelGrid } from '@/components/Panel';
 import { StatusTag } from '@/components/StatusTag';
 import { netProfit } from '@/domain/calc/profit';
-import type { Period } from '@/domain/types';
 import { PurchaseOrderPanel } from '@/features/approvals/PurchaseOrderPanel';
+import { CreatePresentation } from '@/features/deck/CreatePresentation';
 import { EmailsPanel } from '@/features/emails/EmailsPanel';
+import { ReportsPanel } from '@/features/reports/ReportsPanel';
 import { t } from '@/i18n';
 import { formatDays, formatMoney, formatMonth, formatPercent, formatPoints } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
@@ -20,7 +21,7 @@ import { PartyTable } from '../PartyTable';
 import { Placeholder } from '../Placeholder';
 import { SectionContent } from '../SectionContent';
 import { largestFirst } from '../sharedFigures';
-import { scopeName, type ScreenProps } from '../screenProps';
+import { periodName, scopeName, type ScreenProps } from '../screenProps';
 import { useSection } from '../useSection';
 import {
   bridge,
@@ -124,6 +125,14 @@ export function CfoScreen({ scope, entities, settings, status, onEntityChange }:
           <SectionContent state={headline}>
             {(h) => h.lowestSentence && <p>{renderSentence(h.lowestSentence)}</p>}
           </SectionContent>
+        }
+        action={
+          <CreatePresentation
+            scope={scope}
+            entities={entities}
+            settings={settings}
+            status={status}
+          />
         }
         main={
           <>
@@ -288,7 +297,14 @@ export function CfoScreen({ scope, entities, settings, status, onEntityChange }:
           </SectionContent>
         </Panel>
         <Placeholder title={t('screen.assistant')} index={8} />
-        <Placeholder title={t('screen.reports')} index={9} />
+        <ReportsPanel
+          role="cfo"
+          scope={scope}
+          entities={entities}
+          settings={settings}
+          status={status}
+          index={9}
+        />
       </PanelGrid>
     </>
   );
@@ -330,8 +346,3 @@ function MeasureTile({ index, label, measure, format, against }: MeasureTileProp
     />
   );
 }
-
-const periodName = (period: Period, month: string): string =>
-  period === 'month'
-    ? formatMonth(month)
-    : t('screen.cfo.yearToDate', { month: formatMonth(month) });

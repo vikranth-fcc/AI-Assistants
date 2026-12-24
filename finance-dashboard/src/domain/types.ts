@@ -290,6 +290,49 @@ export interface EmailOutcome {
   readonly linkedActionDone: boolean;
 }
 
+/* ---------- Reports ---------- */
+
+/**
+ * The reports the dashboard lists, by business name (docs/02-screens-and-kpis.md). Step 14 matches
+ * each one to the client's D365 menu item.
+ */
+export const REPORT_IDS = [
+  'trialBalance',
+  'vendorAgeing',
+  'customerAgeing',
+  'bankReconciliation',
+  'budgetVsActual',
+  'ledgerTransactions',
+  'vendorStatement',
+  'customerStatement',
+  'openVendorInvoices',
+  'paymentsDue',
+  'fixedAssetRegister',
+  'taxReport',
+  'invoiceMatchingDetails',
+  'paymentProposal',
+  'vendorTransactions',
+  'purchaseAccruals',
+  'vendorList',
+  'incomeStatement',
+  'balanceSheet',
+  'cashFlowStatement',
+  'resultsByEntity',
+  'cashFlowForecast',
+  'topOverdueCustomers',
+  'projectProfitability',
+  'capitalExpenditure',
+  'managementPack',
+] as const;
+export type ReportId = (typeof REPORT_IDS)[number];
+
+/** A report in a role's list. */
+export interface RoleReport {
+  readonly id: ReportId;
+  /** Pinned until the user chooses their own pins. */
+  readonly pinnedByDefault: boolean;
+}
+
 /* ---------- Settings and activity ---------- */
 
 export interface Targets {
