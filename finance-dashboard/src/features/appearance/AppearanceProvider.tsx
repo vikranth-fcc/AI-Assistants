@@ -4,6 +4,8 @@ import { buildTheme, type ModeChoice } from '@/theme/buildTheme';
 import { cssVariables } from '@/theme/cssVariables';
 import { DARK_QUERY, useMediaQuery } from '@/theme/media';
 import { PALETTES, type PaletteId } from '@/theme/palettes';
+import { t } from '@/i18n';
+import { directionOf, setLanguage, type Language } from '@/i18n/language';
 import { AppearanceContext, type Appearance } from './appearanceContext';
 import {
   editedBrand,
@@ -29,9 +31,13 @@ function deviceStorage(): Pick<Storage, 'getItem' | 'setItem'> | null {
 
 export function AppearanceProvider({ children, storage }: Props) {
   const store = useMemo(() => storage ?? deviceStorage(), [storage]);
-  const [preferences, setPreferences] = useState<Preferences>(() =>
-    store ? loadPreferences(store) : loadPreferences({ getItem: () => null }),
-  );
+  const [preferences, setPreferences] = useState<Preferences>(() => {
+    const loaded = store ? loadPreferences(store) : loadPreferences({ getItem: () => null });
+    // Before the first text is shown.
+    setLanguage(loaded.language);
+    return loaded;
+  });
+  const { language } = preferences;
   const [saved, setSaved] = useState(true);
   const deviceDark = useMediaQuery(DARK_QUERY);
 
@@ -66,14 +72,27 @@ export function AppearanceProvider({ children, storage }: Props) {
     root.style.colorScheme = mode;
   }, [theme, mode]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.lang = language;
+    root.dir = directionOf(language);
+    document.title = t('app.title');
+  }, [language]);
+
   const value = useMemo<Appearance>(
     () => ({
       preferences,
+      language,
       mode,
       brandId,
       brand,
       theme,
       saved,
+      setLanguage: (next: Language) => {
+        // The page renders again after this, and then reads its text in the new language.
+        setLanguage(next);
+        update((p) => ({ ...p, language: next }));
+      },
       setMode: (m: ModeChoice) => {
         update((p) => ({ ...p, mode: m }));
       },
@@ -98,7 +117,7 @@ export function AppearanceProvider({ children, storage }: Props) {
         });
       },
     }),
-    [preferences, mode, brandId, brand, theme, saved, update],
+    [preferences, language, mode, brandId, brand, theme, saved, update],
   );
 
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;

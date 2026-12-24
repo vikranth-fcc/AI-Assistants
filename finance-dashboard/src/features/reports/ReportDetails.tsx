@@ -16,7 +16,7 @@ import {
   type Scope,
   type Settings,
 } from '@/domain/types';
-import { t, type TranslationKey } from '@/i18n';
+import { dataText, t, type TranslationKey } from '@/i18n';
 import { formatDate, formatThousands } from '@/i18n/format';
 import { bridge, cfoHeadline, entityResults } from '@/screens/cfo/figures';
 import { PartyTable } from '@/screens/PartyTable';
@@ -132,7 +132,7 @@ const bankPreview: Preview = {
       caption={t('screen.fm.bankAccounts')}
       captionHidden
       columns={[
-        { id: 'name', header: t('screen.fm.account'), cell: (b) => b.name },
+        { id: 'name', header: t('screen.fm.account'), cell: (b) => dataText(b.name) },
         { id: 'entity', header: t('screen.entity'), cell: (b) => entityName(entities, b.entity) },
         {
           id: 'balance',
@@ -273,7 +273,7 @@ const entityPreview: Preview = {
       caption={t('charts.entity.title')}
       captionHidden
       columns={[
-        { id: 'entity', header: t('screen.entity'), cell: (r) => r.entity.name },
+        { id: 'entity', header: t('screen.entity'), cell: (r) => dataText(r.entity.name) },
         {
           id: 'revenue',
           header: t('screen.cfo.revenue'),

@@ -1,4 +1,5 @@
 // Commands that change what the page shows. They change no data, so they run at once.
+import { inLanguage } from '@/i18n/language';
 import type { Audience } from '@/domain/rules/presentations';
 import { REPORT_IDS, type ReportId, type Role } from '@/domain/types';
 import { t } from '@/i18n';
@@ -93,11 +94,14 @@ const REPORT_ALIASES: readonly (readonly [RegExp, ReportId])[] = [
   [/\bmanagement pack\b/, 'managementPack'],
 ];
 
+/** Messages are read in English, whatever the screen shows. */
+const englishName = (id: ReportId): string => inLanguage('en', () => t(`reports.names.${id}`));
+
 /** The report the message names. The longest name wins, so "cash flow forecast" is not cut short. */
 export function reportIn(m: Message): ReportId | null {
   const said = plain(m.text);
-  const [named] = REPORT_IDS.filter((id) => said.includes(plain(t(`reports.names.${id}`)))).sort(
-    (a, b) => t(`reports.names.${b}`).length - t(`reports.names.${a}`).length,
+  const [named] = REPORT_IDS.filter((id) => said.includes(plain(englishName(id)))).sort(
+    (a, b) => englishName(b).length - englishName(a).length,
   );
   return named ?? REPORT_ALIASES.find(([p]) => p.test(said))?.[1] ?? null;
 }

@@ -64,7 +64,9 @@ export function EmailDetails({ email, directory, outcome, today, aiEnabled, onCl
       )}
       <h3 className="fd-drawer-heading">{t('emails.message')}</h3>
       {/* Plain text only: the body is never read as HTML or followed as an instruction. */}
-      <div className="fd-mail__body">{email.body}</div>
+      <div className="fd-mail__body" dir="auto">
+        {email.body}
+      </div>
       <h3 className="fd-drawer-heading">{t('emails.facts')}</h3>
       <Facts rows={analysis.facts} />
       {openedWith ? (
@@ -192,6 +194,7 @@ function Work({ analysis, type, onTypeChange, aiEnabled, onClose }: WorkProps) {
           </div>
           <Field label={t('emails.draftTitle')}>
             <Textarea
+              textarea={{ dir: 'auto' }}
               value={text}
               maxLength={REPLY_MAX}
               rows={10}

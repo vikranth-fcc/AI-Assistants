@@ -1,7 +1,7 @@
 import { Select } from '@fluentui/react-components';
 import { useId } from 'react';
 import type { DataStatus, Entity, EntityFilter, Month, Period } from '@/domain/types';
-import { t } from '@/i18n';
+import { dataText, t } from '@/i18n';
 import { formatDate, formatMonth } from '@/i18n/format';
 
 interface FilterBarProps {
@@ -36,7 +36,7 @@ export function FilterBar(props: FilterBarProps) {
             <option value="all">{t('shell.allEntities')}</option>
             {entities.map((e) => (
               <option key={e.code} value={e.code}>
-                {e.name}
+                {dataText(e.name)}
               </option>
             ))}
           </Select>

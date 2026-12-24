@@ -11,7 +11,7 @@ import { StatusTag } from '@/components/StatusTag';
 import type { BudgetStatus } from '@/domain/calc/budget';
 import { EmailsPanel } from '@/features/emails/EmailsPanel';
 import { ReportsPanel } from '@/features/reports/ReportsPanel';
-import { t, tPlural } from '@/i18n';
+import { dataText, t, tPlural } from '@/i18n';
 import { formatMoney, formatMonth, formatPercent, formatThousands } from '@/i18n/format';
 import { renderSentence } from '@/i18n/sentence';
 import { PurchaseOrderPanel } from '@/features/approvals/PurchaseOrderPanel';
@@ -25,12 +25,11 @@ import { MarkTaskDone } from './MarkTaskDone';
 
 const OTHER_APPROVALS_SHOWN = 6;
 
-const BUDGET_TONE: Record<BudgetStatus, { tone: 'good' | 'warning' | 'bad'; text: string } | null> =
-  {
-    withinBudget: null,
-    nearLimit: { tone: 'warning', text: t('screen.fm.nearLimit') },
-    overBudget: { tone: 'bad', text: t('screen.fm.overBudget') },
-  };
+const BUDGET_TONE = {
+  withinBudget: null,
+  nearLimit: { tone: 'warning', text: 'screen.fm.nearLimit' },
+  overBudget: { tone: 'bad', text: 'screen.fm.overBudget' },
+} as const satisfies Record<BudgetStatus, unknown>;
 
 export function FinanceManagerScreen({ scope, entities, settings, status }: ScreenProps) {
   const service = useDataService();
@@ -131,7 +130,7 @@ export function FinanceManagerScreen({ scope, entities, settings, status }: Scre
                   <ul className="fd-rows">
                     {c.openTasks.map((task) => (
                       <li key={task.id} className="fd-row">
-                        <span>{task.name}</span>
+                        <span>{dataText(task.name)}</span>
                         <span className="fd-sub fd-row__amount">
                           {task.daysLate !== null && task.daysLate > 0
                             ? tPlural('screen.fm.late', task.daysLate, {
@@ -269,10 +268,10 @@ export function FinanceManagerScreen({ scope, entities, settings, status }: Scre
                   return (
                     <li key={b.department} className="fd-budget">
                       <div className="fd-budget__head">
-                        <span>{b.department}</span>
+                        <span>{dataText(b.department)}</span>
                         <span>
                           <b>{shown}</b>{' '}
-                          {tone && <StatusTag tone={tone.tone}>{tone.text}</StatusTag>}
+                          {tone && <StatusTag tone={tone.tone}>{t(tone.text)}</StatusTag>}
                         </span>
                       </div>
                       <div className="fd-meter" data-status={b.status} aria-hidden="true">
@@ -303,7 +302,7 @@ export function FinanceManagerScreen({ scope, entities, settings, status }: Scre
                     header: t('screen.entity'),
                     cell: (b) => entityName(entities, b.entity),
                   },
-                  { id: 'name', header: t('screen.fm.account'), cell: (b) => b.name },
+                  { id: 'name', header: t('screen.fm.account'), cell: (b) => dataText(b.name) },
                   {
                     id: 'balance',
                     header: t('screen.fm.balance'),

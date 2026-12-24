@@ -1,5 +1,6 @@
 import type { ActivityEntry } from '@/domain/types';
-import { t } from '@/i18n';
+import { listText, t } from '@/i18n';
+import { formatDate } from '@/i18n/format';
 
 /** The result column. An entry that a later undo reversed shows as undone. */
 export function resultText(entry: ActivityEntry, undone: ReadonlySet<string>): string {
@@ -22,7 +23,5 @@ export const undoneIds = (entries: readonly ActivityEntry[]): ReadonlySet<string
 /** "2026-12-23T14:05" as "23 Dec, 14:05". */
 export function timeText(at: string): string {
   const [date = '', time = ''] = at.split('T');
-  const [, month = '1', day = '1'] = date.split('-');
-  const name = new Date(2000, Number(month) - 1, 1).toLocaleString('en-GB', { month: 'short' });
-  return `${String(Number(day))} ${name}, ${time}`;
+  return listText([formatDate(date), time]);
 }

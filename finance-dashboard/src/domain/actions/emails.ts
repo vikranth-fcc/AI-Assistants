@@ -1,12 +1,14 @@
 // Emails (docs/06-business-rules.md): send a reply or finish without one, with the linked action;
 // and payment reminders, which an open dispute pauses. The rules are worked out again from the
 // email and fresh data at every check, so nothing the screen sends about the email is trusted.
+import { emailLanguage } from '@/domain/rules/emails/text';
+import { inLanguage } from '@/i18n/language';
 import { weekStart } from '@/domain/calc/dates';
 import { analyseEmail, type EmailAnalysis, type LinkedAction } from '@/domain/rules/emails/analyse';
 import { isChosenEmailType, type ChosenEmailType } from '@/domain/rules/emails/classify';
 import { REPLY_MAX } from '@/domain/rules/emails/drafts';
 import type { EmailItem, OverdueCustomer } from '@/domain/types';
-import { t } from '@/i18n';
+import { listText, t } from '@/i18n';
 import { formatDate, formatKwd } from '@/i18n/format';
 import { asFields, asId, asText } from './parse';
 import type { ActionContext, ActionDefinition, ChangeSummary } from './types';
@@ -106,7 +108,10 @@ export const handleEmail: ActionDefinition<HandleEmailInput> = {
             { label: t('actions.field.to'), value: email.from },
             {
               label: t('emails.review.subject'),
-              value: t('emails.reSubject', { subject: email.subject }),
+              // The reply is in the language of the email, whatever the screen shows.
+              value: inLanguage(emailLanguage(email), () =>
+                t('emails.reSubject', { subject: email.subject }),
+              ),
             },
             { label: t('emails.review.text'), value: input.reply.trim() },
           ];
@@ -215,7 +220,7 @@ export const sendReminder: ActionDefinition<ReminderInput> = {
     return {
       title: t('actions.reminder.title', { customer: c.name }),
       rows: [
-        { label: t('actions.field.to'), value: `${c.name}, ${contact.email}` },
+        { label: t('actions.field.to'), value: listText([c.name, contact.email]) },
         {
           label: t('emails.fact.overdue'),
           value: t('emails.fact.overdueValue', { amount, days: String(c.oldestDays) }),

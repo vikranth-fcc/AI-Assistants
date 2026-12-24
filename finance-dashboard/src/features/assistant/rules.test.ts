@@ -6,7 +6,7 @@ import {
   closest,
   COMMANDS,
   interpret,
-  SUGGESTED,
+  suggestedFor,
   type AssistantData,
 } from '@/domain/rules/assistant';
 import { readMessage } from '@/domain/rules/assistant/language';
@@ -56,7 +56,7 @@ describe('example phrases', () => {
     expect(answer?.text).not.toMatch(/undefined|NaN|\{\w+\}|assistant\./);
   });
 
-  it.each(ROLES.flatMap((r) => SUGGESTED[r].map((p) => [r, p] as const)))(
+  it.each(ROLES.flatMap((r) => suggestedFor(r).map((p) => [r, p] as const)))(
     'suggested to %s: “%s”',
     async (role, phrase) => {
       expect(interpret(phrase, await dataFor(role))).not.toBeNull();
@@ -306,7 +306,8 @@ describe('phrases no rule understands', () => {
     'Compare staff cost in UAE with Saudi Arabia',
     'What was profit in October?',
     'Write a poem about accountants',
-    'كم النقد لدينا؟',
+    'Wie hoch ist der Kassenbestand?',
+    'ما حالة الطقس في مدينة الكويت؟',
     'Translate the page into French',
     'Can we afford to pay everyone?',
     'Email the report to the CEO',

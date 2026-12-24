@@ -1,3 +1,7 @@
+/* An English subject on an Arabic page starts on the page's side. */
+.fd-mail__subject {
+  text-align: match-parent;
+}
 /* The received message: plain text, kept as written. */
 .fd-mail__body {
   padding-block: 12px;

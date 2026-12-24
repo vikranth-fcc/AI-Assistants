@@ -1,13 +1,15 @@
 import { useCallback } from 'react';
 import { DataTable } from '@/components/DataTable';
 import type { BridgeKey, BridgeStep } from '@/domain/calc/profit';
-import { t } from '@/i18n';
-import { formatThousands } from '@/i18n/format';
+import { listText, t } from '@/i18n';
+import { formatThousands, withKwd } from '@/i18n/format';
 import { Chart } from './Chart';
 import {
   baseOption,
   tooltip,
   categoryAxis,
+  atStart,
+  fromStart,
   fontSize,
   grid,
   money,
@@ -31,7 +33,7 @@ const stepName = (key: BridgeKey): string =>
 const isTotal = (s: BridgeStep): boolean => s.key === 'budget' || s.key === 'actual';
 
 /** A signed amount for a line's effect: "+12K", "−30K". */
-const signed = (v: number): string => (v > 0 ? `+${formatThousands(v)}` : formatThousands(v));
+const signed = (v: number): string => formatThousands(v, 0, true);
 const shown = (s: BridgeStep): string => (isTotal(s) ? money(s.value) : signed(s.value));
 
 function effect(s: BridgeStep): string {
@@ -56,11 +58,11 @@ export function ProfitBridge({ steps }: Props) {
           formatter: (p: unknown) => {
             const i = (p as { dataIndex: number }).dataIndex;
             const s = steps[i];
-            return s ? `${names[i] ?? ''}: KWD ${shown(s)}, ${effect(s)}` : '';
+            return s ? `${names[i] ?? ''}: ${listText([withKwd(shown(s)), effect(s)])}` : '';
           },
         },
-        xAxis: categoryAxis(ctx, names, { maxWidth: 68 }),
-        yAxis: valueAxis(ctx),
+        xAxis: { ...categoryAxis(ctx, names, { maxWidth: 68 }), ...fromStart(ctx) },
+        yAxis: { ...valueAxis(ctx), ...atStart(ctx) },
         series: [
           {
             // An invisible base lifts each floating bar to where the running total is.

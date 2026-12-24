@@ -12,7 +12,7 @@ import type {
   OverdueCustomer,
   PromiseToPay,
 } from '@/domain/types';
-import { t } from '@/i18n';
+import { listText, t } from '@/i18n';
 import { formatDate, formatKwd } from '@/i18n/format';
 import { classifyEmail, type ChosenEmailType, type EmailType } from './classify';
 import { checkFraud, type FraudCheck } from './fraud';
@@ -100,7 +100,7 @@ function linkedFor(
   });
   const subject = email.subject;
   const who = party ?? email.fromName ?? email.from;
-  const ids = draft.documents.map((d) => d.id).join(', ');
+  const ids = listText(draft.documents.map((d) => d.id));
   switch (type) {
     case 'possibleFraud':
       return task(t('emails.task.callVendor', { vendor: fraud.vendor ?? email.from }));
@@ -209,7 +209,7 @@ export function analyseEmail(
 
   const facts: EmailFact[] = [{ label: t('emails.fact.match'), value: match.reason }];
   if (match.kind === 'ambiguous') {
-    facts.push({ label: t('emails.fact.candidates'), value: match.candidates.join(', ') });
+    facts.push({ label: t('emails.fact.candidates'), value: listText(match.candidates) });
   }
   if (match.kind === 'contact') {
     facts.push({
@@ -263,7 +263,7 @@ export function analyseEmail(
       facts.push({ label: t('emails.fact.claimedVendor'), value: fraud.vendor });
       facts.push({
         label: t('emails.fact.onRecord'),
-        value: fraud.addressesOnRecord.join(', ') || t('emails.fact.none'),
+        value: listText(fraud.addressesOnRecord) || t('emails.fact.none'),
       });
     }
     facts.push({ label: t('emails.fact.sender'), value: email.from });

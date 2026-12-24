@@ -12,7 +12,7 @@ Claude Code must use the default and say so until a decision is recorded here.
 | D4 | Is the list of blocked actions right? | Client finance and audit | Keep all four blocked | |
 | D5 | Is Fabric or Synapse Link available? | Client IT | Assume Fabric | |
 | D6 | Personal mailboxes only, or shared ones too? | Client finance | Personal only | |
-| D7 | Is Arabic needed in version 1? | Client | Build ready for it, English first | |
+| D7 | Is Arabic needed in version 1? | Client | Build ready for it, English first | Yes (2026-12-24). A native speaker must review the translation |
 | D8 | Real client and company logos and colours | Client, Wrexim | Placeholders | |
 | D9 | Client PowerPoint template | Client | Own simple layout | |
 | D10 | Where AI runs, and may it process emails and finance data? | Client IT security | AI off in live use until agreed | |

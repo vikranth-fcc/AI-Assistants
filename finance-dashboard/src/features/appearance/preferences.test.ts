@@ -16,6 +16,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 describe('parsePreferences', () => {
   it('starts in light mode with the brand colours and the brand order', () => {
     expect(parsePreferences(null)).toEqual({
+      language: 'en',
       mode: 'light',
       palette: null,
       brand: null,
@@ -32,6 +33,7 @@ describe('parsePreferences', () => {
 
   it('keeps valid choices', () => {
     const saved: Preferences = {
+      language: 'ar',
       mode: 'auto',
       palette: 'emerald',
       brand: 'company',
@@ -52,6 +54,7 @@ describe('parsePreferences', () => {
       },
     });
     expect(parsePreferences(raw)).toEqual({
+      language: 'en',
       mode: 'light',
       palette: null,
       brand: null,

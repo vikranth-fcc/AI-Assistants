@@ -10,7 +10,7 @@ import { COMMENT_MAX, decisionInput } from '@/domain/actions/decide';
 import { approvalSteps, canActOn } from '@/domain/calc/approvals';
 import { orderOverBudget, orderTotal, remainingBudget } from '@/domain/calc/budget';
 import type { Approval, Entity, Settings } from '@/domain/types';
-import { t, tPlural } from '@/i18n';
+import { dataText, t, tPlural } from '@/i18n';
 import { formatKwd, formatNumber } from '@/i18n/format';
 import { SectionContent } from '@/screens/SectionContent';
 import { entityName } from '@/screens/screenProps';
@@ -56,7 +56,7 @@ export function PurchaseOrderDetails({ order, entities, settings, onClose }: Pro
                 { label: t('po.vendor'), value: order.party },
                 { label: t('screen.entity'), value: entityName(entities, order.entity) },
                 { label: t('actions.field.amount'), value: formatKwd(order.amount) },
-                { label: t('po.purpose'), value: order.note },
+                { label: t('po.purpose'), value: dataText(order.note) },
                 { label: t('po.requestedBy'), value: order.requestedBy },
                 {
                   label: t('po.waiting'),
@@ -68,7 +68,7 @@ export function PurchaseOrderDetails({ order, entities, settings, onClose }: Pro
                   label: t('po.budget'),
                   value:
                     left === null
-                      ? detail.department
+                      ? dataText(detail.department)
                       : t('po.budgetLeft', {
                           department: detail.department,
                           left: formatKwd(left),
@@ -92,7 +92,7 @@ export function PurchaseOrderDetails({ order, entities, settings, onClose }: Pro
               caption={t('po.lines')}
               captionHidden
               columns={[
-                { id: 'item', header: t('po.item'), cell: (l) => l.item },
+                { id: 'item', header: t('po.item'), cell: (l) => dataText(l.item) },
                 {
                   id: 'quantity',
                   header: t('po.quantity'),

@@ -2,7 +2,7 @@ import { Button } from '@fluentui/react-components';
 import { useState } from 'react';
 import { Facts } from '@/components/Facts';
 import type { Approval, Entity } from '@/domain/types';
-import { t, tPlural } from '@/i18n';
+import { dataText, t, tPlural } from '@/i18n';
 import { formatKwd } from '@/i18n/format';
 import { entityName } from '@/screens/screenProps';
 import './approvals.css';
@@ -22,10 +22,10 @@ export function ApprovalDetails({ approval: a, entities }: Props) {
     <>
       <Facts
         rows={[
-          { label: t('approval.for'), value: a.party },
+          { label: t('approval.for'), value: dataText(a.party) },
           { label: t('screen.entity'), value: entityName(entities, a.entity) },
           { label: t('actions.field.amount'), value: formatKwd(a.amount) },
-          { label: t('approval.description'), value: a.note },
+          { label: t('approval.description'), value: dataText(a.note) },
           { label: t('po.requestedBy'), value: a.requestedBy },
           {
             label: t('po.waiting'),

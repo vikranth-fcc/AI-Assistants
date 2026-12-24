@@ -1,7 +1,8 @@
 // Shared pieces of chart options. Colours always come from the theme's chart tokens.
 import type { ChartColours } from '@/theme/buildTheme';
-import { formatThousands } from '@/i18n/format';
+import { formatThousands, withKwd } from '@/i18n/format';
 import type { ChartOption } from './echarts';
+import { wrapWords } from './rtlText';
 
 /** What a chart needs to build its options. */
 export interface ChartContext {
@@ -14,12 +15,14 @@ export interface ChartContext {
   readonly narrow: boolean;
   /** Width of the chart in pixels, rounded. 0 before it is measured. */
   readonly width: number;
+  /** True in Arabic. Charts read from the right, but time still runs from left to right. */
+  readonly rtl: boolean;
 }
 
 /** Charts that show money show it in KWD thousands, the same in the chart and its table. */
 export const money = (value: number, decimals = 0): string => formatThousands(value, decimals);
 export const moneyWithUnit = (value: number, decimals = 0): string =>
-  `KWD ${formatThousands(value, decimals)}`;
+  withKwd(formatThousands(value, decimals));
 
 export const fontSize = (ctx: ChartContext): number => (ctx.narrow ? 11 : 13);
 
@@ -79,6 +82,7 @@ export function categoryAxis(
     margin: 12,
   };
   let axisLabel;
+  let shown = labels;
   if (wrap === false || labels.length === 0) {
     axisLabel = { ...common, hideOverlap: true };
   } else {
@@ -87,15 +91,22 @@ export function categoryAxis(
     const longestWord = Math.max(
       ...labels.flatMap((l) => l.split(' ').map((w) => w.length * size * CHAR_WIDTH)),
     );
-    axisLabel =
-      longestWord <= width
-        ? { ...common, interval: 0, rotate: 0, width, overflow: 'break' as const }
-        : // Both forms set the same keys, so an update in place leaves nothing behind.
-          { ...common, interval: 0, rotate: 35, width: 0, overflow: 'none' as const };
+    const fits = longestWord <= width;
+    if (ctx.rtl && fits) shown = labels.map((l) => wrapWords(l, width / (size * CHAR_WIDTH)));
+    axisLabel = fits
+      ? {
+          ...common,
+          interval: 0,
+          rotate: 0,
+          width,
+          overflow: ctx.rtl ? ('none' as const) : ('break' as const),
+        }
+      : // Both forms set the same keys, so an update in place leaves nothing behind.
+        { ...common, interval: 0, rotate: 35, width: 0, overflow: 'none' as const };
   }
   return {
     type: 'category' as const,
-    data: [...labels],
+    data: [...shown],
     axisLine: { lineStyle: { color: ctx.colours.line } },
     axisTick: { show: false },
     axisLabel,
@@ -104,21 +115,31 @@ export function categoryAxis(
 
 /** Category labels down the side of a chart, wrapped to a width that suits the chart's size. */
 export function sideAxis(ctx: ChartContext, labels: readonly string[], maxWidth: number) {
+  const size = fontSize(ctx);
+  const width = ctx.narrow ? Math.round(maxWidth * 0.65) : maxWidth;
   return {
     type: 'category' as const,
-    data: [...labels],
+    data: ctx.rtl ? labels.map((l) => wrapWords(l, width / (size * CHAR_WIDTH))) : [...labels],
     inverse: true,
+    position: ctx.rtl ? ('right' as const) : ('left' as const),
     axisLine: { show: false },
     axisTick: { show: false },
     axisLabel: {
       color: ctx.colours.ink,
-      fontSize: fontSize(ctx),
+      fontSize: size,
       interval: 0,
-      width: ctx.narrow ? Math.round(maxWidth * 0.65) : maxWidth,
-      overflow: 'break' as const,
+      width,
+      overflow: ctx.rtl ? ('none' as const) : ('break' as const),
     },
   };
 }
+
+/** Turns a sideways axis to run from the right in Arabic. Never used for time. */
+export const fromStart = (ctx: ChartContext) => ({ inverse: ctx.rtl });
+/** Puts a value axis on the side where the categories start. Never used beside time. */
+export const atStart = (ctx: ChartContext) => ({
+  position: ctx.rtl ? ('right' as const) : ('left' as const),
+});
 
 export function valueAxis(ctx: ChartContext, format: (v: number) => string = money) {
   return {

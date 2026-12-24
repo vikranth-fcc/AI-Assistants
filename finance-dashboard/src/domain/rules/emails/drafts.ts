@@ -1,8 +1,10 @@
 // Draft replies from templates and live facts (docs/06-business-rules.md). Each sentence needs
 // its facts: when a fact is missing, the sentence is left out. A draft never states a payment
 // date, commitment, amount or admission of fault that is not in the facts.
+import { emailLanguage } from './text';
+import { inLanguage } from '@/i18n/language';
 import type { HoldReason } from '@/domain/types';
-import { t, type TranslationKey } from '@/i18n';
+import { listText, t, type TranslationKey } from '@/i18n';
 import { formatDate, formatKwd } from '@/i18n/format';
 import type { DraftFacts, EmailAnalysis } from './analyse';
 import type { EmailType } from './classify';
@@ -22,7 +24,7 @@ const ASK: Readonly<Record<HoldReason, TranslationKey>> = {
   quantityAboveReceipt: 'emails.draft.ask.quantityAboveReceipt',
 };
 
-const list = (ids: readonly string[]) => ids.join(', ');
+const list = listText;
 const reason = (r: HoldReason) => t(`holdReasons.${r}`).toLowerCase();
 const day = (d: string) => formatDate(d, 'long');
 
@@ -154,8 +156,11 @@ function short(type: Exclude<EmailType, 'possibleFraud'>, f: DraftFacts): Senten
 export function draftReply(analysis: EmailAnalysis, variant: DraftVariant): string | null {
   const { type, draftFacts } = analysis;
   if (!analysis.canReply || type === 'possibleFraud') return null;
-  const body = (variant === 'short' ? short : standard)(type, draftFacts).filter(
-    (s): s is string => s !== null,
-  );
-  return [t('emails.draft.greeting'), body.join(' '), t('emails.draft.signOff')].join('\n\n');
+  // An email in English gets a reply in English, also when the screen is in Arabic.
+  return inLanguage(emailLanguage(analysis.email), () => {
+    const body = (variant === 'short' ? short : standard)(type, draftFacts).filter(
+      (s): s is string => s !== null,
+    );
+    return [t('emails.draft.greeting'), body.join(' '), t('emails.draft.signOff')].join('\n\n');
+  });
 }

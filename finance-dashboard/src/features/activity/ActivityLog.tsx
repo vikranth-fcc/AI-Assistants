@@ -5,7 +5,7 @@ import { useDataService } from '@/app/dataServiceContext';
 import { DataTable } from '@/components/DataTable';
 import { actionName } from '@/domain/actions/names';
 import type { ActionResult } from '@/domain/types';
-import { t } from '@/i18n';
+import { dataText, t } from '@/i18n';
 import { SectionContent } from '@/screens/SectionContent';
 import { useSection } from '@/screens/useSection';
 import { resultText, timeText, undoneIds } from './activityRows';
@@ -28,7 +28,7 @@ export function ActivityLog() {
               caption={t('activity.caption')}
               columns={[
                 { id: 'time', header: t('activity.time'), cell: (e) => timeText(e.at) },
-                { id: 'user', header: t('activity.user'), cell: (e) => e.user },
+                { id: 'user', header: t('activity.user'), cell: (e) => dataText(e.user) },
                 { id: 'role', header: t('activity.role'), cell: (e) => t(`roles.${e.role}`) },
                 {
                   id: 'action',

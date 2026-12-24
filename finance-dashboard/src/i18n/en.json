@@ -921,5 +921,14 @@
   "assistant.facts.held": "{id} is an invoice from {party} for {amount}. It has been on hold for {days}: {reason}. Next step: {next}.",
   "assistant.facts.approval": "{id} is a {type} for {party}, {amount}. It has been waiting for {days}. {note}.",
   "assistant.facts.order": "{id} is a purchase order for {party}, {amount}. It has been waiting for {days} and is with the {role}. {note}.",
-  "assistant.help": "I can answer questions about cash, profit, approvals, purchase orders, invoices on hold, payments due, overdue customers, budgets and the close.\nI can prepare these changes for you to confirm: approve or reject an item, release an invoice, message a buyer, mark a close task as done, send a reminder, draft a journal and change the high-value limit.\nI can also change what the page shows, and open a report, an item, an email or the presentation builder."
+  "assistant.help": "I can answer questions about cash, profit, approvals, purchase orders, invoices on hold, payments due, overdue customers, budgets and the close.\nI can prepare these changes for you to confirm: approve or reject an item, release an invoice, message a buyer, mark a close task as done, send a reminder, draft a journal and change the high-value limit.\nI can also change what the page shows, and open a report, an item, an email or the presentation builder.",
+
+  "shell.otherLanguage": "العربية",
+  "common.listSeparator": ", ",
+  "format.kwd": "KWD {n}",
+  "format.thousands": "{n}K",
+  "format.millions": "{n}M",
+  "format.points": "{n} pts",
+  "format.slideThousands": "#,##0,\"K\"",
+  "assistant.example.approve": "Approve {id}"
 }

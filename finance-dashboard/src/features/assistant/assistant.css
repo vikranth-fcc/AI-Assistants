@@ -57,6 +57,18 @@
 .fd-chat__log > * {
   flex: none;
 }
+.fd-chat__entry {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fd-chat__entry[hidden] {
+  display: none;
+}
+.fd-chat__text {
+  display: block;
+  text-align: match-parent;
+}
 .fd-chat__message {
   align-self: flex-start;
   max-inline-size: 92%;

@@ -1,6 +1,6 @@
 // Invoices on hold: release to approval, and message the buyer (docs/06-business-rules.md).
 import type { HeldInvoice } from '@/domain/types';
-import { t } from '@/i18n';
+import { listText, t } from '@/i18n';
 import { formatKwd } from '@/i18n/format';
 import { asFields, asId, asText } from './parse';
 import type { ActionContext, ActionDefinition } from './types';
@@ -53,13 +53,13 @@ export const releaseInvoice: ActionDefinition<InvoiceInput> = {
     return {
       title: t('actions.release.title', { id: x.id }),
       rows: [
-        { label: t('actions.field.invoice'), value: `${x.id}, ${x.vendor}` },
+        { label: t('actions.field.invoice'), value: listText([x.id, x.vendor]) },
         { label: t('actions.field.amount'), value: formatKwd(x.amount) },
         { label: t('actions.field.holdReason'), value: t(`holdReasons.${x.reason}`) },
       ],
       result,
       warning: null,
-      logText: `${x.vendor}, ${formatKwd(x.amount)}. ${result}`,
+      logText: `${listText([x.vendor, formatKwd(x.amount)])}. ${result}`,
     };
   },
   apply(input, ctx, state) {
@@ -108,7 +108,7 @@ export const messageBuyer: ActionDefinition<BuyerMessageInput> = {
     return {
       title: t('actions.message.title', { buyer: x.buyer }),
       rows: [
-        { label: t('actions.field.invoice'), value: `${x.id}, ${x.vendor}` },
+        { label: t('actions.field.invoice'), value: listText([x.id, x.vendor]) },
         { label: t('actions.field.to'), value: x.buyer },
         { label: t('actions.field.message'), value: input.message.trim() },
       ],

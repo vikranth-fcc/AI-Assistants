@@ -3,6 +3,7 @@
 import { BRANDS, isBrandId, type Brand, type BrandId } from '@/theme/brands';
 import type { ModeChoice } from '@/theme/buildTheme';
 import { isHexColour } from '@/theme/contrast';
+import { isLanguage, type Language } from '@/i18n/language';
 import { isPaletteId, type PaletteId } from '@/theme/palettes';
 
 export const STORAGE_KEY = 'finance-dashboard.appearance.v1';
@@ -17,6 +18,7 @@ export interface BrandEdit {
 }
 
 export interface Preferences {
+  readonly language: Language;
   readonly mode: ModeChoice;
   /** Null means the brand colours. */
   readonly palette: PaletteId | null;
@@ -26,6 +28,7 @@ export interface Preferences {
 }
 
 export const DEFAULT_PREFERENCES: Preferences = Object.freeze({
+  language: 'en',
   mode: 'light',
   palette: null,
   brand: null,
@@ -75,6 +78,7 @@ export function parsePreferences(raw: string | null): Preferences {
     }
   }
   return {
+    language: isLanguage(data.language) ? data.language : DEFAULT_PREFERENCES.language,
     mode: isMode(data.mode) ? data.mode : DEFAULT_PREFERENCES.mode,
     palette: isPaletteId(data.palette) ? data.palette : null,
     brand: isBrandId(data.brand) ? data.brand : null,

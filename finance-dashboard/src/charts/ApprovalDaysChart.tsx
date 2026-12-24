@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { DataTable } from '@/components/DataTable';
 import type { InvoiceCycleMonth } from '@/domain/types';
 import { t } from '@/i18n';
-import { formatMonth, formatNumber } from '@/i18n/format';
+import { formatMonth, formatNumber, formatShortMonth } from '@/i18n/format';
 import { Chart } from './Chart';
 import {
   baseOption,
@@ -21,8 +21,6 @@ interface Props {
   readonly target: number;
 }
 
-const shortMonth = (m: string): string =>
-  new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'short' });
 const days = (v: number): string => formatNumber(v, 1);
 
 /** Average days to approve a vendor invoice by month, with the target line. */
@@ -42,7 +40,7 @@ export function ApprovalDaysChart({ months, target }: Props) {
         xAxis: {
           ...categoryAxis(
             ctx,
-            months.map((m) => shortMonth(m.month)),
+            months.map((m) => formatShortMonth(m.month)),
           ),
           boundaryGap: false,
         },

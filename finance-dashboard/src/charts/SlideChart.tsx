@@ -4,6 +4,7 @@ import { SLIDE_FONT } from '@/theme/brands';
 import { fontStack } from '@/theme/cssVariables';
 import { Chart } from './Chart';
 import { money, type ChartContext } from './chartParts';
+import { wrapWords } from './rtlText';
 import { slideColour, type SlideChartData } from './slideChartData';
 
 interface Props {
@@ -19,6 +20,9 @@ export function SlideChart({ label, chart }: Props) {
       // The same text size as in the file, scaled to the size of the preview.
       const size = Math.max(6, (SIZES.chart / POINTS_PER_INCH) * (ctx.width / BODY.w));
       const line = chart.kind === 'line';
+      // Time runs from left to right, everything else from the start side.
+      const mirrored = ctx.rtl && !line;
+      const slot = ((ctx.width * 0.92) / Math.max(1, chart.labels.length)) * 0.95;
       const text = { color: c.mute, fontSize: size };
       return {
         animation: ctx.motion,
@@ -34,18 +38,22 @@ export function SlideChart({ label, chart }: Props) {
         },
         xAxis: {
           type: 'category' as const,
-          data: [...chart.labels],
+          data: ctx.rtl
+            ? chart.labels.map((l) => wrapWords(l, slot / (size * 0.5)))
+            : [...chart.labels],
+          inverse: mirrored,
           axisTick: { show: false },
           axisLine: { onZero: false, lineStyle: { color: c.line } },
           axisLabel: {
             ...text,
             interval: 0,
-            width: ((ctx.width * 0.92) / Math.max(1, chart.labels.length)) * 0.95,
-            overflow: 'break' as const,
+            width: slot,
+            overflow: ctx.rtl ? ('none' as const) : ('break' as const),
           },
         },
         yAxis: {
           type: 'value' as const,
+          position: mirrored ? ('right' as const) : ('left' as const),
           axisLine: { show: false },
           splitLine: { lineStyle: { color: c.line } },
           axisLabel: { ...text, formatter: (v: number) => money(v) },

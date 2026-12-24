@@ -8,7 +8,7 @@ import type {
   Scope,
   Settings,
 } from '@/domain/types';
-import { t } from '@/i18n';
+import { dataText, t } from '@/i18n';
 import { formatMonth } from '@/i18n/format';
 
 /** What every role screen gets from the shell. */
@@ -22,7 +22,7 @@ export interface ScreenProps {
 }
 
 export const entityName = (entities: readonly Entity[], code: EntityCode): string =>
-  entities.find((e) => e.code === code)?.name ?? code;
+  dataText(entities.find((e) => e.code === code)?.name ?? code);
 
 /** "All entities" or the entity's name, for section descriptions. */
 export const scopeName = (entities: readonly Entity[], entity: EntityFilter): string =>

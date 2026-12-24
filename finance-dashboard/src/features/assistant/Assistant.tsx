@@ -1,3 +1,4 @@
+import { getLanguage, type Language } from '@/i18n/language';
 import { Button, Textarea } from '@fluentui/react-components';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { AiClientContext } from '@/ai/AiClient';
@@ -9,7 +10,7 @@ import {
   closest,
   factsFor,
   interpret,
-  SUGGESTED,
+  suggestedFor,
   type ProposedAction,
   type ViewChange,
 } from '@/domain/rules/assistant';
@@ -33,7 +34,10 @@ interface Props {
   readonly onPeriodChange: (period: Period) => void;
 }
 
-type Entry =
+/** Each entry stays in the language it was written in, and is shown while that is in use. */
+type Entry = { readonly language: Language } & NewEntry;
+
+type NewEntry =
   | { readonly kind: 'user'; readonly text: string }
   | {
       readonly kind: 'answer';
@@ -79,8 +83,9 @@ export function Assistant({ view, onRoleChange, onEntityChange, onPeriodChange }
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [entries, busy]);
 
-  const tell = (...added: readonly Entry[]) => {
-    setEntries((now) => [...now, ...added]);
+  const tell = (...added: readonly NewEntry[]) => {
+    const language = getLanguage();
+    setEntries((now) => [...now, ...added.map((e) => ({ ...e, language }))]);
   };
 
   const show = (change: ViewChange, { data, mailbox }: Loaded) => {
@@ -148,7 +153,7 @@ export function Assistant({ view, onRoleChange, onEntityChange, onPeriodChange }
         by,
         suggestions: [],
       },
-      ...ready.map((review): Entry => ({ kind: 'change', review })),
+      ...ready.map((review): NewEntry => ({ kind: 'change', review })),
     );
     for (const v of found.views) show(v, loaded);
   };
@@ -297,17 +302,18 @@ export function Assistant({ view, onRoleChange, onEntityChange, onPeriodChange }
           className="fd-chat__log"
         >
           <p className="fd-chat__message">{t('assistant.greeting')}</p>
-          {chips(SUGGESTED[view.role])}
+          {chips(suggestedFor(view.role))}
           {entries.map((e, i) => (
             // Entries are only ever added at the end, so the position is a stable key.
-            <EntryView
-              key={i}
-              entry={e}
-              chips={chips}
-              onEnd={() => {
-                box.current?.focus();
-              }}
-            />
+            <div key={i} className="fd-chat__entry" hidden={e.language !== appearance.language}>
+              <EntryView
+                entry={e}
+                chips={chips}
+                onEnd={() => {
+                  box.current?.focus();
+                }}
+              />
+            </div>
           ))}
           {busy && <p className="fd-chat__message">{t('assistant.working')}</p>}
         </div>
@@ -374,14 +380,17 @@ function EntryView({
   readonly chips: (phrases: readonly string[]) => React.ReactNode;
   readonly onEnd: () => void;
 }) {
-  if (entry.kind === 'change') return <ChangeCard review={entry.review} onEnd={onEnd} />;
+  if (entry.kind === 'change')
+    return <ChangeCard language={entry.language} review={entry.review} onEnd={onEnd} />;
   const mine = entry.kind === 'user';
   return (
     <>
       {/* Text only, whoever wrote it: never read as HTML. */}
       <div className={mine ? 'fd-chat__message fd-chat__message--mine' : 'fd-chat__message'}>
         <span className="fd-visually-hidden">{t(mine ? 'assistant.you' : 'assistant.it')} </span>
-        {entry.text}
+        <span dir="auto" className="fd-chat__text">
+          {entry.text}
+        </span>
         {!mine && entry.by !== null && (
           <small className="fd-chat__by">
             {t(entry.by === 'ai' ? 'assistant.byAi' : 'assistant.byRules')}

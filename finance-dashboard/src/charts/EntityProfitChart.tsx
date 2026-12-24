@@ -2,12 +2,14 @@ import { Button } from '@fluentui/react-components';
 import { useCallback } from 'react';
 import { DataTable } from '@/components/DataTable';
 import type { EntityCode, EntityFilter } from '@/domain/types';
-import { t } from '@/i18n';
+import { dataText, t } from '@/i18n';
 import { Chart } from './Chart';
 import {
   baseOption,
   tooltip,
   categoryAxis,
+  atStart,
+  fromStart,
   fontSize,
   grid,
   money,
@@ -45,12 +47,15 @@ export function EntityProfitChart({ rows, selected, onSelect }: Props) {
           axisPointer: { type: 'shadow' as const },
           valueFormatter: (v: unknown) => moneyWithUnit(Number(v)),
         },
-        xAxis: categoryAxis(
-          ctx,
-          rows.map((r) => r.name),
-          { maxWidth: 90 },
-        ),
-        yAxis: valueAxis(ctx),
+        xAxis: {
+          ...categoryAxis(
+            ctx,
+            rows.map((r) => dataText(r.name)),
+            { maxWidth: 90 },
+          ),
+          ...fromStart(ctx),
+        },
+        yAxis: { ...valueAxis(ctx), ...atStart(ctx) },
         series: [
           {
             name: t('charts.entity.budget'),
@@ -111,7 +116,7 @@ export function EntityProfitChart({ rows, selected, onSelect }: Props) {
           caption={t('charts.entity.label')}
           captionHidden
           columns={[
-            { id: 'entity', header: t('charts.entity.entity'), cell: (r) => r.name },
+            { id: 'entity', header: t('charts.entity.entity'), cell: (r) => dataText(r.name) },
             {
               id: 'actual',
               header: t('charts.entity.actual'),

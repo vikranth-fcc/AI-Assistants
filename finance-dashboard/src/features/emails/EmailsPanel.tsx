@@ -104,7 +104,9 @@ function MailRowButton({
       data-done={row.outcome ? 'true' : undefined}
       onClick={onOpen}
     >
-      <span>{email.subject}</span>
+      <span dir="auto" className="fd-mail__subject">
+        {email.subject}
+      </span>
       <span className="fd-sub fd-row__amount">{receivedText(email, today)}</span>
       <span className="fd-sub">{whoLine(row.analysis)}</span>
       <span className="fd-row__amount">

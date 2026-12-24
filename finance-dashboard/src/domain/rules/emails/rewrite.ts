@@ -2,12 +2,13 @@
 // whether to use it. A rewrite may not add a figure: every number in it must already be in the
 // draft or the D365 facts. The user still reviews the text before anything is sent.
 import { t } from '@/i18n';
+import { westernDigits } from '@/i18n/bidi';
 import { REPLY_MAX } from './drafts';
 
 /** Every number in the text, as a value: "138,000.000" and "138000" are the same. */
 export function numbersIn(text: string): Set<number> {
   const found = new Set<number>();
-  for (const m of text.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+  for (const m of westernDigits(text).matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
     const value = Number(m[0].replace(/,/g, ''));
     if (Number.isFinite(value)) found.add(value);
   }

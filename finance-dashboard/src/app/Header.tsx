@@ -2,7 +2,7 @@ import { Button, ToggleButton } from '@fluentui/react-components';
 import { useDrawerOpener } from '@/components/drawerFocus';
 import type { Role } from '@/domain/types';
 import { useAppearance } from '@/features/appearance/appearanceContext';
-import { t } from '@/i18n';
+import { dataText, t } from '@/i18n';
 import { roleName } from './roles';
 
 interface HeaderProps {
@@ -20,7 +20,9 @@ export function Header({
   onOpenAppearance,
   onOpenActivity,
 }: HeaderProps) {
-  const { brand, mode, setMode } = useAppearance();
+  const { brand, mode, setMode, language, setLanguage } = useAppearance();
+  const other = language === 'ar' ? 'en' : 'ar';
+  const brandName = dataText(brand.name);
   const opener = useDrawerOpener();
   return (
     <header className="fd-header fd-glass">
@@ -30,10 +32,10 @@ export function Header({
             <img src={brand.logo} alt="" />
           ) : (
             <span className="fd-logo__mark" aria-hidden="true">
-              {brand.name.charAt(0).toUpperCase() || 'F'}
+              {brandName.charAt(0).toUpperCase() || 'F'}
             </span>
           )}
-          <span>{brand.name}</span>
+          <span>{brandName}</span>
         </div>
         {roles.length > 1 && (
           <div className="fd-seg" role="group" aria-label={t('shell.role')}>
@@ -52,6 +54,16 @@ export function Header({
             ))}
           </div>
         )}
+        {/* Named in the other language, so its readers can find it. */}
+        <Button
+          className="fd-touch fd-lift"
+          lang={other}
+          onClick={() => {
+            setLanguage(other);
+          }}
+        >
+          {t('shell.otherLanguage')}
+        </Button>
         <Button
           className="fd-touch fd-lift"
           onClick={() => {

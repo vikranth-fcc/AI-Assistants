@@ -10,7 +10,7 @@ import {
 import { matchedParty } from '@/domain/rules/emails/match';
 import type { EmailItem, EmailOutcome, LocalDate, Role } from '@/domain/types';
 import type { Tone } from '@/components/StatusTag';
-import { t } from '@/i18n';
+import { listText, t } from '@/i18n';
 import { formatDate } from '@/i18n/format';
 import type { SavedDraft } from './draftsContext';
 
@@ -95,7 +95,7 @@ export function whoLine(a: EmailAnalysis): string {
   const party = matchedParty(a.match);
   if (party !== null) return party;
   if (a.match.kind === 'priority')
-    return `${a.email.fromName ?? a.email.from}, ${a.match.sender.label}`;
+    return listText([a.email.fromName ?? a.email.from, a.match.sender.label]);
   if (a.match.kind === 'ambiguous') return t('emails.row.ambiguous');
   return t('emails.row.unmatched');
 }

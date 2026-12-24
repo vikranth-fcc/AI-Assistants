@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { DataTable, type Column } from '@/components/DataTable';
 import { WAITING_GROUPS, type ApprovalHeatRow } from '@/domain/calc/approvals';
-import { t } from '@/i18n';
+import { listText, t } from '@/i18n';
 import { contrast, fitContrast, mix, textOn, TEXT_CONTRAST } from '@/theme/contrast';
 import type { ChartColours } from '@/theme/buildTheme';
 import { Chart } from './Chart';
@@ -10,6 +10,7 @@ import {
   tooltip,
   categoryAxis,
   sideAxis,
+  fromStart,
   fontSize,
   grid,
   money,
@@ -24,8 +25,6 @@ interface Props {
   readonly value: number;
   readonly surface?: 'panel' | 'hero';
 }
-
-const groupLabels = WAITING_GROUPS.map((g) => t(`waitingGroups.${g}`));
 
 /** Cell colour: pale for small values, the main colour for the largest. */
 function cellColours(c: ChartColours, amount: number, largest: number) {
@@ -45,6 +44,7 @@ export function ApprovalHeatmap({ rows, count, value, surface = 'panel' }: Props
     (ctx: ChartContext) => {
       const amounts = rows.flatMap((r) => WAITING_GROUPS.map((g) => r.amounts[g]));
       const largest = Math.max(1, ...amounts);
+      const groupLabels = WAITING_GROUPS.map((g) => t(`waitingGroups.${g}`));
       const types = rows.map((r) => t(`approvalTypes.${r.type}`));
       return {
         ...baseOption(ctx),
@@ -53,11 +53,12 @@ export function ApprovalHeatmap({ rows, count, value, surface = 'panel' }: Props
           ...tooltip(ctx),
           formatter: (p: unknown) => {
             const [x, y, amount] = (p as { value: [number, number, number] }).value;
-            return `${types[y] ?? ''}, ${groupLabels[x] ?? ''}: ${moneyWithUnit(amount)}`;
+            return `${listText([types[y] ?? '', groupLabels[x] ?? ''])}: ${moneyWithUnit(amount)}`;
           },
         },
         xAxis: {
           ...categoryAxis(ctx, groupLabels, { maxWidth: 70 }),
+          ...fromStart(ctx),
           axisLine: { show: false },
         },
         yAxis: sideAxis(ctx, types, 130),

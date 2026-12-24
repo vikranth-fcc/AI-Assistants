@@ -35,7 +35,7 @@ import {
   type Entity,
   type Settings,
 } from '@/domain/types';
-import { t, tPlural } from '@/i18n';
+import { dataText, listText, t, tPlural } from '@/i18n';
 import {
   formatDate,
   formatDays,
@@ -101,7 +101,7 @@ const CUSTOMERS_SHOWN = 6;
 const asTitle = (s: Sentence): string => renderSentence(s).replace(/\.$/, '');
 const say = (...sentences: readonly (Sentence | null)[]): string =>
   sentences.flatMap((s) => (s ? [renderSentence(s)] : [])).join(' ');
-const signed = (v: number): string => (v > 0 ? `+${formatThousands(v)}` : formatThousands(v));
+const signed = (v: number): string => formatThousands(v, 0, true);
 
 export function buildSlides(d: DeckOptions, data: DeckData, ctx: DeckContext): Slide[] {
   const { entities, settings, status } = ctx;
@@ -328,7 +328,7 @@ export function buildSlides(d: DeckOptions, data: DeckData, ctx: DeckContext): S
             const row = rows[i];
             const used = row?.used ?? null;
             return [
-              b.department,
+              dataText(b.department),
               formatThousands(b.used),
               formatThousands(b.budget),
               used === null ? t('kpi.noData') : formatPercent(used, { decimals: 0 }),
@@ -354,7 +354,7 @@ export function buildSlides(d: DeckOptions, data: DeckData, ctx: DeckContext): S
             [t('deck.owner'), false],
             [t('deck.status'), false],
           ],
-          open.map((task) => [task.name, task.owner, taskStatus(task)]),
+          open.map((task) => [dataText(task.name), task.owner, taskStatus(task)]),
           open.length,
           asTitle(closeHeadline(data.closeTasks, reportingMonth)),
         ),
@@ -405,7 +405,11 @@ export function buildSlides(d: DeckOptions, data: DeckData, ctx: DeckContext): S
     title: d.title.trim() || t('deck.defaultTitle'),
     body: {
       kind: 'cover',
-      lines: [`${period}, ${scope}`, ctx.brandName, ...(provisional === null ? [] : [provisional])],
+      lines: [
+        listText([period, scope]),
+        dataText(ctx.brandName),
+        ...(provisional === null ? [] : [provisional]),
+      ],
     },
     footer: sample ? t('deck.sample') : '',
     notes: null,
@@ -485,7 +489,7 @@ const cashChart = (f: ReturnType<typeof cfoHeadline>['forecast']): SlideChartDat
 const entityChart = (rows: readonly EntityRow[]): SlideChartData =>
   columns(
     t('charts.entity.entity'),
-    rows.map((r) => r.entity.name),
+    rows.map((r) => dataText(r.entity.name)),
     [
       {
         name: t('charts.entity.budget'),

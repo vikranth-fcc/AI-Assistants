@@ -2,7 +2,7 @@
 // 1. a document number that exists in D365, 2. the exact sender address on a contact,
 // 3. the priority sender list, 4. no match. Never guess: two possible matches are not resolved.
 import type { Approval, Contact, EmailItem, HeldInvoice, PrioritySender } from '@/domain/types';
-import { t } from '@/i18n';
+import { listText, t } from '@/i18n';
 import { address, documentNumbers, domainOf, normalise } from './text';
 
 /** A D365 document an email names. */
@@ -78,14 +78,12 @@ function prioritySenderFor(
   );
 }
 
-const listOf = (values: readonly string[]) => values.join(', ');
-
 export function matchEmail(email: EmailItem, dir: MatchDirectory): EmailMatch {
   // 1. Document numbers.
   const documents = knownDocuments(email, dir);
   if (documents.length > 0) {
     const parties = unique(documents.map((d) => d.party));
-    const ids = listOf(documents.map((d) => d.id));
+    const ids = listText(documents.map((d) => d.id));
     const [party] = parties;
     if (parties.length === 1 && party !== undefined) {
       return {
@@ -98,7 +96,7 @@ export function matchEmail(email: EmailItem, dir: MatchDirectory): EmailMatch {
     return {
       kind: 'ambiguous',
       candidates: parties,
-      reason: t('emails.match.documentsDiffer', { ids, parties: listOf(parties) }),
+      reason: t('emails.match.documentsDiffer', { ids, parties: listText(parties) }),
     };
   }
 
@@ -117,7 +115,7 @@ export function matchEmail(email: EmailItem, dir: MatchDirectory): EmailMatch {
     return {
       kind: 'ambiguous',
       candidates: parties,
-      reason: t('emails.match.contactsDiffer', { parties: listOf(parties) }),
+      reason: t('emails.match.contactsDiffer', { parties: listText(parties) }),
     };
   }
 

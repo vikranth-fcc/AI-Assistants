@@ -7,6 +7,7 @@ import {
   baseOption,
   tooltip,
   sideAxis,
+  fromStart,
   grid,
   money,
   moneyWithUnit,
@@ -30,21 +31,24 @@ export function HoldReasonsChart({ reasons }: Props) {
       const names = reasons.map((r) => t(`holdReasons.${r.reason}`));
       return {
         ...baseOption(ctx),
-        grid: grid({ top: 4, right: 52 }),
+        grid: grid(ctx.rtl ? { top: 4, left: 70 } : { top: 4, right: 52 }),
         tooltip: {
           ...tooltip(ctx),
           valueFormatter: (v: unknown) => moneyWithUnit(Number(v), 1),
         },
-        xAxis: valueAxis(ctx),
+        xAxis: { ...valueAxis(ctx), ...fromStart(ctx) },
         yAxis: sideAxis(ctx, names, 140),
         series: [
           {
             type: 'bar' as const,
             barMaxWidth: 24,
-            itemStyle: { color: ctx.colours.main, borderRadius: [0, 4, 4, 0] },
+            itemStyle: {
+              color: ctx.colours.main,
+              borderRadius: ctx.rtl ? [4, 0, 0, 4] : [0, 4, 4, 0],
+            },
             label: {
               show: true,
-              position: 'right' as const,
+              position: ctx.rtl ? ('left' as const) : ('right' as const),
               ...valueLabel(ctx),
               formatter: (p: unknown) => amount((p as { value: number }).value),
             },

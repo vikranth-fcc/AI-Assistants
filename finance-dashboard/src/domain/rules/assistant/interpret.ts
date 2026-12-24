@@ -2,11 +2,17 @@
 // nothing matches, `interpret` returns null and `closest` gives the nearest things it can do.
 import type { Role } from '@/domain/types';
 import { t } from '@/i18n';
+import { getLanguage, type Language } from '@/i18n/language';
+import { EXAMPLES_AR } from './arabicWords';
 import { CHANGE_COMMANDS } from './changes';
 import { otherTime, readMessage, type Message } from './language';
 import { QUESTION_COMMANDS } from './questions';
 import { say, type Answer, type AssistantData, type Command } from './types';
 import { VIEW_COMMANDS } from './views';
+
+/** The phrases a command offers, in the language in use. */
+export const examplesOf = (c: Command): readonly string[] =>
+  (getLanguage() === 'ar' ? EXAMPLES_AR[c.id] : undefined) ?? c.examples;
 
 /** Every command, in the order they are tried: what is refused first, then changes. */
 export const COMMANDS: readonly Command[] = [
@@ -16,32 +22,62 @@ export const COMMANDS: readonly Command[] = [
 ];
 
 /** The questions offered when the chat opens. */
-export const SUGGESTED: Readonly<Record<Role, readonly string[]>> = {
-  ap: [
-    'Which POs need my approval?',
-    'What is on hold?',
-    'What is due for payment?',
-    'Release PV-20888',
-    'Draft a reply to Pearl',
-    'Open Payments due',
-  ],
-  fm: [
-    'Which POs need my approval?',
-    'What needs attention today?',
-    'Which approvals are waiting?',
-    'Approve PINV-10497',
-    'Mark Expense allocation as done',
-    'Draft a reply to Marina',
-  ],
-  cfo: [
-    'Which POs need my approval?',
-    'How is cash looking?',
-    'Why is profit below budget?',
-    'Who owes us the most?',
-    'Create a board presentation',
-    'Draft a reply to the CEO',
-  ],
+const SUGGESTED: Readonly<Record<Language, Readonly<Record<Role, readonly string[]>>>> = {
+  en: {
+    ap: [
+      'Which POs need my approval?',
+      'What is on hold?',
+      'What is due for payment?',
+      'Release PV-20888',
+      'Draft a reply to Pearl',
+      'Open Payments due',
+    ],
+    fm: [
+      'Which POs need my approval?',
+      'What needs attention today?',
+      'Which approvals are waiting?',
+      'Approve PINV-10497',
+      'Mark Expense allocation as done',
+      'Draft a reply to Marina',
+    ],
+    cfo: [
+      'Which POs need my approval?',
+      'How is cash looking?',
+      'Why is profit below budget?',
+      'Who owes us the most?',
+      'Create a board presentation',
+      'Draft a reply to the CEO',
+    ],
+  },
+  ar: {
+    ap: [
+      'ما أوامر الشراء التي تحتاج إلى موافقتي؟',
+      'ما الفواتير المعلقة؟',
+      'ما المستحق للدفع؟',
+      'حرر PV-20888',
+      'اكتب مسودة رد على Pearl',
+      'افتح المدفوعات المستحقة',
+    ],
+    fm: [
+      'ما أوامر الشراء التي تحتاج إلى موافقتي؟',
+      'ما الذي يحتاج إلى انتباه اليوم؟',
+      'ما الموافقات بالانتظار؟',
+      'وافق على PINV-10497',
+      'ضع علامة تم على توزيع المصروفات',
+      'اكتب مسودة رد على Marina',
+    ],
+    cfo: [
+      'ما أوامر الشراء التي تحتاج إلى موافقتي؟',
+      'كيف وضع النقدية؟',
+      'لماذا الربح أقل من الموازنة؟',
+      'من يدين لنا بأكبر مبلغ؟',
+      'أنشئ عرضًا تقديميًا لمجلس الإدارة',
+      'اكتب مسودة رد على الرئيس التنفيذي',
+    ],
+  },
 };
+
+export const suggestedFor = (role: Role): readonly string[] => SUGGESTED[getLanguage()][role];
 
 const sees = (c: Command, roles: readonly Role[]): boolean =>
   c.roles === undefined || c.roles.some((r) => roles.includes(r));
@@ -83,7 +119,7 @@ export function closest(typed: string, d: AssistantData): string[] {
   const best = COMMANDS.filter((c) => c.kind !== 'guard' && sees(c, d.roles))
     .filter((c) => c.exampleRole === undefined || c.exampleRole === d.role)
     .flatMap((c) => {
-      const scored = c.examples.map((example) => ({
+      const scored = examplesOf(c).map((example) => ({
         example,
         score: [...stems(example)].filter((w) => said.has(w) && !common.has(w)).length,
       }));
@@ -92,5 +128,5 @@ export function closest(typed: string, d: AssistantData): string[] {
     })
     .sort((a, b) => b.score - a.score)
     .map((s) => s.example);
-  return [...new Set([...best, ...SUGGESTED[d.role]])].slice(0, SUGGESTIONS);
+  return [...new Set([...best, ...suggestedFor(d.role)])].slice(0, SUGGESTIONS);
 }

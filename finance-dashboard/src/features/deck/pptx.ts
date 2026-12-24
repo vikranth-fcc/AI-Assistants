@@ -3,6 +3,8 @@
 import PptxGenJS from 'pptxgenjs';
 import { slideColour, type SlideChartData, type SlideTable } from '@/charts/slideChartData';
 import { SLIDE_FONT } from '@/theme/brands';
+import { officeMarks } from '@/i18n/bidi';
+import { directionOf, type Language } from '@/i18n/language';
 import type { SlideColours } from '@/theme/buildTheme';
 import type { Logo } from './logo';
 import {
@@ -17,6 +19,7 @@ import {
   coverTitleSize,
   figureBox,
   FOOTER,
+  mirrored,
   NUMBER,
   POINT_GAP,
   SIZES,
@@ -25,12 +28,16 @@ import {
   tableNote,
   TITLE,
   titleSize,
+  type Box,
 } from './layout';
+import { t } from '@/i18n';
 import type { Slide } from './slides';
 
 export interface DeckFile {
   readonly title: string;
   readonly company: string;
+  /** Arabic slides read from right to left. */
+  readonly language: Language;
   readonly colours: SlideColours;
   readonly logo: Logo | null;
   readonly slides: readonly Slide[];
@@ -43,7 +50,7 @@ const hex = (colour: string): string => colour.slice(1).toUpperCase();
 
 /** Leaves out characters that XML does not allow, which would make the file unreadable. */
 const clean = (value: string): string =>
-  Array.from(value)
+  Array.from(officeMarks(value))
     .filter((c) => {
       const code = c.codePointAt(0) ?? 0;
       if (code < 0x20) return c === '\n' || c === '\t';
@@ -55,7 +62,39 @@ const clean = (value: string): string =>
 const escapeXml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const text = { fontFace: SLIDE_FONT, margin: 0 } as const;
+/** How text and boxes sit in one language. */
+interface Side {
+  readonly rtl: boolean;
+  /** For every text. */
+  readonly text: PptxGenJS.TextPropsOptions;
+  readonly start: 'left' | 'right';
+  readonly end: 'left' | 'right';
+  readonly place: <B extends Pick<Box, 'x' | 'w'>>(b: B) => B;
+}
+
+function sideOf(language: Language): Side {
+  const base = { fontFace: SLIDE_FONT, margin: 0 };
+  return directionOf(language) === 'rtl'
+    ? {
+        rtl: true,
+        text: { ...base, rtlMode: true, align: 'right', lang: 'ar-KW' },
+        start: 'right',
+        end: 'left',
+        place: mirrored,
+      }
+    : { rtl: false, text: base, start: 'left', end: 'right', place: (b) => b };
+}
+
+/** Notes have no setting for direction, so each line carries it in the text. */
+const RLE = '\u202b';
+const PDF = '\u202c';
+const notesText = (notes: string, side: Side): string =>
+  side.rtl
+    ? notes
+        .split('\n')
+        .map((line) => (line === '' ? line : `${RLE}${line}${PDF}`))
+        .join('\n')
+    : notes;
 
 export async function writeDeck(file: DeckFile): Promise<ArrayBuffer> {
   const pptx = new PptxGenJS();
@@ -65,32 +104,38 @@ export async function writeDeck(file: DeckFile): Promise<ArrayBuffer> {
   pptx.author = clean(file.company);
   pptx.theme = { headFontFace: SLIDE_FONT, bodyFontFace: SLIDE_FONT };
 
+  pptx.rtlMode = directionOf(file.language) === 'rtl';
+  const side = sideOf(file.language);
+
   file.slides.forEach((slide, i) => {
     const s = pptx.addSlide();
-    if (slide.body.kind === 'cover') addCover(s, slide, slide.body.lines, file);
-    else addContent(s, slide, i + 1, file.colours);
-    if (slide.notes !== null) s.addNotes(clean(slide.notes));
+    if (slide.body.kind === 'cover') addCover(s, slide, slide.body.lines, file, side);
+    else addContent(s, slide, i + 1, file.colours, side);
+    if (slide.notes !== null) s.addNotes(notesText(clean(slide.notes), side));
   });
   return (await pptx.write({ outputType: 'arraybuffer' })) as ArrayBuffer;
 }
 
-function addCover(s: PptxSlide, slide: Slide, lines: readonly string[], file: DeckFile): void {
+function addCover(
+  s: PptxSlide,
+  slide: Slide,
+  lines: readonly string[],
+  file: DeckFile,
+  { text, place }: Side,
+): void {
   const { brand, onBrand } = file.colours;
   const color = hex(onBrand);
   s.background = { color: hex(brand) };
   if (file.logo) {
     s.addImage({
       data: file.logo.data,
-      x: COVER_LOGO.x,
-      y: COVER_LOGO.y,
-      w: file.logo.w,
-      h: file.logo.h,
+      ...place({ x: COVER_LOGO.x, y: COVER_LOGO.y, w: file.logo.w, h: file.logo.h }),
       altText: clean(file.company),
     });
   }
   s.addText(clean(slide.title), {
     ...text,
-    ...COVER_TITLE,
+    ...place(COVER_TITLE),
     fontSize: coverTitleSize(slide.title),
     bold: true,
     color,
@@ -98,7 +143,7 @@ function addCover(s: PptxSlide, slide: Slide, lines: readonly string[], file: De
   });
   s.addText(clean(lines.join('\n')), {
     ...text,
-    ...COVER_LINES,
+    ...place(COVER_LINES),
     fontSize: SIZES.coverLine,
     color,
     valign: 'top',
@@ -106,28 +151,35 @@ function addCover(s: PptxSlide, slide: Slide, lines: readonly string[], file: De
   if (slide.footer !== '') {
     s.addText(clean(slide.footer), {
       ...text,
-      ...COVER_FOOTER,
+      ...place(COVER_FOOTER),
       fontSize: SIZES.coverFooter,
       color,
     });
   }
 }
 
-function addContent(s: PptxSlide, slide: Slide, number: number, colours: SlideColours): void {
+function addContent(
+  s: PptxSlide,
+  slide: Slide,
+  number: number,
+  colours: SlideColours,
+  side: Side,
+): void {
+  const { text, place } = side;
   const c = colours.chart;
   const { body } = slide;
   s.background = { color: hex(c.background) };
   s.addText(clean(slide.title), {
     ...text,
-    ...TITLE,
+    ...place(TITLE),
     fontSize: titleSize(slide.title),
     bold: true,
     color: hex(colours.title),
     valign: 'middle',
   });
   const small = { ...text, fontSize: SIZES.footer, color: hex(c.mute) };
-  s.addText(clean(slide.footer), { ...small, ...FOOTER });
-  s.addText(String(number), { ...small, ...NUMBER, align: 'right' });
+  s.addText(clean(slide.footer), { ...small, ...place(FOOTER) });
+  s.addText(String(number), { ...small, ...place(NUMBER), align: side.end });
 
   switch (body.kind) {
     case 'points':
@@ -135,11 +187,16 @@ function addContent(s: PptxSlide, slide: Slide, number: number, colours: SlideCo
         s.addText(
           body.points.map((p) => ({
             text: clean(p),
-            options: { bullet: { indent: 18 }, breakLine: true, paraSpaceAfter: POINT_GAP },
+            options: {
+              ...text,
+              bullet: { indent: 18 },
+              breakLine: true,
+              paraSpaceAfter: POINT_GAP,
+            },
           })),
           {
             ...text,
-            ...BODY,
+            ...place(BODY),
             fontSize: bulletSize(body.points),
             color: hex(c.ink),
             valign: 'top',
@@ -154,28 +211,32 @@ function addContent(s: PptxSlide, slide: Slide, number: number, colours: SlideCo
           [
             {
               text: clean(f.label),
-              options: { fontSize: SIZES.figureLabel, color: mute, breakLine: true },
+              options: { ...text, fontSize: SIZES.figureLabel, color: mute, breakLine: true },
             },
             {
               text: clean(f.value),
               options: {
+                ...text,
                 fontSize: SIZES.figureValue,
                 bold: true,
                 color: hex(c.ink),
                 breakLine: true,
               },
             },
-            { text: clean(f.detail), options: { fontSize: SIZES.figureDetail, color: mute } },
+            {
+              text: clean(f.detail),
+              options: { ...text, fontSize: SIZES.figureDetail, color: mute },
+            },
           ],
-          { ...text, ...figureBox(i), valign: 'top' },
+          { ...text, ...place(figureBox(i)), valign: 'top' },
         );
       });
       break;
     case 'table':
-      addTable(s, body.table, body.more, colours);
+      addTable(s, body.table, body.more, colours, side);
       break;
     case 'chart':
-      addChart(s, body.chart, slide.title, colours);
+      addChart(s, body.chart, slide.title, colours, side);
       break;
     case 'cover':
       break;
@@ -187,32 +248,38 @@ function addTable(
   { columns, rows }: SlideTable,
   more: string | null,
   { chart: c }: SlideColours,
+  { rtl, text, start, end, place }: Side,
 ): void {
-  const cell = (value: string, i: number, head: boolean) => ({
-    text: clean(value),
-    options: {
-      align: columns[i]?.numeric === true ? ('right' as const) : ('left' as const),
-      fontSize: head ? SIZES.tableHead : SIZES.tableCell,
-      color: hex(head ? c.mute : c.ink),
-      margin: [0, CELL_END, 0, cellStart(i, columns[i]?.numeric === true)] as [
-        number,
-        number,
-        number,
-        number,
-      ],
-    },
-  });
+  // A table has no direction of its own here, so its columns are written in reverse.
+  const ordered = <T>(cells: readonly T[]): T[] => (rtl ? [...cells].reverse() : [...cells]);
+  const cell = (value: string, i: number, head: boolean) => {
+    const numeric = columns[i]?.numeric === true;
+    const before = cellStart(i, numeric);
+    const margin: [number, number, number, number] = rtl
+      ? [0, before, 0, CELL_END]
+      : [0, CELL_END, 0, before];
+    return {
+      text: clean(value),
+      options: {
+        ...text,
+        align: numeric ? end : start,
+        fontSize: head ? SIZES.tableHead : SIZES.tableCell,
+        color: hex(head ? c.mute : c.ink),
+        margin,
+      },
+    };
+  };
   const none = { type: 'none' as const };
   s.addTable(
     [
-      columns.map((col, i) => cell(col.header, i, true)),
-      ...rows.map((r) => r.map((value, i) => cell(value, i, false))),
+      ordered(columns.map((col, i) => cell(col.header, i, true))),
+      ...rows.map((r) => ordered(r.map((value, i) => cell(value, i, false)))),
     ],
     {
-      x: BODY.x,
+      x: place(BODY).x,
       y: BODY.y,
       w: BODY.w,
-      colW: [...tableColumns(columns.length)],
+      colW: ordered(tableColumns(columns.length)),
       rowH: TABLE_ROW,
       fontFace: SLIDE_FONT,
       valign: 'middle',
@@ -220,9 +287,9 @@ function addTable(
     },
   );
   if (more !== null) {
-    s.addText(more, {
+    s.addText(clean(more), {
       ...text,
-      ...tableNote(rows.length),
+      ...place(tableNote(rows.length)),
       fontSize: SIZES.figureDetail,
       color: hex(c.mute),
     });
@@ -235,14 +302,19 @@ function addChart(
   chart: SlideChartData,
   altText: string,
   { chart: c }: SlideColours,
+  { rtl, text, place }: Side,
 ): void {
   const labels = chart.labels.map(clean);
   const data = chart.series.map((x) => ({ name: clean(x.name), labels, values: [...x.values] }));
   const mute = hex(c.mute);
+  const thousands = t('format.slideThousands');
   const line = chart.kind === 'line';
   const lowest = Math.min(0, ...chart.series.flatMap((x) => x.values));
   s.addChart(line ? 'line' : 'bar', data, {
-    ...BODY,
+    ...place(BODY),
+    ...(rtl ? { lang: text.lang } : {}),
+    // Time runs from left to right, everything else from the start side.
+    ...(rtl && !line ? { catAxisOrientation: 'maxMin' as 'minMax' } : {}),
     altText: clean(altText),
     chartColors: chart.series.map((x) => {
       const colour = slideColour(x.colour, c);
@@ -256,7 +328,7 @@ function addChart(
     valAxisLabelFontSize: SIZES.chart,
     valAxisLabelColor: mute,
     // Full KWD in the data, shown in thousands: 1400000 → 1,400K.
-    valAxisLabelFormatCode: '#,##0,"K"',
+    valAxisLabelFormatCode: thousands,
     valAxisLineShow: false,
     valGridLine: { color: hex(c.line), size: 0.75 },
     catGridLine: { style: 'none' },
@@ -276,7 +348,7 @@ function addChart(
           barGapWidthPct: 80,
         }),
     showValue: chart.kind === 'columns',
-    dataLabelFormatCode: '#,##0,"K"',
+    dataLabelFormatCode: thousands,
     dataLabelFontFace: SLIDE_FONT,
     dataLabelFontSize: SIZES.chart,
     dataLabelColor: hex(c.ink),

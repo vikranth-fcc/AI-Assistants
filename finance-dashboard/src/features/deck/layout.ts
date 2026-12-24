@@ -1,6 +1,8 @@
 // Where things sit on a slide. The preview and the PowerPoint file both use these numbers, so they
 // match. Positions are in inches on a 13.33 × 7.5 inch slide; text sizes are in points.
 
+import { withoutMarks } from '@/i18n/bidi';
+
 export interface Box {
   readonly x: number;
   readonly y: number;
@@ -9,6 +11,12 @@ export interface Box {
 }
 
 export const SLIDE_WIDTH = 13.333;
+
+/** The same box counted from the other side, for a right-to-left slide. */
+export const mirrored = <B extends { readonly x: number; readonly w: number }>(b: B): B => ({
+  ...b,
+  x: SLIDE_WIDTH - b.x - b.w,
+});
 
 export const TITLE: Box = { x: 0.6, y: 0.4, w: 12.1, h: 0.95 };
 export const BODY: Box = { x: 0.6, y: 1.55, w: 12.1, h: 5.15 };
@@ -85,7 +93,10 @@ export function fitText(
 ): number {
   for (let size = max; size > min; size -= 2) {
     const perLine = charsPerLine(box.w, size);
-    const lines = paragraphs.reduce((n, p) => n + Math.max(1, Math.ceil(p.length / perLine)), 0);
+    const lines = paragraphs.reduce(
+      (n, p) => n + Math.max(1, Math.ceil(withoutMarks(p).length / perLine)),
+      0,
+    );
     const height = lines * size * LINE_HEIGHT + paragraphs.length * after;
     if (height <= box.h * POINTS_PER_INCH) return size;
   }
@@ -96,7 +107,7 @@ export function fitText(
 export function fitCell(value: string, width: number, padding: number): string {
   const chars = Array.from(value);
   const room = charsPerLine(width - padding, SIZES.tableCell);
-  return chars.length <= room
+  return withoutMarks(value).length <= room
     ? value
     : `${chars
         .slice(0, room - 1)

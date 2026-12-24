@@ -12,7 +12,9 @@ export function Facts({ rows }: { readonly rows: readonly Fact[] }) {
       {rows.map((r) => (
         <div key={r.label} className="fd-facts__row">
           <dt>{r.label}</dt>
-          <dd>{r.value}</dd>
+          <dd dir="auto" className="fd-facts__value">
+            {r.value}
+          </dd>
         </div>
       ))}
     </dl>

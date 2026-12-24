@@ -1,12 +1,13 @@
 import { useCallback } from 'react';
 import { DataTable } from '@/components/DataTable';
 import { AGEING_GROUPS, type AgeingAmounts, type AgeingGroup } from '@/domain/types';
-import { t } from '@/i18n';
+import { listText, t } from '@/i18n';
 import { Chart } from './Chart';
 import {
   baseOption,
   tooltip,
   sideAxis,
+  fromStart,
   grid,
   money,
   moneyWithUnit,
@@ -30,16 +31,16 @@ export function AgeingChart({ receivables, payables, isEmpty }: Props) {
       const rows = [t('charts.ageing.payables'), t('charts.ageing.receivables')];
       return {
         ...baseOption(ctx),
-        grid: grid({ top: 8, right: 16 }),
+        grid: grid(ctx.rtl ? { top: 8, left: 16 } : { top: 8, right: 16 }),
         tooltip: {
           ...tooltip(ctx),
           trigger: 'item' as const,
           formatter: (p: unknown) => {
             const q = p as { name: string; seriesName: string; value: number };
-            return `${q.name}, ${q.seriesName}: ${moneyWithUnit(q.value)}`;
+            return `${listText([q.name, q.seriesName])}: ${moneyWithUnit(q.value)}`;
           },
         },
-        xAxis: valueAxis(ctx),
+        xAxis: { ...valueAxis(ctx), ...fromStart(ctx) },
         yAxis: {
           ...sideAxis(ctx, rows, 110),
           inverse: false,

@@ -2,9 +2,11 @@ import { Button } from '@fluentui/react-components';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAppearance } from '@/features/appearance/appearanceContext';
 import { t } from '@/i18n';
+import { directionOf } from '@/i18n/language';
 import type { ChartColours } from '@/theme/buildTheme';
 import { fontStack } from '@/theme/cssVariables';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/theme/media';
+import { withRtlText } from './rtlText';
 import type { ChartContext } from './chartParts';
 import type { ChartInstance, ChartOption } from './echarts';
 import './Chart.css';
@@ -54,7 +56,8 @@ export function Chart({
   small = false,
   onSelect,
 }: ChartProps) {
-  const { theme } = useAppearance();
+  const { theme, language } = useAppearance();
+  const rtl = directionOf(language) === 'rtl';
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const [showTable, setShowTable] = useState(false);
   const [width, setWidth] = useState(0);
@@ -83,11 +86,12 @@ export function Chart({
       motion: !reducedMotion,
       narrow: width > 0 && width < NARROW_WIDTH,
       width,
+      rtl,
     }),
-    [colours, theme.font, reducedMotion, width],
+    [colours, theme.font, reducedMotion, width, rtl],
   );
 
-  const option = useMemo(() => build(ctx), [build, ctx]);
+  const option = useMemo(() => (rtl ? withRtlText(build(ctx)) : build(ctx)), [build, ctx, rtl]);
 
   const hasData = empty === null;
 
@@ -127,6 +131,8 @@ export function Chart({
       )}
       {hasData ? (
         <ChartCanvas
+          // A new language starts a new drawing: its text and sides are different.
+          key={language}
           label={label}
           option={option}
           figures={build}
@@ -234,6 +240,8 @@ function ChartCanvas({ label, option, figures, measured, height, hidden, onSelec
     <div
       ref={el}
       className="fd-chart__canvas"
+      // Positions in a chart are absolute. Arabic text carries its own direction: see rtlText.ts.
+      dir="ltr"
       role="img"
       aria-label={label}
       hidden={hidden}

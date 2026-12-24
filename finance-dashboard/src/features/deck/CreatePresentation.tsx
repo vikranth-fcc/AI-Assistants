@@ -4,7 +4,7 @@ import { useDrawerOpener } from '@/components/drawerFocus';
 import type { DataStatus, Entity, Scope, Settings } from '@/domain/types';
 import { t } from '@/i18n';
 import { DeckDialog } from './DeckDialog';
-import { newDeck, type DeckOptions } from './options';
+import { newDeck, withLanguage, type DeckOptions } from './options';
 
 interface Props {
   readonly scope: Scope;
@@ -30,7 +30,7 @@ export function CreatePresentation({ scope, entities, settings, status }: Props)
         className="fd-touch"
         onClick={() => {
           // The builder opens on what the screen shows now.
-          setDeck((d) => ({ ...d, ...scope }));
+          setDeck((d) => withLanguage({ ...d, ...scope }));
           setOpen(true);
         }}
       >

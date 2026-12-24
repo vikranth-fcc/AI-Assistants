@@ -7,6 +7,7 @@ import {
 } from '@/domain/rules/presentations';
 import type { EntityFilter, Period, Scope } from '@/domain/types';
 import { t } from '@/i18n';
+import { inLanguage, LANGUAGES } from '@/i18n/language';
 
 export const TITLE_MAX = 60;
 export const OWN_TITLE_MAX = 70;
@@ -32,6 +33,14 @@ export interface DeckOptions {
 const defaultTitle = (audience: Audience): string =>
   audience === 'blank' ? t('deck.defaultTitle') : t(`deck.audiences.${audience}`);
 
+/** True for a title the app wrote, in either language, so not one the user typed. */
+const isDefaultTitle = (d: DeckOptions): boolean =>
+  LANGUAGES.some((l) => d.title === inLanguage(l, () => defaultTitle(d.audience)));
+
+/** The app's own title in the language in use. A title the user typed is kept. */
+export const withLanguage = (d: DeckOptions): DeckOptions =>
+  isDefaultTitle(d) ? { ...d, title: defaultTitle(d.audience) } : d;
+
 const sectionsFor = (audience: Audience): Pick<DeckOptions, 'order' | 'chosen'> => {
   const chosen = AUDIENCE_SECTIONS[audience];
   return { chosen, order: [...chosen, ...SECTIONS.filter((s) => !chosen.includes(s))] };
@@ -52,7 +61,7 @@ export const withAudience = (d: DeckOptions, audience: Audience): DeckOptions =>
   ...d,
   audience,
   ...sectionsFor(audience),
-  title: d.title === defaultTitle(d.audience) ? defaultTitle(audience) : d.title,
+  title: isDefaultTitle(d) ? defaultTitle(audience) : d.title,
 });
 
 export const toggleSection = (d: DeckOptions, id: SectionId): DeckOptions => ({

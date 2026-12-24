@@ -11,6 +11,10 @@
 .fd-facts dt {
   color: var(--fd-mute);
 }
+/* An English value on an Arabic page starts on the page's side. */
+.fd-facts__value {
+  text-align: match-parent;
+}
 .fd-facts dd {
   margin: 0;
   overflow-wrap: anywhere;

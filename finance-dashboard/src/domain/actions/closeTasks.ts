@@ -1,7 +1,7 @@
 // Mark a period close task as done. This records the task only. Closing the period itself is
 // blocked (blocked.ts) and stays in D365.
 import type { CloseTask } from '@/domain/types';
-import { t } from '@/i18n';
+import { dataText, t } from '@/i18n';
 import { asFields, asId } from './parse';
 import type { ActionContext, ActionDefinition } from './types';
 
@@ -41,12 +41,12 @@ export const completeCloseTask: ActionDefinition<CloseTaskInput> = {
     return {
       title: t('actions.close.title', { task: task.name }),
       rows: [
-        { label: t('actions.field.task'), value: task.name },
+        { label: t('actions.field.task'), value: dataText(task.name) },
         { label: t('actions.field.owner'), value: task.owner },
       ],
       result,
       warning: null,
-      logText: `${task.name}. ${result}`,
+      logText: `${dataText(task.name)}. ${result}`,
     };
   },
   apply: (input, _ctx, state) => ({

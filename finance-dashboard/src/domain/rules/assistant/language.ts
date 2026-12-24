@@ -1,5 +1,8 @@
 // Reads a message for the assistant's rules: small spelling mistakes, record numbers, amounts,
 // names, and wording that is negative or uncertain. Pure text work, no AI.
+import { westernDigits, withoutMarks } from '@/i18n/bidi';
+import { hasArabic } from '@/i18n/language';
+import { englishWording } from './arabic';
 import type { EntityCode, Kwd, LocalDate, Month } from '@/domain/types';
 
 /** Words the rules look for. A word one small mistake away from one of these is read as it. */
@@ -65,7 +68,7 @@ function correctWord(word: string): string {
 }
 
 const clean = (text: string): string =>
-  text
+  westernDigits(withoutMarks(text))
     .replace(/[\u2018\u2019\u02bc`]/g, "'")
     .replace(/[\u2010-\u2015]/g, '-')
     .replace(/\s+/g, ' ')
@@ -141,7 +144,9 @@ const FREE_TEXT: readonly RegExp[] = [
 ];
 
 export function readMessage(typed: string): Message {
-  const raw = clean(typed);
+  // Arabic is read as the same wording in English, so every rule below holds for both.
+  const wording = hasArabic(typed) ? englishWording(typed) : null;
+  const raw = clean(wording?.raw ?? typed);
   const lower = raw.toLowerCase();
   const text = lower.replace(/[a-z']+/g, correctWord);
   const command = text
@@ -149,7 +154,8 @@ export function readMessage(typed: string): Message {
     .replace(/(?:[ ,]+(?:please|thanks|thank you))?[ .!?]*$/, '')
     .trim();
   const own = FREE_TEXT.map((p) => p.exec(command)?.[1]).find((x) => x !== undefined);
-  const judged = own ?? text;
+  const all = wording === null ? text : clean(wording.meaning).toLowerCase();
+  const judged = own ?? all;
   const request = /^(?:(?:ok|okay|yes|hi|hello|hey|please)[ ,]*)*(?:can|could|would|will) you\b/;
   const asks = own === undefined && text.endsWith('?') && !request.test(text);
   const negative = NEGATIVE.test(judged);

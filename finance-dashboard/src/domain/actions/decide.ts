@@ -2,7 +2,7 @@
 // refused earlier, in blocked.ts.
 import { canActOn, nextStep } from '@/domain/calc/approvals';
 import type { Approval, Role } from '@/domain/types';
-import { t } from '@/i18n';
+import { dataText, listText, t } from '@/i18n';
 import { formatKwd } from '@/i18n/format';
 import { asAmount, asFields, asId, asRole, asText } from './parse';
 import type { ActionContext, ActionDefinition, ChangeSummary } from './types';
@@ -88,8 +88,11 @@ function describe(kind: 'approve' | 'reject', input: DecisionInput, ctx: ActionC
   const item = itemOf(input, ctx);
   const comment = input.comment.trim();
   const rows = [
-    { label: t('actions.field.item'), value: `${typeText(item)} ${item.id}` },
-    { label: t('actions.field.for'), value: item.party },
+    {
+      label: t('actions.field.item'),
+      value: t('approval.drawerTitle', { type: typeText(item), id: item.id }),
+    },
+    { label: t('actions.field.for'), value: dataText(item.party) },
     { label: t('actions.field.amount'), value: formatKwd(item.amount) },
     ...(comment === '' ? [] : [{ label: t('actions.field.comment'), value: comment }]),
   ];
@@ -102,7 +105,7 @@ function describe(kind: 'approve' | 'reject', input: DecisionInput, ctx: ActionC
     rows,
     result,
     warning: null,
-    logText: `${item.party}, ${formatKwd(item.amount)}. ${result}`,
+    logText: `${listText([item.party, formatKwd(item.amount)])}. ${result}`,
   } satisfies ChangeSummary;
 }
 

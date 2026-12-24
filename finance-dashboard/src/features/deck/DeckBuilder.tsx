@@ -4,7 +4,7 @@ import { useDataService } from '@/app/dataServiceContext';
 import { AUDIENCES, type SectionId } from '@/domain/rules/presentations';
 import type { DataStatus, Entity, Settings } from '@/domain/types';
 import { useAppearance } from '@/features/appearance/appearanceContext';
-import { t, tPlural } from '@/i18n';
+import { dataText, t, tPlural } from '@/i18n';
 import { formatMonth } from '@/i18n/format';
 import { SectionContent } from '@/screens/SectionContent';
 import { useSection } from '@/screens/useSection';
@@ -39,7 +39,7 @@ interface Props {
 /** Choose the audience, slides and order, see each slide, and download the PowerPoint file. */
 export function DeckBuilder({ deck, onChange, entities, settings, status, onClose }: Props) {
   const service = useDataService();
-  const { brand } = useAppearance();
+  const { brand, language } = useAppearance();
   const [index, setIndex] = useState(0);
   const { entity } = deck;
   const data = useSection(useCallback(() => loadDeckData(service, entity), [service, entity]));
@@ -48,7 +48,9 @@ export function DeckBuilder({ deck, onChange, entities, settings, status, onClos
       data.status === 'ready'
         ? buildSlides(deck, data.data, { entities, settings, status, brandName: brand.name })
         : null,
-    [data, deck, entities, settings, status, brand.name],
+    // The language is not read here, but every text on the slides depends on it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, deck, entities, settings, status, brand.name, language],
   );
   const set = (change: Partial<DeckOptions>) => {
     onChange((d) => ({ ...d, ...change }));
@@ -108,7 +110,7 @@ export function DeckBuilder({ deck, onChange, entities, settings, status, onClos
               <option value="all">{t('shell.allEntities')}</option>
               {entities.map((e) => (
                 <option key={e.code} value={e.code}>
-                  {e.name}
+                  {dataText(e.name)}
                 </option>
               ))}
             </Select>
@@ -250,7 +252,7 @@ type Progress =
   | { readonly state: 'ready'; readonly file: string; readonly logoMissing: boolean };
 
 function Preview({ slides, index, onIndexChange, title }: PreviewProps) {
-  const { theme, brand } = useAppearance();
+  const { theme, brand, language } = useAppearance();
   const [direction, setDirection] = useState<'next' | 'previous' | null>(null);
   const [asTable, setAsTable] = useState(false);
   const [progress, setProgress] = useState<Progress>({ state: 'idle' });
@@ -275,7 +277,8 @@ function Preview({ slides, index, onIndexChange, title }: PreviewProps) {
       const file = fileName(title);
       const data = await writeDeck({
         title: slides[0]?.title ?? title,
-        company: brand.name,
+        company: dataText(brand.name),
+        language,
         colours: theme.slide,
         logo,
         slides,

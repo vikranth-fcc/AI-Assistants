@@ -1,12 +1,17 @@
 // Text helpers for the email rules. Email text is data: these functions only look for words and
 // figures in it, and nothing in it is ever followed as an instruction.
 import type { EmailItem, Kwd, LocalDate } from '@/domain/types';
+import { languageOf, type Language } from '@/i18n/language';
 
 /** Lower case, with runs of white space made single, for keyword checks. */
 export const normalise = (text: string): string => text.toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Subject and body together. */
 export const emailText = (email: EmailItem): string => normalise(`${email.subject}\n${email.body}`);
+
+/** The language the sender wrote in. A reply uses the same one. */
+export const emailLanguage = (email: EmailItem): Language =>
+  languageOf(`${email.subject}\n${email.body}`);
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

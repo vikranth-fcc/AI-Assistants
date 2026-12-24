@@ -239,7 +239,7 @@ const unsupported = (m: Message): Answer | null =>
   m.ids.length === 0 || m.guarded ? null : say(t('actions.unknown'));
 
 const exampleFor = (m: Message, d: AssistantData): string =>
-  `Approve ${m.ids[0] ?? myApprovals(d)[0]?.id ?? 'PO-7731'}`;
+  t('assistant.example.approve', { id: m.ids[0] ?? myApprovals(d)[0]?.id ?? 'PO-7731' });
 
 function guard(m: Message, d: AssistantData): Answer | null {
   if (!m.guarded || !CHANGES.test(m.text)) return null;

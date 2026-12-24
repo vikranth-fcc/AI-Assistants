@@ -1,6 +1,6 @@
 import { Button, Input, ToggleButton } from '@fluentui/react-components';
 import { useId, useState, type CSSProperties } from 'react';
-import { t } from '@/i18n';
+import { dataText, t } from '@/i18n';
 import { BRAND_ORDER, BRANDS, type BrandId } from '@/theme/brands';
 import type { ModeChoice } from '@/theme/buildTheme';
 import { PALETTES } from '@/theme/palettes';
@@ -185,7 +185,8 @@ export function AppearancePanel() {
 /** The brand name is saved when the field loses focus; an empty name keeps the original. */
 function BrandName({ id }: { readonly id: string }) {
   const a = useAppearance();
-  const [draft, setDraft] = useState(a.brand.name);
+  const shown = dataText(a.brand.name);
+  const [draft, setDraft] = useState(shown);
   return (
     <label className="fd-field-block fd-field" htmlFor={id}>
       <span className="fd-sub">{t('appearance.name')}</span>
@@ -198,6 +199,8 @@ function BrandName({ id }: { readonly id: string }) {
         }}
         onBlur={() => {
           const name = draft.trim();
+          // Untouched: a translated name must not be saved as the user's own.
+          if (name === shown) return;
           a.editBrand({ name: name === '' ? BRANDS[a.brandId].name : name });
         }}
       />
