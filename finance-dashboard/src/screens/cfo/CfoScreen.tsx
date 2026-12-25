@@ -22,6 +22,7 @@ import { SectionContent } from '../SectionContent';
 import { largestFirst } from '../sharedFigures';
 import { periodName, scopeName, type ScreenProps } from '../screenProps';
 import { useSection } from '../useSection';
+import { DebtPanel } from './DebtPanel';
 import {
   bridge,
   cfoHeadline,
@@ -295,13 +296,20 @@ export function CfoScreen({ scope, entities, settings, status, onEntityChange }:
             )}
           </SectionContent>
         </Panel>
+        <DebtPanel
+          scope={scope}
+          entities={entities}
+          settings={settings}
+          status={status}
+          index={8}
+        />
         <ReportsPanel
           role="cfo"
           scope={scope}
           entities={entities}
           settings={settings}
           status={status}
-          index={8}
+          index={9}
         />
       </PanelGrid>
     </>

@@ -63,5 +63,11 @@
   "CEO": "الرئيس التنفيذي",
   "Audit team": "فريق التدقيق",
   "Finance workspace": "مساحة العمل المالية",
-  "Client company": "الشركة العميلة"
+  "Client company": "الشركة العميلة",
+  "Net debt to EBITDA": "صافي الدين إلى الربح قبل الفوائد والضرائب والإهلاك",
+  "Interest cover": "تغطية الفوائد",
+  "Debt service cover": "تغطية خدمة الدين",
+  "Term loan": "قرض لأجل",
+  "Revolving facility": "تسهيل متجدد",
+  "Working capital facility": "تسهيل رأس المال العامل"
 }

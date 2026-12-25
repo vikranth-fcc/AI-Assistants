@@ -186,6 +186,43 @@ There are 189 texts from Microsoft and 955 to review, plus 717 words the assista
 | `screen.cfo.customer` | Customer | العميل | Microsoft `AccountsReceivable:CustInvoiceJournalTemplateCustomer` | |
 | `screen.cfo.noOverdueCustomers` | No customers are overdue for this selection. | لا توجد أرصدة متأخرة للعملاء لهذا التحديد. | Review | |
 
+### Debt and covenants
+
+| Key | English | Arabic | Source | Correction |
+|---|---|---|---|---|
+| `debt.title` | Debt and covenants | الديون والتعهدات المصرفية | Review | |
+| `debt.scope` | Debt and facilities: {scope}, as at {date} | الديون والتسهيلات: {scope}، حتى {date} | Review | |
+| `debt.total` | Total debt | إجمالي الدين | Review | |
+| `debt.undrawn` | Undrawn facilities | التسهيلات غير المسحوبة | Review | |
+| `debt.nextRepayment` | Next repayment | السداد القادم | Review | |
+| `debt.repaymentOn` | {amount} on {date} | {amount} في {date} | Review | |
+| `debt.noRepayment` | No repayment is due for this selection. | لا توجد دفعة سداد مستحقة لهذا التحديد. | Review | |
+| `debt.covenantScope` | Covenants are tested for all entities together, over the twelve months to {month}. The Period filter does not change them. | تُختبر التعهدات لكل الكيانات معًا، عن الاثني عشر شهرًا المنتهية في {month}. ولا يغيرها عامل تصفية الفترة. | Review | |
+| `debt.covenants` | Covenants | التعهدات | Review | |
+| `debt.covenant` | Covenant | التعهد | Review | |
+| `debt.actual` | Actual | الفعلي | Review | |
+| `debt.limit` | Limit | الحد | Review | |
+| `debt.headroom` | Headroom | الهامش المتاح | Review | |
+| `debt.status` | Status | الحالة | Review | |
+| `debt.certificate` | Next certificate due | موعد الشهادة القادمة | Review | |
+| `debt.maximum` | At most {value} | بحد أقصى {value} | Review | |
+| `debt.minimum` | At least {value} | بحد أدنى {value} | Review | |
+| `debt.times` | {n}x | {n} مرة | Review | |
+| `debt.formula` | {top} ÷ {bottom} | {top} ÷ {bottom} | Review | |
+| `debt.statuses.met` | Met | مستوفى | Review | |
+| `debt.statuses.nearLimit` | Near the limit | قريب من الحد | Review | |
+| `debt.statuses.breached` | Breached | تم تجاوز الحد | Review | |
+| `debt.measures.totalDebt` | Total debt | إجمالي الدين | Review | |
+| `debt.measures.cash` | Cash | النقد | Review | |
+| `debt.measures.ebitda` | EBITDA | الربح قبل الفوائد والضرائب والإهلاك | Review | |
+| `debt.measures.interest` | Interest | الفوائد | Review | |
+| `debt.measures.principal` | Principal repaid | أصل الدين المسدد | Review | |
+| `debt.measures.operatingCashFlow` | Operating cash flow | التدفق النقدي التشغيلي | Review | |
+| `debt.notAvailable` | Not available | غير متوفر | Review | |
+| `debt.noCovenants` | No covenants are set. | لم تُحدد أي تعهدات. | Review | |
+| `debt.sampleNote` | Sample data. Covenant definitions and limits are examples, not from a loan agreement. EBITDA is revenue less direct, staff and other costs. | بيانات تجريبية. تعريفات التعهدات وحدودها أمثلة وليست من اتفاقية قرض. الربح قبل الفوائد والضرائب والإهلاك هو الإيراد ناقص التكاليف المباشرة وتكاليف الموظفين والتكاليف الأخرى. | Review | |
+| `debt.note` | Latest position, not the certified test. | الوضع الحالي، وليس الاختبار المعتمد. | Review | |
+
 ### Loading and errors
 
 | Key | English | Arabic | Source | Correction |
@@ -1254,6 +1291,12 @@ Text that comes with the sample data. Names of companies and people are not tran
 | Audit team | فريق التدقيق | Review | |
 | Finance workspace | مساحة العمل المالية | Review | |
 | Client company | الشركة العميلة | Review | |
+| Net debt to EBITDA | صافي الدين إلى الربح قبل الفوائد والضرائب والإهلاك | Review |  |
+| Interest cover | تغطية الفوائد | Review |  |
+| Debt service cover | تغطية خدمة الدين | Review |  |
+| Term loan | قرض لأجل | Review |  |
+| Revolving facility | تسهيل متجدد | Review |  |
+| Working capital facility | تسهيل رأس المال العامل | Review |  |
 
 ## Assistant: example phrases
 

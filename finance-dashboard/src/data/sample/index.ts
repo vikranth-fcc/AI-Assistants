@@ -7,6 +7,7 @@ import type {
   CloseTask,
   Contact,
   DataStatus,
+  DebtPosition,
   DepartmentBudget,
   DisputeHold,
   DraftJournal,
@@ -37,6 +38,7 @@ import { cashForecasts } from './cashForecast';
 import { closeTasks } from './closeTasks';
 import { contacts, prioritySenders } from './contacts';
 import { dataStatus } from './dataStatus';
+import { debtPositions } from './debt';
 import { emails } from './emails';
 import { entities } from './entities';
 import { heldInvoices } from './heldInvoices';
@@ -66,6 +68,7 @@ export interface SampleData {
   closeTasks: CloseTask[];
   budgets: DepartmentBudget[];
   bankAccounts: BankAccount[];
+  debtPositions: DebtPosition[];
   cashForecasts: CashForecast[];
   promisesToPay: PromiseToPay[];
   overdueCustomers: OverdueCustomer[];
@@ -99,6 +102,7 @@ export function createSampleData(): SampleData {
     closeTasks: [...closeTasks],
     budgets: [...budgets],
     bankAccounts: [...bankAccounts],
+    debtPositions: [...debtPositions],
     cashForecasts: [...cashForecasts],
     promisesToPay: [],
     overdueCustomers: [...overdueCustomers],

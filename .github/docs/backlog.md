@@ -1,8 +1,8 @@
 # Agent backlog
 
-> Status: **Current**, 2026-12-23 (GEN-10 done and removed: `finance-dashboard/` exempt from the docs-sync check; GEN-09 done and removed: `finance-dashboard/` exempt from the file check (author decision); FIN-68 comparison done and set to Waiting for the finance owner; FIN-52 customer aging route for saved reports fixed and published, G09 5 of 5; FIN-77 done and removed: access matrix `newer` set 63 of 63 after `fa-ar`, `fa-bank`, `fa-full` were reconnected; FIN-52 vendor aging and balance routes retired and published, 10 of 10 on one route; FIN-79 built and set to Testing: report files in the Finance reports library; FIN-52 customer-reports overdue route retired and published, G10 10 of 10, G04 5 of 5; FIN-79 added; FIN-78 customer overdue one-call rule being tightened; FIN-76 done and removed: a refusal may read data (author decision), scorer changed, golden set 11 of 12 with G11 passing; FIN-75 deployed, published and set to Testing; FIN-76, FIN-77, FIN-78 set to Waiting for author decisions; FIN-75 to FIN-78 added from the evaluation, RM-24 to RM-27; FIN-74 chat window fix deployed and main-text rule published, FA-2026-12-22.4; FIN-47 re-run done, report updated, Testing; FIN-73 built, G08 passes 3 of 3 after the report-files rule was tightened; FIN-72 deployed, published and tested in D365; FIN-39 report flow fixed and tested; golden set 7 of 7 after the FIN-52 cash balance route was published; FIN-71 published, verified and removed; FIN-13 and FIN-54 published, G01 passes and the marker is logged; GEN-08 screenshots retaken larger and set to Waiting; second HRA-20 renumbered HRA-33; UI-13 added, deployed to DEV and set to Testing; FIN-56 deployed to DEV and set to Testing; GEN-08 added, deck screenshots placed and set to Waiting; FIN-54 connector updated, text version logged, publish refused by Copilot Studio; main text and 14 Skill descriptions published; FIN-52 descriptions done, route retirement waiting; FIN-53 written, Testing; FIN-51 script done, golden set waiting; FIN-54 deployed to DEV and set to Testing; FIN-70 fixed, deployed and removed: 187 of 187 Finance tests with the role rows unchanged; FIN-48 deployed to DEV and set to Testing; FIN-38 done and removed; duplicate numbers fixed: the second FIN-48 is now FIN-68 and the marketing brief FIN-47 is now FIN-69; FIN-67 Skill text pasted, published and removed; FIN-58 to FIN-61 and FIN-63 accepted by the author and removed; FIN-67 added; FIN-58 to FIN-63 open points fixed and deployed, rerun as fa-full 9 of 10, company comparison now answers but DEV lacks KWD rates; FIN-48 added; FIN-64 and FIN-65 added from the FIN-45 run; FIN-58 to FIN-63 added from the sales questions; FIN-45 first full run, nine accounts 72 of 90; FIN-45 accounts and D365 users created; second review notes added to FIN-49, FIN-51 to FIN-53; FIN-48 to FIN-57 added from the evaluation report and the self-reflection feedback; FIN-45 opened with the author's decisions; FIN-43 flow checked; HRA-14 added; FIN-47 added; FIN-46 added; FIN-45 added; UI-09 widened to the Teams integration; FIN-42 added; HRA-10 to HRA-13 added 2026-12-14). Compiled from the handoff, release notes, and agent documents; **not checked against D365 or the Copilot Studio tenant**. This is the one list of open agent work. The linked documents hold the detail.
+> Status: **Current**, 2026-12-25 (FD-01 to FD-21 added: finance dashboard CFO view enhancements from the author's review; GEN-10 done and removed: `finance-dashboard/` exempt from the docs-sync check; GEN-09 done and removed: `finance-dashboard/` exempt from the file check (author decision); FIN-68 comparison done and set to Waiting for the finance owner; FIN-52 customer aging route for saved reports fixed and published, G09 5 of 5; FIN-77 done and removed: access matrix `newer` set 63 of 63 after `fa-ar`, `fa-bank`, `fa-full` were reconnected; FIN-52 vendor aging and balance routes retired and published, 10 of 10 on one route; FIN-79 built and set to Testing: report files in the Finance reports library; FIN-52 customer-reports overdue route retired and published, G10 10 of 10, G04 5 of 5; FIN-79 added; FIN-78 customer overdue one-call rule being tightened; FIN-76 done and removed: a refusal may read data (author decision), scorer changed, golden set 11 of 12 with G11 passing; FIN-75 deployed, published and set to Testing; FIN-76, FIN-77, FIN-78 set to Waiting for author decisions; FIN-75 to FIN-78 added from the evaluation, RM-24 to RM-27; FIN-74 chat window fix deployed and main-text rule published, FA-2026-12-22.4; FIN-47 re-run done, report updated, Testing; FIN-73 built, G08 passes 3 of 3 after the report-files rule was tightened; FIN-72 deployed, published and tested in D365; FIN-39 report flow fixed and tested; golden set 7 of 7 after the FIN-52 cash balance route was published; FIN-71 published, verified and removed; FIN-13 and FIN-54 published, G01 passes and the marker is logged; GEN-08 screenshots retaken larger and set to Waiting; second HRA-20 renumbered HRA-33; UI-13 added, deployed to DEV and set to Testing; FIN-56 deployed to DEV and set to Testing; GEN-08 added, deck screenshots placed and set to Waiting; FIN-54 connector updated, text version logged, publish refused by Copilot Studio; main text and 14 Skill descriptions published; FIN-52 descriptions done, route retirement waiting; FIN-53 written, Testing; FIN-51 script done, golden set waiting; FIN-54 deployed to DEV and set to Testing; FIN-70 fixed, deployed and removed: 187 of 187 Finance tests with the role rows unchanged; FIN-48 deployed to DEV and set to Testing; FIN-38 done and removed; duplicate numbers fixed: the second FIN-48 is now FIN-68 and the marketing brief FIN-47 is now FIN-69; FIN-67 Skill text pasted, published and removed; FIN-58 to FIN-61 and FIN-63 accepted by the author and removed; FIN-67 added; FIN-58 to FIN-63 open points fixed and deployed, rerun as fa-full 9 of 10, company comparison now answers but DEV lacks KWD rates; FIN-48 added; FIN-64 and FIN-65 added from the FIN-45 run; FIN-58 to FIN-63 added from the sales questions; FIN-45 first full run, nine accounts 72 of 90; FIN-45 accounts and D365 users created; second review notes added to FIN-49, FIN-51 to FIN-53; FIN-48 to FIN-57 added from the evaluation report and the self-reflection feedback; FIN-45 opened with the author's decisions; FIN-43 flow checked; HRA-14 added; FIN-47 added; FIN-46 added; FIN-45 added; UI-09 widened to the Teams integration; FIN-42 added; HRA-10 to HRA-13 added 2026-12-14). Compiled from the handoff, release notes, and agent documents; **not checked against D365 or the Copilot Studio tenant**. This is the one list of open agent work. The linked documents hold the detail.
 
-**Contents:** [How to use](#how-to-use) · [All agents](#all-agents) · [Finance Agent](#finance-agent) · [HR Agent](#hr-agent) · [Assistant windows](#assistant-windows) · [Closed or out of scope](#closed-or-out-of-scope)
+**Contents:** [How to use](#how-to-use) · [All agents](#all-agents) · [Finance Agent](#finance-agent) · [HR Agent](#hr-agent) · [Assistant windows](#assistant-windows) · [Finance dashboard](#finance-dashboard) · [Closed or out of scope](#closed-or-out-of-scope)
 
 ## How to use
 
@@ -138,6 +138,149 @@
 | UI-12 | Error popup in D365: "Cannot create a record in Agent request log (FCC_AgentAuditLog). The record already exists." Cause: every chat turn row (`ChatTurn`) is written with an empty correlation ID, and the table has a unique index on it, so only the first turn ever fits (2026-12-14 16:25) and every later one fails. Fix: every row gets its own ID; a failed log write never reaches the user; test with two turns | — | Testing | Fixed and deployed to DEV 2026-12-15 (204 X++ tests pass, with a new test of three turns). Author: use the window and confirm the popup is gone | [Agent operations](services/agent-operations.md#2-what-is-tracked) |
 | UI-13 | Chat window shows single-asterisk italics as raw text (`*Interpretation:*` seen in a Finance answer, GEN-08 screenshots 2026-12-22): render `*text*` as italics in both assistants. Deployed to DEV 2026-12-22 | — | Testing | Author: look at the next answer with italics | [Assistant](finance-agent/assistant.md) |
 | UI-09 | Finance Agent in Teams (author request 2026-12-15): upload the icons (`finance-agent/assets/app-icons/`), share the agent and the connector with the whole organization (author decision 2026-12-15: available to all in the org; UI-07 is its catalog step), verify with a second user (figures, refusal without role, first-use connection), and check the report-file link (FIN-39) and long answers in Teams. Author 2026-12-15: the Teams rail icon must sit on a light background, so the accent color becomes `#D2E6FD` and the Finance outline icon is drawn in dark blue (Teams may reject a non-white outline; fallback is a dark accent). Done by the author 2026-12-15: organization-wide sharing, connector shared, icons uploaded, catalog submission sent (UI-07) | — | Waiting | Teams administrator approval (UI-07); then author: second user test (figures, refusal without role, first-use connection, report-file link, long answers) | [Teams](finance-agent/direct-setup.md#10-use-the-agent-in-microsoft-teams) |
+
+## Finance dashboard
+
+CFO view enhancements for the app in [`finance-dashboard/`](../../finance-dashboard/README.md) (author review, added 2026-12-25). The [shared rules](#shared-rules-for-every-fd-item) apply to every item. **Order:** do FD-01, FD-07, FD-08 and FD-12 before FD-21, because the layout uses their cards; do FD-21 last. The author reports that every point in the review maps to at least one item.
+
+| ID | Item | Priority | Status | Owner / waiting for | Detail |
+|---|---|---|---|---|---|
+| FD-01 | Debt and covenants card, built 2026-12-25 with sample covenant values until the real definitions are given; unit, screen and browser tests pass, not tried in D365 | 1 (fix first) | Testing | Author: check the card; give the real covenant definitions (dashboard decision D14) | [FD-01](#fd-01-debt-and-covenants) |
+| FD-02 | Month, year to date and full-year outlook switch | 1 (fix first) | Open | Claude | [FD-02](#fd-02-year-to-date-and-full-year-outlook) |
+| FD-03 | Cash drivers by forecast week; current cash by entity and bank | 1 (fix first) | Open | Claude | [FD-03](#fd-03-cash-drivers) |
+| FD-04 | Base, Best and Worst cash scenarios | 1 (fix first) | Open | Claude | [FD-04](#fd-04-cash-scenarios) |
+| FD-05 | One "Needs my decision" approvals list | 1 (fix first) | Waiting | Author: confirm that PAY-0917, GJ-22109 and PINV-10482 wait for the CFO. A payment proposal can only be opened, never approved, under the current rules | [FD-05](#fd-05-single-approvals-list) |
+| FD-06 | Cash headline and commentary cover every breach week | 1 (fix first) | Open | Claude | [FD-06](#fd-06-all-cash-breaches-in-the-headline) |
+| FD-07 | Receivables card with ageing | 2 (accuracy and insight) | Open | Claude | [FD-07](#fd-07-receivables-ageing) |
+| FD-08 | EBITDA, operating cash flow and working capital | 2 (accuracy and insight) | Open | Claude | [FD-08](#fd-08-ebitda-cash-flow-and-working-capital) |
+| FD-09 | DSO and DPO trend and status | 2 (accuracy and insight) | Open | Claude | [FD-09](#fd-09-dso-and-dpo-status) |
+| FD-10 | Better profit commentary rules | 2 (accuracy and insight) | Open | Claude | [FD-10](#fd-10-better-profit-commentary) |
+| FD-11 | Flag customers who are also vendors | 2 (accuracy and insight) | Open | Claude; party match to be confirmed | [FD-11](#fd-11-customers-who-are-also-vendors) |
+| FD-12 | Top three risks card | 2 (accuracy and insight) | Open | Claude; covenant risk needs FD-01 | [FD-12](#fd-12-top-three-risks) |
+| FD-13 | Capex and project margins card | 3 (wider coverage) | Open | Claude | [FD-13](#fd-13-capex-and-project-margins) |
+| FD-14 | Revenue breakdown card | 3 (wider coverage) | Open | Claude | [FD-14](#fd-14-revenue-quality) |
+| FD-15 | Tax and statutory obligations card | 3 (wider coverage) | Open | Claude; then a tax adviser reviews the rules | [FD-15](#fd-15-tax-and-statutory-obligations) |
+| FD-16 | Close summary with blockers | 3 (wider coverage) | Open | Claude | [FD-16](#fd-16-close-blockers) |
+| FD-17 | One assistant entry point | 4 (simplify and tidy) | Open | Claude: list and recommend; author approves before any removal | [FD-17](#fd-17-one-assistant) |
+| FD-18 | Views limited by D365 security roles; one settings menu | 4 (simplify and tidy) | Open | Claude | [FD-18](#fd-18-header-and-role-access) |
+| FD-19 | CFO email filter | 4 (simplify and tidy) | Open | Claude | [FD-19](#fd-19-email-filter) |
+| FD-20 | One number format and a company scope note | 4 (simplify and tidy) | Open | Claude | [FD-20](#fd-20-number-format-and-company-scope) |
+| FD-21 | Final CFO view layout | 4 (do last) | Not started | FD-01, FD-07, FD-08, FD-12 first | [FD-21](#fd-21-final-layout) |
+
+### Shared rules for every FD item
+
+Change only the CFO view of the Finance workspace dashboard unless told otherwise.
+
+- Respect the Legal entity and Period filters and label the scope on each card.
+- Keep English, Arabic (right to left), light and dark mode working.
+- Calculate figures from the data; never hardcode them. Keep new sample values consistent with existing ones and keep the "Sample data" label.
+- If data or a definition is missing, show "Not available" and tell the author. Do not guess.
+- Make targets and thresholds configurable.
+- Do not change other cards. List what you changed and how you tested it.
+
+### FD-01 Debt and covenants
+
+Add a "Debt and covenants" card. Show total debt, undrawn facilities, next repayment, and for each covenant: actual, limit, headroom, status and next certificate date. Covenant definitions and limits must be configurable. Include the certificate due 15 January as sample data.
+
+### FD-02 Year to date and full-year outlook
+
+Add a Month / Year to date / Full year switch for revenue, gross margin and net profit. Month and Year to date show actual, budget and prior year. Full year shows actuals to date plus forecast, against budget and prior year. Label forecast values clearly.
+
+### FD-03 Cash drivers
+
+Let the user select a week in the 13-week cash forecast to see opening balance, receipts, payments by type (suppliers, payroll, tax, debt, capex, other) and closing balance. The lines must reconcile to the chart. Add current cash by entity and bank, with restricted cash shown separately and excluded from available cash.
+
+### FD-04 Cash scenarios
+
+Add Base, Best and Worst cases to the 13-week cash forecast. Drive them with editable assumptions for collection delay, payment timing and sales change. For each case show the lowest balance, its week and the gap to the minimum. Base must equal the current forecast.
+
+### FD-05 Single approvals list
+
+Merge "Purchase order approvals" and "Other high-value approvals" into one "Needs my decision" list. Include only items awaiting the CFO, with type, reference, party, entity, amount and days waiting. Sort by days waiting and show total count and value. Replace "With other approvers" with a count and any overdue items, using a configurable overdue limit. Let the user open each item and approve or reject it, with confirmation, through the existing D365 workflow and permissions. Reuse these actions if they already exist.
+
+**Check:** if all current "other" items await the CFO, the list has 5 items worth KWD 606.9K.
+
+### FD-06 All cash breaches in the headline
+
+Update the cash headline and commentary to cover every week strictly below the minimum balance, not only the lowest. State the number of weeks, their dates, the lowest balance and the shortfall. Show a neutral message when there is no breach.
+
+**Check:** the sample data must report both 7 February and 21 February.
+
+### FD-07 Receivables ageing
+
+Replace "Largest overdue customers" with a "Receivables" card. Show total receivables, total overdue, provision, and ageing buckets: not due, 1-30, 31-60, 61-90 and over 90 days overdue. Below, show the top overdue customers in a compact table: customer, entity, overdue amount, oldest days. State the top customers' share of total overdue.
+
+**Check:** the six current customers total KWD 716K.
+
+### FD-08 EBITDA, cash flow and working capital
+
+Add EBITDA, operating cash flow and net working capital, each against budget and prior period. Break working capital into receivables, inventory and payables. Hide inventory for entities that hold none. Show each formula in a tooltip.
+
+### FD-09 DSO and DPO status
+
+Add trend and status to both DSO and DPO. Keep DSO against its target, but add a warning when any customer is overdue beyond a configurable limit, default 90 days. For DPO, show the days above or below target and the estimated cash effect, with the formula. Do not suggest paying later than agreed supplier terms.
+
+**Check:** DPO of 53 against 60 shows 7 days faster than target.
+
+### FD-10 Better profit commentary
+
+Improve the "Commentary for review" rules. Report revenue and direct cost variances together as the gross profit effect, then rank it against staff and other costs. State each entity's contribution to the total variance. Explain a cause only when data supports it. Keep figures rule-based and keep the Draft approval step.
+
+**Check:** gross profit effect is -19K, staff cost is -22K, and UAE is 39K under budget against a total shortfall of 46K.
+
+### FD-11 Customers who are also vendors
+
+Flag parties that owe us overdue money and also have invoices, payments or purchase orders awaiting approval. Match on a shared party record or tax registration number, not name alone. Show both positions beside the approval, by entity and currency. Suggest reviewing an offset or payment hold, subject to contract and legal checks. Never offset or hold automatically.
+
+**Check:** if confirmed as the same party, Desert Line Logistics shows 121K overdue, an 86.4K invoice and a 58K purchase order.
+
+### FD-12 Top three risks
+
+Add a "Top three risks" card. Rank risks from cash, covenants, profit and receivables using visible, configurable rules. Each risk shows the KWD impact, owner, due date, recommended action and a link to its source card. Show "Unassigned" when there is no owner.
+
+### FD-13 Capex and project margins
+
+Add a compact card showing capital expenditure against budget (actual, committed, remaining) and the five projects with the largest margin shortfall against budget. Link to the existing "Capital expenditure vs budget" and "Project profitability" reports.
+
+### FD-14 Revenue quality
+
+Add a "Revenue breakdown" card with revenue by business line and top customers against budget, order backlog, and the top five customers' share of revenue. Highlight any customer above a configurable concentration limit.
+
+### FD-15 Tax and statutory obligations
+
+Add a "Tax and statutory" card by entity: VAT for Saudi Arabia and UAE, zakat for Saudi Arabia where applicable, and end-of-service liability for all entities. Show amount, period, due date and status where relevant. Keep rules configurable by country and mark them for review by a tax adviser.
+
+### FD-16 Close blockers
+
+Make the "close is 75% complete" note open a close summary by entity: percent complete, target date, days late, overdue tasks, owners and blockers. Use the D365 Financial period close data where available. Keep the provisional label until the close is complete.
+
+### FD-17 One assistant
+
+Keep one assistant entry point on the CFO page. First list the three now visible (the "Finance assistant" button and two floating bot icons), what each does and where it is configured. Recommend which to keep and wait for the author's approval before removing any. The remaining button must not cover content at any screen size.
+
+### FD-18 Header and role access
+
+Show only the dashboard views allowed by the user's D365 security roles. Enforce this on the data as well as the tabs. Show the view switcher only to users with more than one role. Move Activity, Appearance, language and dark mode into one settings menu without losing any function.
+
+### FD-19 Email filter
+
+Limit "Emails that need action" on the CFO view to deadlines, board, bank and audit items. Show the due date where known and sort by urgency. Add a "View all" link so other emails remain reachable.
+
+### FD-20 Number format and company scope
+
+Use one number format across cards, charts, tooltips and commentary: KWD 1.40M for millions and KWD 298K for thousands. Show full values in tables. Near the filters, explain that the dashboard scope comes from its Legal entity filter and may differ from the company selected in D365, such as USMF.
+
+### FD-21 Final layout
+
+Do this last. Reorder the CFO view:
+
+1. KPI strip with cash, covenant headroom, revenue, EBITDA, net profit and overdue receivables.
+2. Top three risks.
+3. Cash forecast and profit bridge.
+4. Needs my decision.
+5. Entities, receivables, other cards and reports.
+
+Move gross margin to the profit section, DSO to receivables and DPO to working capital. Show the full KPI strip without scrolling at 1366 x 768, remove the inner scrollbar if D365 allows it, and close large empty spaces. Do not remove any content.
 
 ## Closed or out of scope
 

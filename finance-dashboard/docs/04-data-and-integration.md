@@ -19,6 +19,7 @@ Entity names are not listed as facts here, because they vary by version and by c
 | Receivables and payables ageing | FM, AP, CFO | Reporting store | To design |
 | Cash forecast by week | CFO | Reporting store | To design |
 | Days to approve an invoice, by month | AP | Reporting store | To design |
+| Loan facilities, repayments, interest and operating cash flow; covenant definitions | CFO | To decide (D14) | To confirm |
 
 If no standard entity gives the data, the options are, in order: a custom data entity, a small X++ service, or leaving the item out of version 1.
 

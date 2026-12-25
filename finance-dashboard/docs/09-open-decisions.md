@@ -19,6 +19,7 @@ Claude Code must use the default and say so until a decision is recorded here.
 | D11 | How long to keep the activity log, and who reads it? | Client audit | Keep everything | |
 | D12 | Consolidated CFO figures: which currency and rates? | Client finance | KWD, already converted | |
 | D13 | Which custom reports do users ask for most? | Client finance | List in `02-screens-and-kpis.md` | |
+| D14 | Real covenant definitions, limits and certificate dates, and where debt data is held | Client finance | The sample covenants in `02-screens-and-kpis.md` | |
 
 ## Technical risks to prove in step 12
 

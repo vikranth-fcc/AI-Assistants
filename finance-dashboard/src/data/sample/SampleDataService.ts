@@ -103,6 +103,9 @@ export class SampleDataService implements DataService {
   getBankAccounts(q: Scope) {
     return copy(this.data.bankAccounts.filter(inScope(q)));
   }
+  getDebt(q: Scope) {
+    return copy(this.data.debtPositions.filter(inScope(q)));
+  }
   getCashForecast(q: Scope) {
     return copy(this.data.cashForecasts.filter(inScope(q)));
   }

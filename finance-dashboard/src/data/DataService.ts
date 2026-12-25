@@ -14,6 +14,7 @@ import type {
   FollowUpTask,
   PrioritySender,
   DataStatus,
+  DebtPosition,
   DepartmentBudget,
   EmailItem,
   Entity,
@@ -59,6 +60,7 @@ export interface DataService {
   getOverdueCustomers(q: Scope): Promise<OverdueCustomer[]>;
   getOverdueVendors(q: Scope): Promise<OverdueVendor[]>;
   getBankAccounts(q: Scope): Promise<BankAccount[]>;
+  getDebt(q: Scope): Promise<DebtPosition[]>;
   getCashForecast(q: Scope): Promise<CashForecast[]>;
   getPromisesToPay(): Promise<PromiseToPay[]>;
   /** Department budgets are for all entities together. */

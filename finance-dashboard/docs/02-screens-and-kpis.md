@@ -33,7 +33,7 @@ Header, filters, purchase order approvals, emails that need action, reports, ass
 | Headline | Whether cash falls below the minimum, and when. Below it: the lowest point |
 | Main chart | 13-week cash forecast with the minimum line |
 | Key figures | Revenue, gross margin, net profit (each against budget, with a trend line), days to collect, days to pay |
-| Panels | Purchase orders, budget to actual profit, net profit by entity, commentary for review, emails, other high-value approvals, largest overdue customers, reports |
+| Panels | Purchase orders, budget to actual profit, net profit by entity, commentary for review, emails, other high-value approvals, largest overdue customers, debt and covenants, reports |
 | Extra | Create presentation |
 
 If the period is not closed, say the figures are provisional and show the close percentage.
@@ -54,6 +54,12 @@ If the period is not closed, say the figures are provisional and show the close 
 | Forecast cash | Opening balance + each week's net cash flow |
 | Cash warning | First week where the balance is below the minimum |
 | Over budget on an order | Order amount − remaining department budget, if above zero |
+| Total debt | Sum of the drawn amounts of all facilities |
+| Undrawn facilities | Sum of each facility limit less its drawn amount |
+| Next repayment | Everything due on the earliest repayment date from today |
+| EBITDA (covenants) | Revenue − direct, staff and other costs, for the twelve months to the reporting month |
+| Covenant headroom | Limit − actual for a maximum; actual − limit for a minimum |
+| Covenant status | Breached when headroom is below zero; near the limit within the warning share of the limit |
 
 - The 91 days match the September to November quarter. In live use, take the actual number of days.
 - For more than one entity, add the amounts first, then calculate ratios. Never average percentages.
@@ -71,6 +77,13 @@ If the period is not closed, say the figures are provisional and show the close 
 | High-value limit | KWD 50,000 |
 
 Store targets in settings, not in code.
+
+## Debt and covenants
+
+- Debt, facilities and the next repayment follow the entity filter. Covenants are tested for all entities together. The period filter changes neither.
+- Each covenant is a setting: name, the measures above and below the line, maximum or minimum, limit, warning share and certificate date. There is no screen to edit them yet.
+- A covenant shows "Not available" when a month or an entity's data is missing, or the figure below the line is zero or less.
+- The sample covenants are examples, not from a loan agreement: net debt to EBITDA at most 3.0x, interest cover at least 4.0x, debt service cover at least 1.25x, each warning within 10% of its limit, certificate due 15 January 2027.
 
 ## Rule-based sentences
 

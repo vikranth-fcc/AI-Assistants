@@ -26,6 +26,16 @@ Figures are rounded half up from the exact amounts. One differs from the prototy
 | UAE | 4.19M | −10.4% | 32.5% | 159K | −71.1% |
 | Qatar | 2.56M | +4.5% | 44.0% | 525K | +11.6% |
 
+### CFO, debt and covenants
+
+As at 23 December 2026, all entities: total debt 5.70M, undrawn 1.50M, next repayment 380K on 31 December 2026.
+
+| Covenant | Actual, 12 months to November | Limit | Status |
+|---|---|---|---|
+| Net debt to EBITDA | 1.09x | At most 3.00x | Met |
+| Interest cover | 9.56x | At least 4.00x | Met |
+| Debt service cover | 1.34x | At least 1.25x | Near the limit |
+
 ### Finance Manager
 
 | Entity | Approvals | Late | Value | Overdue receivables | Overdue payables | Bank | Unreconciled |

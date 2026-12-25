@@ -344,6 +344,60 @@ export interface RoleReport {
   readonly pinnedByDefault: boolean;
 }
 
+/* ---------- Debt and covenants ---------- */
+
+export interface Facility {
+  readonly name: string;
+  readonly limit: Kwd;
+  readonly drawn: Kwd;
+}
+
+export interface Repayment {
+  readonly date: LocalDate;
+  readonly amount: Kwd;
+}
+
+export interface DebtPosition {
+  readonly entity: EntityCode;
+  readonly facilities: readonly Facility[];
+  readonly repayments: readonly Repayment[];
+  /** Totals for the twelve months that end with `month`. */
+  readonly lastTwelveMonths: {
+    readonly month: Month;
+    readonly interest: Kwd;
+    readonly principal: Kwd;
+    readonly operatingCashFlow: Kwd;
+  };
+  /** Actual profit lines for months before the current year, to complete twelve months. */
+  readonly earlierMonths: readonly { readonly month: Month; readonly actual: ProfitLines }[];
+}
+
+export type CovenantMeasure =
+  | 'totalDebt'
+  | 'cash'
+  | 'ebitda'
+  | 'interest'
+  | 'principal'
+  | 'operatingCashFlow';
+
+export interface CovenantTerm {
+  readonly measure: CovenantMeasure;
+  readonly subtract?: boolean;
+}
+
+/** One covenant: a ratio of two sums, and the limit it must stay within. */
+export interface CovenantDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly numerator: readonly CovenantTerm[];
+  readonly denominator: readonly CovenantTerm[];
+  readonly kind: 'maximum' | 'minimum';
+  readonly limit: number;
+  /** Warn when this close to the limit, as a fraction of the limit. */
+  readonly warnWithin: number;
+  readonly certificateDue: LocalDate | null;
+}
+
 /* ---------- Settings and activity ---------- */
 
 export interface Targets {
@@ -361,6 +415,8 @@ export interface Settings {
   /** The month the figures are reported for. */
   readonly reportingMonth: Month;
   readonly targets: Targets;
+  /** Loan covenants, tested for all entities together. */
+  readonly covenants: readonly CovenantDefinition[];
 }
 
 export type ActivityOutcome = 'done' | 'refused' | 'failed' | 'cancelled';

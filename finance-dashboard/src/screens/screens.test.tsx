@@ -148,6 +148,15 @@ describe('role screens', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows debt and covenants to the CFO', async () => {
+    show(new SampleDataService(), 'cfo');
+    await screen.findByRole('main', { name: 'CFO' });
+    const debt = panel('Debt and covenants');
+    expect(await within(debt).findByText('KWD 5.70M')).toBeInTheDocument();
+    expect(await within(debt).findByText('Near the limit')).toBeInTheDocument();
+    expect(within(debt).getAllByText('15 Jan 2027')).toHaveLength(3);
+  });
+
   it('shows each role its own emails', async () => {
     show(new SampleDataService(), 'ap');
     await screen.findByRole('main', { name: 'AP Manager' });
