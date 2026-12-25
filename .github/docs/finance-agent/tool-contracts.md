@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-22 (FIN-13 key figures). The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-22 (FIN-75 `otherCurrencies`; before that FIN-13 key figures). The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -23,6 +23,8 @@ All tools must:
 ## `getOverdueVendorInvoices`
 
 Find open vendor invoice lines whose due date is before `asOfDate` and whose open amount is at least `minimumOutstandingAmount`. Amounts are what is open now. Credit notes and payments are excluded.
+
+`otherCurrencies` (FIN-75, EV-27): the overdue lines of every currency other than `currencyCode`, under the same filters, one entry each with `currencyCode`, `outstandingAmount` and `invoiceLineCount`. They are never added to `items` or converted; the answer names each one. The API rejects an entry in the requested currency, a repeated currency, or a zero total.
 
 ### Input
 
@@ -59,7 +61,10 @@ Find open vendor invoice lines whose due date is before `asOfDate` and whose ope
       "status": "Open"
     }
   ],
-  "continuationToken": null
+  "continuationToken": null,
+  "otherCurrencies": [
+    { "currencyCode": "USD", "outstandingAmount": 50954.32, "invoiceLineCount": 4 }
+  ]
 }
 ```
 
@@ -142,6 +147,10 @@ Return aggregated expense information for a bounded company, period, currency, a
 ## `getReconciliationExceptions`
 
 Return unresolved finance integration or reconciliation exceptions for a bounded company and date range. Include source reference, exception category, status, age, and remediation state where authorized.
+
+## runFinancialQuery: other currencies (FIN-75)
+
+`AP.OpenVendorInvoices` and `AR.OpenCustomerInvoices` select one `currencyCode`. Every response of these two datasets also carries `otherCurrencies`: one row per other currency with items matching the same filters (account, minimum, overdue or not due, dispute scope; aging buckets take no due filter), with `currencyCode`, `outstandingAmount` and `invoiceLineCount`. It is filled also when nothing matched in `currencyCode`. The rows are never part of `totalOutstandingAmount` or converted by `reportingCurrencyCode`. A report file lists them under the heading "Other currencies, not in this report (own totals, not converted)" after the totals, in every format; a refused file (`REPORT_EMPTY`) keeps them. The report datasets of `FCC_FinReportEngine` (for example `AP.VendorTransactions` with a minimum amount) do not fill it yet: with an empty `currencyCode` they return one total per currency instead. On the direct connector `top` of `runFinancialQuery` accepts 0 to 100 since 2026-12-22: `AgingBucket` needs 0 (or no value) and every other grouping 1 to 100, checked by D365 (the connector's old minimum of 1 made every aging report file fail).
 
 ## runFinancialQuery: D365 link
 
@@ -349,7 +358,7 @@ Supported error categories include:
 
 ## Implementation status
 
-- `getOverdueVendorInvoices`, `summarizeVendorBalances`, and `summarizeVendorAging`: implemented by the X++ service `FCC_FinanceAgentService` and the API in `finance-agent/api/`. The API is not deployed. The aging operation is deployed in DEV and covered by X++ tests; the author confirms live verification in DEV (2026-11-30, results not captured here).
+- `getOverdueVendorInvoices`, `summarizeVendorBalances`, and `summarizeVendorAging`: implemented by the X++ service `FCC_FinanceAgentService` and the API in `finance-agent/api/`. The API is not deployed. The aging operation is deployed in DEV and covered by X++ tests; the author confirms live verification in DEV (2026-11-30, results not captured here). Not attached to the agent since 2026-12-23 (FIN-52): vendor balances and aging go to the `vendor-reports` Skill.
 - `RESULT_LIMIT_EXCEEDED` remains reserved; no implemented tool returns it.
 - Other tools on this page: no schema or implementation.
 - Each response output closes its properties with `unevaluatedProperties: false`, so the common metadata and tool fields validate together.

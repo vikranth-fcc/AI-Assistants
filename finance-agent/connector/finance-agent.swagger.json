@@ -29,7 +29,7 @@
       "post": {
         "operationId": "getOverdueVendorInvoices",
         "summary": "List overdue open vendor invoices",
-        "description": "Lists open vendor invoice lines of one company that are due before the as-of date and are at least the minimum outstanding amount, in one currency. Amounts are what is open now. Credit notes and payments are excluded. If isComplete is false, call again with the same inputs and the returned continuationToken.",
+        "description": "Lists open vendor invoice lines of one company that are due before the as-of date and are at least the minimum outstanding amount, in one currency; otherCurrencies names the overdue lines of every other currency with their own totals. Amounts are what is open now. Credit notes and payments are excluded. If isComplete is false, call again with the same inputs and the returned continuationToken.",
         "parameters": [
           { "name": "body", "in": "body", "required": true, "schema": { "$ref": "#/definitions/OverdueInvoicesRequest" } }
         ],
@@ -100,7 +100,8 @@
         "retrievedAtUtc": { "type": "string", "format": "date-time" },
         "isComplete": { "type": "boolean", "description": "False means more pages exist." },
         "items": { "type": "array", "items": { "$ref": "#/definitions/OverdueInvoice" } },
-        "continuationToken": { "type": "string", "x-nullable": true }
+        "continuationToken": { "type": "string", "x-nullable": true },
+        "otherCurrencies": { "type": "array", "description": "Overdue lines in each other currency: its own total and line count. Never added to the items or converted.", "items": { "type": "object", "properties": { "currencyCode": { "type": "string" }, "outstandingAmount": { "type": "number" }, "invoiceLineCount": { "type": "integer", "format": "int32" } } } }
       }
     },
     "OverdueInvoice": {

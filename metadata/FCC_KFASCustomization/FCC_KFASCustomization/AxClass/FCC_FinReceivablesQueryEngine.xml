@@ -303,6 +303,84 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>otherCurrencyTotals</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Open customer invoice lines in the other currencies, with the same filters and dispute scope (FIN-75).
+    /// </summary>
+    protected void otherCurrencyTotals(str _accountFilter, boolean _dueFilters)
+    {
+        CustTransOpen   custTransOpen;
+        CustTrans       custTrans;
+        CustDispute     custDispute;
+        CustAccount     accountFilter = _accountFilter;
+        TransDate       noDate = dateNull();
+        boolean         overdue = _dueFilters && overdueOnly;
+        boolean         notDue = _dueFilters && notDueOnly;
+        str             scope = request.parmDisputeScope();
+
+        if (scope == 'Undisputed')
+        {
+            while select sum(AmountCur), count(RecId) from custTransOpen
+                where custTransOpen.AmountCur > 0
+                   && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
+                   && (!overdue || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDue || custTransOpen.DueDate >= asOfDate)
+                   && (!accountFilter || custTransOpen.AccountNum == accountFilter)
+                join CurrencyCode from custTrans
+                    group by CurrencyCode
+                    where custTrans.RecId        == custTransOpen.RefRecId
+                       && custTrans.CurrencyCode != currencyCode
+                       && custTrans.Invoice      != ''
+                notexists join custDispute
+                    where custDispute.CustTrans == custTrans.RecId
+                       && custDispute.Status    == CustVendDisputeStatus::Disputed
+            {
+                this.addOtherCurrency(custTrans.CurrencyCode, custTransOpen.AmountCur, int642int(custTransOpen.RecId));
+            }
+        }
+        else if (scope == 'DisputedOnly')
+        {
+            while select sum(AmountCur), count(RecId) from custTransOpen
+                where custTransOpen.AmountCur > 0
+                   && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
+                   && (!overdue || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDue || custTransOpen.DueDate >= asOfDate)
+                   && (!accountFilter || custTransOpen.AccountNum == accountFilter)
+                join CurrencyCode from custTrans
+                    group by CurrencyCode
+                    where custTrans.RecId        == custTransOpen.RefRecId
+                       && custTrans.CurrencyCode != currencyCode
+                       && custTrans.Invoice      != ''
+                exists join custDispute
+                    where custDispute.CustTrans == custTrans.RecId
+                       && custDispute.Status    == CustVendDisputeStatus::Disputed
+            {
+                this.addOtherCurrency(custTrans.CurrencyCode, custTransOpen.AmountCur, int642int(custTransOpen.RecId));
+            }
+        }
+        else
+        {
+            while select sum(AmountCur), count(RecId) from custTransOpen
+                where custTransOpen.AmountCur > 0
+                   && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
+                   && (!overdue || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDue || custTransOpen.DueDate >= asOfDate)
+                   && (!accountFilter || custTransOpen.AccountNum == accountFilter)
+                join CurrencyCode from custTrans
+                    group by CurrencyCode
+                    where custTrans.RecId        == custTransOpen.RefRecId
+                       && custTrans.CurrencyCode != currencyCode
+                       && custTrans.Invoice      != ''
+            {
+                this.addOtherCurrency(custTrans.CurrencyCode, custTransOpen.AmountCur, int642int(custTransOpen.RecId));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

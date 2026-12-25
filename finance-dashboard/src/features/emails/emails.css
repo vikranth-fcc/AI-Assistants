@@ -1,0 +1,52 @@
+/* An English subject on an Arabic page starts on the page's side. */
+.fd-mail__subject {
+  text-align: match-parent;
+}
+/* The received message: plain text, kept as written. */
+.fd-mail__body {
+  padding-block: 12px;
+  padding-inline: 14px;
+  border-radius: 8px;
+  background: var(--fd-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.fd-mail__alert-title {
+  color: var(--fd-bad);
+  font-weight: 600;
+}
+.fd-mail__alert-title + p,
+.fd-alert p + p {
+  margin-block-start: 6px;
+}
+.fd-alert p {
+  margin: 0;
+}
+.fd-mail__draft-head {
+  display: flex;
+  margin-block-start: 8px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: baseline;
+}
+.fd-mail__variants {
+  display: flex;
+  gap: 8px;
+  margin-block-end: 10px;
+}
+.fd-mail__ai {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+.fd-mail__ai > :first-child {
+  flex: 1 1 14em;
+}
+.fd-mail__message {
+  margin-block: 12px 0;
+}
+/* An email already dealt with. */
+.fd-row--button[data-done='true'] {
+  opacity: 0.75;
+}

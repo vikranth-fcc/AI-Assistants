@@ -1,12 +1,12 @@
 # Finance Agent evaluation: user experience and business value
 
-> Status: **Static audit; business value Not Assessed**, 2026-12-15. No user was observed. Persona fit is judged from the answer format, the datasets, and the [demo guide](../demo-guide.md).
+> Status: **Updated; business value Not Assessed**, 2026-12-22. No user was observed. Answers read in the log are headline first with a table and a provenance line; report files return a link; ratings can be given. Persona fit is judged from the answer format, the datasets, and the [demo guide](../demo-guide.md).
 
 ## 1. Persona fit
 
 | Persona | Needs from the prompt | What exists | Fit |
 |---|---|---|---|
-| Executive | Performance summary, profitability, cash, budget, risk | Close status, expense comparisons, bank ledger balance, aging; no P&L, budget, KPI, trend | **Low** |
+| Executive | Performance summary, profitability, cash, budget, risk | Key figures, close status, expense and sales comparisons, aging; no P&L, budget, trend | **Low** |
 | Finance manager | GL analysis, AP/AR monitoring, variance, reconciliation, close | AP and AR aging, bank reconciliation status, GL balances and expenses, close tasks; variance only for expenses | **Medium** |
 | Operational user | Lookup, invoice investigation, payment status, vendor and customer balance, journal analysis | Invoices, settlements, payments, vendor transactions, voucher lines, D365 links | **Medium to good** |
 
@@ -35,4 +35,4 @@ Not measured. Time saved, task completion, satisfaction, and trust need a pilot 
 4. Month-end close checklist with open tasks (built).
 5. Expense movement by account against the previous period (built, not reconciled).
 
-Adoption barriers: unverified numbers, no executive view, cost per question, text-only formats for large results.
+Adoption barriers: unreconciled numbers, unclear currency scope of some totals, no financial statements, cost per question, text-only formats for large results.

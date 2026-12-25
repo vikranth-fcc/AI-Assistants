@@ -124,7 +124,7 @@
             { "$ref": "#/definitions/commonResponse" },
             {
               "type": "object",
-              "required": ["items", "continuationToken"],
+              "required": ["items", "continuationToken", "otherCurrencies"],
               "properties": {
                 "items": {
                   "type": "array",
@@ -144,7 +144,21 @@
                     "additionalProperties": false
                   }
                 },
-                "continuationToken": { "type": ["string", "null"] }
+                "continuationToken": { "type": ["string", "null"] },
+                "otherCurrencies": {
+                  "type": "array",
+                  "description": "Overdue lines in each other currency under the same filters, with its own total and line count (FIN-75). Never added to the items or converted.",
+                  "items": {
+                    "type": "object",
+                    "required": ["currencyCode", "outstandingAmount", "invoiceLineCount"],
+                    "properties": {
+                      "currencyCode": { "$ref": "#/definitions/currency" },
+                      "outstandingAmount": { "type": "number", "exclusiveMinimum": 0 },
+                      "invoiceLineCount": { "type": "integer", "minimum": 1 }
+                    },
+                    "additionalProperties": false
+                  }
+                }
               }
             }
           ]

@@ -193,6 +193,75 @@ internal final class FCC_FinPayablesQueryEngine extends FCC_FinQueryEngine
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>otherCurrencyTotals</Name>
+				<Source><![CDATA[
+    protected void otherCurrencyTotals(str _accountFilter, boolean _dueFilters)
+    {
+        Map totals = FCC_FinPayablesQueryEngine::currencyTotals(currencyCode, _accountFilter, hasMinimum ? minimumAmount : 0,
+            _dueFilters && overdueOnly, _dueFilters && notDueOnly, asOfDate);
+        MapEnumerator currencies = totals.getEnumerator();
+
+        while (currencies.moveNext())
+        {
+            real amount;
+            int  lines;
+
+            [amount, lines] = currencies.currentValue();
+            this.addOtherCurrency(currencies.currentKey(), amount, lines);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currencyTotals</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Open vendor invoice lines in every currency except <c>_exclude</c>, one entry per currency:
+    /// [amount open, shown as positive; line count]. Call it inside the company. Used by the open invoice
+    /// dataset and the overdue operation (FIN-75), so both name the same left-out currencies.
+    /// </summary>
+    public static Map currencyTotals(
+        CurrencyCode    _exclude,
+        str             _accountFilter,
+        real            _minimum,
+        boolean         _overdueOnly,
+        boolean         _notDueOnly,
+        TransDate       _asOfDate)
+    {
+        VendTransOpen   vendTransOpen;
+        VendTrans       vendTrans;
+        VendAccount     accountFilter = _accountFilter;
+        TransDate       noDate = dateNull();
+        TransDate       asOfDate = _asOfDate;
+        boolean         hasMinimum = _minimum > 0;
+        real            minimumAmount = _minimum;
+        boolean         overdueOnly = _overdueOnly;
+        boolean         notDueOnly = _notDueOnly;
+        CurrencyCode    exclude = _exclude;
+        Map             totals = new Map(Types::String, Types::Container);
+
+        while select sum(AmountCur), count(RecId) from vendTransOpen
+            where vendTransOpen.AmountCur < 0
+               && (!hasMinimum || vendTransOpen.AmountCur <= -minimumAmount)
+               && (!overdueOnly || (vendTransOpen.DueDate < asOfDate && vendTransOpen.DueDate != noDate))
+               && (!notDueOnly || vendTransOpen.DueDate >= asOfDate)
+               && (!accountFilter || vendTransOpen.AccountNum == accountFilter)
+            join CurrencyCode from vendTrans
+                group by CurrencyCode
+                where vendTrans.RecId        == vendTransOpen.RefRecId
+                   && vendTrans.CurrencyCode != exclude
+                   && vendTrans.Invoice      != ''
+        {
+            totals.insert(vendTrans.CurrencyCode, [-vendTransOpen.AmountCur, int642int(vendTransOpen.RecId)]);
+        }
+
+        return totals;
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

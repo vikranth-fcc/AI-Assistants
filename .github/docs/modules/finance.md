@@ -45,3 +45,5 @@ Key figures of one company (`FIN.KeyFigures`, FIN-13: cash, receivables, payable
 General ledger expense comparisons and voucher lines (`GL.Expenses`, `GL.Transactions`, role `FCC_FinLedgerReader`) are **deployed to DEV** (2026-12-11), not tried with the agent ([contract](../finance-agent/tool-contracts.md#runfinancialquery-general-ledger-datasets)). Balances and a trial balance of main accounts (`GL.Balances`, role `FCC_FinLedgerReader`) and fixed asset acquisitions (`FA.Acquisitions`, role `FCC_FinAssetReader`) are deployed to DEV 2026-12-12 ([contract](../finance-agent/tool-contracts.md#runfinancialquery-balances-and-fixed-asset-acquisitions)).
 
 Deployed to DEV 2026-12-10: [finance report datasets](../finance-agent/tester-findings.md) for payables, receivables, and cash and bank (role `FCC_FinBankReader` for bank data).
+
+Deployed to DEV 2026-12-22 (FIN-75): open vendor and customer invoice answers and report files name every other currency with matching items, with its own total and line count, never added or converted ([contract](../finance-agent/tool-contracts.md)).

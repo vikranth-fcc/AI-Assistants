@@ -1,0 +1,166 @@
+/* The assistant's button and conversation, on the side where text ends. */
+.fd-chat-launcher.fd-chat-launcher {
+  position: fixed;
+  inset-inline-end: max(20px, env(safe-area-inset-right, 0px));
+  inset-block-end: 20px;
+  z-index: 8;
+  min-block-size: 52px;
+  padding-inline: 20px;
+  box-shadow: 0 12px 32px var(--fd-shadow-strong);
+}
+.fd-chat-launcher[hidden],
+.fd-chat[hidden] {
+  display: none;
+}
+.fd-chat {
+  position: fixed;
+  inset-inline-end: 20px;
+  inset-block-end: 20px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(440px, calc(100% - 40px));
+  block-size: min(680px, calc(100dvh - 40px));
+  border: 1px solid var(--fd-edge);
+  border-radius: 20px;
+  background: var(--fd-glass-strong);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
+  box-shadow: 0 24px 70px var(--fd-shadow-strong);
+  animation: fd-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fd-chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 12px 10px;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--fd-line);
+}
+.fd-chat__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.fd-chat__log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-block-size: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+.fd-chat__log:focus-visible {
+  outline-offset: -3px;
+}
+.fd-chat__log > * {
+  flex: none;
+}
+.fd-chat__entry {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fd-chat__entry[hidden] {
+  display: none;
+}
+.fd-chat__text {
+  display: block;
+  text-align: match-parent;
+}
+.fd-chat__message {
+  align-self: flex-start;
+  max-inline-size: 92%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--fd-soft);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.fd-chat__message--mine {
+  align-self: flex-end;
+  background: var(--fd-accent);
+  color: var(--fd-on-accent);
+}
+.fd-chat__by {
+  display: block;
+  margin-block-start: 6px;
+  color: var(--fd-mute);
+  font-size: 13px;
+}
+.fd-chat__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fd-chat__chip {
+  padding-inline: 14px;
+  border: 1px solid var(--fd-line);
+  border-radius: 22px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.fd-chat__chip:hover {
+  background: var(--fd-soft);
+}
+.fd-chat__card {
+  padding: 14px;
+  border: 1px solid var(--fd-line);
+  border-radius: 16px;
+  background: var(--fd-panel);
+  font-size: 15px;
+}
+.fd-chat__card .fd-review {
+  margin: 0;
+}
+.fd-chat__ended {
+  color: var(--fd-mute);
+  font-size: 14px;
+}
+.fd-chat__form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-block: 10px 6px;
+  padding-inline: 16px;
+  border-block-start: 1px solid var(--fd-line);
+}
+.fd-chat__box {
+  flex: 1;
+}
+.fd-chat__counts {
+  padding-block-end: 10px;
+  padding-inline: 16px;
+  font-size: 13px;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .fd-chat {
+    background: var(--fd-panel);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fd-chat {
+    background: var(--fd-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* A sheet across the bottom on a phone. */
+@media (max-width: 560px) {
+  .fd-chat {
+    inset-inline: 0;
+    inset-block-end: 0;
+    inline-size: 100%;
+    block-size: min(88dvh, 720px);
+    border-radius: 20px 20px 0 0;
+  }
+}

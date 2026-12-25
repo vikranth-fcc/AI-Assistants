@@ -23,8 +23,8 @@
 param(
     [switch]$XppTests,
     [string]$IgnoreModelPattern = '\\FCC_Hr',
-    # The largest common block plus main text that the instructions field was seen to keep (2026-12-22: 9,877 kept whole after reload, FIN-52 cash balance route; the editor drops only blank-line and trailing line ends).
-    [int]$ConfirmedInstructionChars = 9877,
+    # The largest common block plus main text that the instructions field was seen to keep (2026-12-22: 9,979 kept whole after reload, FIN-74 no-notes rule; the editor drops only blank-line and trailing line ends).
+    [int]$ConfirmedInstructionChars = 9979,
     [int]$MaxInstructionChars = 10000,
     [int]$MaxSkillChars = 8000,
     [string]$TestFilter = 'FullyQualifiedName~FCC_Fin'

@@ -16,7 +16,8 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, Continuation
         // Fail closed when D365 returns something the contract does not allow. Rows are never dropped silently.
         if (page.Items.Count > request.PageSize
             || (page.NextRecId != 0 && page.NextRecId <= afterRecId)
-            || page.Items.Any(i => !IsValid(i, request)))
+            || page.Items.Any(i => !IsValid(i, request))
+            || !AreOtherCurrencies(page.OtherCurrencies ?? [], request))
         {
             throw FinanceAgentException.D365ValidationFailed();
         }
@@ -29,8 +30,13 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, Continuation
 
         var next = page.NextRecId == 0 ? null : tokens.Create(request, page.NextRecId);
 
+        var others = (page.OtherCurrencies ?? [])
+            .OrderBy(c => c.CurrencyCode, StringComparer.Ordinal)
+            .Select(c => new CurrencyTotal(c.CurrencyCode, c.OutstandingAmount, c.InvoiceLineCount))
+            .ToArray();
+
         return new OverdueInvoicesResponse(
-            correlationId, SourceSystem, request.DataAreaId, Now(), next is null, items, next);
+            correlationId, SourceSystem, request.DataAreaId, Now(), next is null, items, next, others);
     }
 
     public async Task<VendorBalancesResponse> SummarizeVendorBalancesAsync(
@@ -112,6 +118,14 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, Continuation
         buckets.Add(("PastDueOpenEnded", days[^1] + 1, null));
         return buckets;
     }
+
+    // Each other currency once, never the requested one, with a positive total and line count.
+    private static bool AreOtherCurrencies(IReadOnlyList<BackendCurrencyTotal> others, OverdueInvoicesRequest request) =>
+        others.All(c => c.CurrencyCode is { Length: 3 }
+                && !string.Equals(c.CurrencyCode, request.CurrencyCode, StringComparison.OrdinalIgnoreCase)
+                && c.OutstandingAmount > 0
+                && c.InvoiceLineCount > 0)
+            && others.Select(c => c.CurrencyCode).Distinct(StringComparer.OrdinalIgnoreCase).Count() == others.Count;
 
     private static bool IsValid(BackendInvoice i, OverdueInvoicesRequest request) =>
         !string.IsNullOrEmpty(i.VendorAccount)

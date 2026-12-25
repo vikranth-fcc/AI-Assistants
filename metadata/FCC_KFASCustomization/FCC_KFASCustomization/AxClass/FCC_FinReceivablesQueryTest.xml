@@ -14,6 +14,7 @@
 internal final class FCC_FinReceivablesQueryTest extends SysTestCase
 {
     private const str TestCurrency = 'XTS';
+    private const str OtherCurrency = 'XTU';
 }
 ]]></Declaration>
 		<Methods>
@@ -43,14 +44,14 @@ internal final class FCC_FinReceivablesQueryTest extends SysTestCase
 			<Method>
 				<Name>openAmount</Name>
 				<Source><![CDATA[
-    private void openAmount(str _account, real _amount, TransDate _dueDate = mkDate(31, 1, 2025))
+    private void openAmount(str _account, real _amount, TransDate _dueDate = mkDate(31, 1, 2025), str _currency = TestCurrency)
     {
         CustTrans       custTrans;
         CustTransOpen   custTransOpen;
 
         custTrans.AccountNum   = _account;
         custTrans.Invoice      = _account;
-        custTrans.CurrencyCode = TestCurrency;
+        custTrans.CurrencyCode = _currency;
         custTrans.TransDate    = mkDate(1, 1, 2025);
         custTrans.doInsert();
 
@@ -244,20 +245,87 @@ internal final class FCC_FinReceivablesQueryTest extends SysTestCase
 			<Method>
 				<Name>dispute</Name>
 				<Source><![CDATA[
-    private void dispute(str _account, CustVendDisputeStatus _status)
+    private void dispute(str _account, CustVendDisputeStatus _status, str _currency = TestCurrency)
     {
         CustTrans   custTrans;
         CustDispute custDispute;
 
         select firstOnly RecId from custTrans
             where custTrans.AccountNum   == _account
-               && custTrans.CurrencyCode == TestCurrency;
+               && custTrans.CurrencyCode == _currency;
 
         custDispute.CustTrans      = custTrans.RecId;
         // ReasonTableRef is a unique key; a distinct value per dispute keeps the test rows apart.
         custDispute.ReasonTableRef = custTrans.RecId;
         custDispute.Status    = _status;
         custDispute.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>otherCurrency</Name>
+				<Source><![CDATA[
+    // The row of one currency in otherCurrencies, or null.
+    private FCC_FinQueryRow otherCurrency(List _rows, str _currency)
+    {
+        ListEnumerator rows = _rows.getEnumerator();
+
+        while (rows.moveNext())
+        {
+            FCC_FinQueryRow row = rows.current();
+
+            if (row.parmCurrencyCode() == _currency)
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>otherCurrenciesFollowTheDisputeScope</Name>
+				<Source><![CDATA[
+    // FIN-75 (EV-27): open customer invoices name the other currencies, with the same filters and dispute scope.
+    [SysTestMethod]
+    public void otherCurrenciesFollowTheDisputeScope()
+    {
+        this.sample();
+        this.openAmount('FRF', 16, mkDate(1, 1, 2024), OtherCurrency);
+        this.openAmount('FRG', 32, mkDate(28, 2, 2025), OtherCurrency);
+        this.openAmount('FRH', -50, mkDate(1, 1, 2024), OtherCurrency);
+        this.dispute('FRG', CustVendDisputeStatus::Disputed, OtherCurrency);
+
+        FCC_FinQueryRequest request = this.request('InvoiceLine');
+        request.parmOverdueOnly(true);
+
+        FCC_FinQueryResponse all = this.query(request);
+        FCC_FinQueryRow other = this.otherCurrency(all.parmOtherCurrencies(), OtherCurrency);
+
+        this.assertEquals(12.0, all.parmTotalOutstandingAmount(), 'The total stays in the requested currency.');
+        this.assertNotNull(other);
+        this.assertEquals(48.0, other.parmOutstandingAmount(), 'Credits are left out, as in the requested currency.');
+        this.assertEquals(2, other.parmInvoiceLineCount());
+        this.assertNull(this.otherCurrency(all.parmOtherCurrencies(), TestCurrency));
+
+        request.parmDisputeScope('Undisputed');
+        other = this.otherCurrency(this.query(request).parmOtherCurrencies(), OtherCurrency);
+        this.assertEquals(16.0, other.parmOutstandingAmount());
+        this.assertEquals(1, other.parmInvoiceLineCount());
+
+        request.parmDisputeScope('DisputedOnly');
+        other = this.otherCurrency(this.query(request).parmOtherCurrencies(), OtherCurrency);
+        this.assertEquals(32.0, other.parmOutstandingAmount());
+
+        request = this.request('Customer');
+        request.parmCustomerAccounts().addEnd('FRF');
+        FCC_FinQueryResponse one = this.query(request);
+        this.assertEquals(0, one.parmRows().elements());
+        this.assertEquals(1, one.parmOtherCurrencies().elements());
+        this.assertEquals(16.0, this.otherCurrency(one.parmOtherCurrencies(), OtherCurrency).parmOutstandingAmount());
     }
 
 ]]></Source>

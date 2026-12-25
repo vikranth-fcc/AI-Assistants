@@ -1,6 +1,6 @@
 # Finance AI Assistant Evaluation Prompt
 
-> Status: **Stored, not yet run**, 2026-12-15. Stored on the author's request; run it only when the author asks. Open item: [FIN-47](../backlog.md#finance-agent).
+> Status: **Run 2026-12-15 (static) and 2026-12-22 (with runtime evidence)**; [report](../finance-agent/evaluation/01-executive-assessment.md). Run it only when the author asks. Open item: [FIN-47](../backlog.md#finance-agent).
 
 Use this prompt for an independent, evidence-based audit of the Finance Agent (the FCC Finance AI Assistant) against the repository, configuration, and approved test accounts. It is an audit, not an implementation task: do not change production code or data while running it.
 

@@ -672,6 +672,10 @@ public final class FCC_FinanceAgentService
                 itemCount++;
                 lastRecId = vendTransOpen.RecId;
             }
+
+            // Overdue lines in other currencies are named with their own totals, never added (FIN-75).
+            response.parmOtherCurrencies(FCC_FinQueryEngine::currencyRows(FCC_FinPayablesQueryEngine::currencyTotals(
+                currencyCode, vendorFilter, minimumAmount, true, false, asOfDate)));
         }
 
         response.parmItems(items);

@@ -365,6 +365,8 @@ def widget_tests(browser, shots):
     stream = {"type": "typing", "text": "Looking", "entities": [{"type": "streaminfo", "streamType": "streaming", "streamId": "s1"}]}
     page.evaluate("a => fake.reply(a)", stream)
     page.evaluate("a => fake.reply(a)", {"type": "typing", "text": "Searching sources"})
+    page.evaluate("a => fake.reply(a)", {"type": "typing", "text": "Need company currency; call getUserContext.",
+                                         "entities": [{"type": "streaminfo", "streamType": "streaming", "streamId": "n1"}]})
     reply = ("**2 overdue invoices**\n\n| Vendor | Amount |\n|---|---|\n| V-001 | 100.00 |\n| V-002 | 50.00 |\n\n- as of today\n- *Interpretation:* old lines, 2 * 3 * 4, US_TX_023\n\n"
              "<img src=x onerror=\"window.hacked=1\"> [bad](javascript:window.hacked=2) [docs](https://learn.microsoft.com/)\n\n"
              "Saved: https://contoso.sharepoint.com/:x:/g/personal/r1?e=Ab1. Plain http://example.test/a stays text.")
@@ -374,6 +376,8 @@ def widget_tests(browser, shots):
     page.evaluate("fake.done()")
     messages = page.locator(".fcc-fa-agent").all_inner_texts()
     check("streamed text is replaced by the final reply", not any("Looking" in m or "Searching" in m for m in messages), messages)
+    check("a stream that never got a final message is removed (working note)",
+          not any("getUserContext" in m for m in messages) and len(messages) == 2, messages)
     check("tables are shown as tables", page.locator(".fcc-fa-table tr").count() == 3)
     ems = page.eval_on_selector_all(".fcc-fa-log em", "e => e.map(x => x.textContent)")
     check("single asterisks become italics", ems == ["Interpretation:"]

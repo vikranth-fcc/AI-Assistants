@@ -1,6 +1,6 @@
 # Integration Services
 
-> Status: **Draft**, 2026-12-17.
+> Status: **Draft**, 2026-12-23 (FIN-79 report files to SharePoint; before that FIN-75 direct connector: otherCurrencies, top 0 for aging).
 
 ## Principles
 
@@ -32,6 +32,7 @@ Every interface needs an entry here before it goes to UAT.
 | INT-007 | Finance Intelligence: catalogued query (sales analysis, built 2026-12-16; payables, receivables, purchase invoice review, payment journal review; vendor ledger and sales orders, deployed to DEV 2026-12-09; customer invoice list, deployed to DEV 2026-12-10; finance reports for vendor, customer, and bank data, deployed to DEV 2026-12-10; amount limits, period comparisons, ageing, and all bank transactions, deployed to DEV 2026-12-10) | D365 → Agent | Custom service, reached through the direct connector pass-through | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Deployed to DEV; not yet called over HTTP. The tenant connector needs a re-import |
 | INT-008 | HR Agent: data, files, and documents; read-only, no request actions since 2026-12-09 ([contract](../hr-agent/tool-contracts.md)) | D365 ↔ Agent | Custom connector → custom services | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Deployed to DEV (20 actions after the 2026-12-09 connector change, which is not yet re-imported; the X++ side is deployed to DEV). File download in chat needs a flow |
 | INT-009 | HR Assistant: chat from D365 | D365 browser ↔ Agent | Shared assistant control, as INT-005 | On demand | Entra ID OAuth 2.0, delegated (`CopilotStudio.Copilots.Invoke`) | **Author review** | Source built; not deployed |
+| INT-010 | Finance Agent: report files (flow "Save finance report", FIN-79) | D365 → SharePoint | Copilot Studio agent → Power Automate flow → direct connector (user's connection) → SharePoint *Finance reports* library (author's connection) | On demand | Entra ID, delegated for D365; author's SharePoint connection | **Author review** | In use in DEV since 2026-12-23 |
 
 No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
 
@@ -82,6 +83,7 @@ Each interface entry must state:
 - Always filter by a single explicit `dataAreaId`. Page with a maximum of 100 records.
 - API path: log the `correlationId`; the API forwards it to D365 as `x-ms-client-request-id`.
 - Direct connector: every Finance action returns the `correlationId` of its D365 log row; `runFinancialQuery` accepts `agentTextVersion`, kept on the log row (FIN-54).
+- Direct connector (FIN-75, 2026-12-22): `runFinancialQuery` and `getOverdueVendorInvoices` return `otherCurrencies` (currency, open amount, line count of every other currency under the same filters); `top` of `runFinancialQuery` accepts 0 for `AgingBucket`. Edited in the connector's Swagger editor, so the security settings stayed.
 - API path: throttling (HTTP 429) and 502/503 get one retry after one second, then `UPSTREAM_UNAVAILABLE`. `Retry-After` is not yet honored.
 - See [technical design](../technical-design.md#2-current-design-direct-connector) for both paths.
 

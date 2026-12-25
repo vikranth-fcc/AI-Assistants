@@ -112,7 +112,7 @@ Page size (100) is fixed in code. `finance-agent/api/src/FinanceAgent.Functions/
 |---|---|
 | Environment | Default Power Platform environment |
 | Custom connector name | `Finance Agent D365 Direct` |
-| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances`, `summarizeVendorAging`; `getFinancialCloseStatus` and `runFinancialQuery` after the updated definition is imported |
+| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances`, `summarizeVendorAging`; `getFinancialCloseStatus` and `runFinancialQuery` after the updated definition is imported. The agent no longer has `summarizeVendorBalances` and `summarizeVendorAging` as tools (removed 2026-12-23, FIN-52); the connector keeps them |
 | Connector auth | OAuth 2.0, Microsoft Entra ID, delegated; managed identity credential; resource = D365 URL |
 | Agent name | `Finance Agent` |
 | Agent state | Published (2026-11-30) |

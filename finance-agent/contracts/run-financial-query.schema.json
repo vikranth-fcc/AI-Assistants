@@ -871,6 +871,7 @@
         "isComplete": { "type": "boolean", "description": "False when further pages exist, or when the payment journal is not available." },
         "nextRecId": { "type": "integer" },
         "totals": { "type": "array", "items": { "$ref": "#/$defs/row" }, "description": "Finance report datasets: one total row per currency over every matching record." },
+        "otherCurrencies": { "type": "array", "items": { "$ref": "#/$defs/row" }, "description": "AP.OpenVendorInvoices and AR.OpenCustomerInvoices (FIN-75): one row per other currency with items matching the same filters (currencyCode, outstandingAmount, invoiceLineCount), also when nothing matched in currencyCode. Never part of the totals, never converted. Report files list them under their own heading." },
         "accountingCurrencyCode": { "type": "string", "description": "BANK.Balances: currency of accountingAmount." },
         "fileName": { "type": "string", "description": "Report file name; set only when outputFormat was sent." },
         "fileMimeType": { "type": "string" },

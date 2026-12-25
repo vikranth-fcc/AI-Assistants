@@ -14,6 +14,7 @@
 internal final class FCC_FinQueryEngineTest extends SysTestCase
 {
     private const str TestCurrency = 'XTS';
+    private const str OtherCurrency = 'XTU';
 }
 ]]></Declaration>
 		<Methods>
@@ -43,14 +44,14 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
 			<Method>
 				<Name>openInvoice</Name>
 				<Source><![CDATA[
-    private void openInvoice(str _vendorAccount, real _amount, TransDate _dueDate = mkDate(31, 1, 2025))
+    private void openInvoice(str _vendorAccount, real _amount, TransDate _dueDate = mkDate(31, 1, 2025), str _currency = TestCurrency)
     {
         VendTrans       vendTrans;
         VendTransOpen   vendTransOpen;
 
         vendTrans.AccountNum   = _vendorAccount;
         vendTrans.Invoice      = _vendorAccount;
-        vendTrans.CurrencyCode = TestCurrency;
+        vendTrans.CurrencyCode = _currency;
         vendTrans.TransDate    = mkDate(1, 1, 2025);
         vendTrans.doInsert();
 
@@ -153,6 +154,168 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
             where log.CorrelationId == _response.parmCorrelationId();
 
         return log;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>otherCurrency</Name>
+				<Source><![CDATA[
+    // The row of one currency in otherCurrencies, or null.
+    private FCC_FinQueryRow otherCurrency(List _rows, str _currency)
+    {
+        ListEnumerator rows = _rows.getEnumerator();
+
+        while (rows.moveNext())
+        {
+            FCC_FinQueryRow row = rows.current();
+
+            if (row.parmCurrencyCode() == _currency)
+            {
+                return row;
+            }
+        }
+
+        return null;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>otherCurrencies</Name>
+				<Source><![CDATA[
+    // A second currency: two overdue lines and one not due.
+    private void otherCurrencies()
+    {
+        this.openInvoice('FQE', 16, mkDate(1, 1, 2024), OtherCurrency);
+        this.openInvoice('FQF', 32, mkDate(28, 2, 2025), OtherCurrency);
+        this.openInvoice('FQG', 64, mkDate(1, 3, 2025), OtherCurrency);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>otherCurrenciesAreNamedWithTheirOwnTotalsNeverAdded</Name>
+				<Source><![CDATA[
+    // FIN-75 (EV-27): a single-currency result names every other currency with matching lines, apart.
+    [SysTestMethod]
+    public void otherCurrenciesAreNamedWithTheirOwnTotalsNeverAdded()
+    {
+        this.sample();
+        this.otherCurrencies();
+
+        FCC_FinQueryRequest request = this.request('Vendor');
+        request.parmOverdueOnly(true);
+
+        FCC_FinQueryResponse overdue = this.query(request);
+        FCC_FinQueryRow other = this.otherCurrency(overdue.parmOtherCurrencies(), OtherCurrency);
+
+        this.assertEquals('', overdue.parmErrorCode());
+        this.assertEquals(12.0, overdue.parmTotalOutstandingAmount(), 'The total stays in the requested currency.');
+        this.assertEquals(2, overdue.parmTotalInvoiceLineCount());
+        this.assertNotNull(other, 'The other currency is named.');
+        this.assertEquals(48.0, other.parmOutstandingAmount());
+        this.assertEquals(2, other.parmInvoiceLineCount());
+        this.assertNull(this.otherCurrency(overdue.parmOtherCurrencies(), TestCurrency), 'The requested currency is not repeated.');
+
+        // Without the overdue filter every open line of the other currency counts.
+        other = this.otherCurrency(this.query(this.request('Vendor')).parmOtherCurrencies(), OtherCurrency);
+        this.assertEquals(112.0, other.parmOutstandingAmount());
+        this.assertEquals(3, other.parmInvoiceLineCount());
+
+        // Aging buckets take no due date filter, so neither do their other currencies.
+        other = this.otherCurrency(this.query(this.aging([30])).parmOtherCurrencies(), OtherCurrency);
+        this.assertEquals(112.0, other.parmOutstandingAmount());
+
+        // Not due only.
+        request = this.request('InvoiceLine');
+        request.parmNotDueOnly(true);
+        other = this.otherCurrency(this.query(request).parmOtherCurrencies(), OtherCurrency);
+        this.assertEquals(64.0, other.parmOutstandingAmount());
+        this.assertEquals(1, other.parmInvoiceLineCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>otherCurrenciesFollowTheAccountAndMinimumFilters</Name>
+				<Source><![CDATA[
+    // FIN-75: an empty result in the requested currency still names the other currency of the same vendor.
+    [SysTestMethod]
+    public void otherCurrenciesFollowTheAccountAndMinimumFilters()
+    {
+        this.sample();
+        this.otherCurrencies();
+
+        FCC_FinQueryRequest request = this.request('InvoiceLine');
+        request.parmVendorAccounts(new List(Types::String));
+        request.parmVendorAccounts().addEnd('FQE');
+
+        FCC_FinQueryResponse response = this.query(request);
+        FCC_FinQueryRow other = this.otherCurrency(response.parmOtherCurrencies(), OtherCurrency);
+
+        this.assertEquals('', response.parmErrorCode(), 'one vendor');
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals(1, response.parmOtherCurrencies().elements(), 'Only the filtered vendor counts.');
+        this.assertNotNull(other, 'one vendor');
+        this.assertEquals(16.0, other.parmOutstandingAmount());
+
+        // Two vendors: their lines in the other currency are added within that currency only.
+        request = this.request('Vendor');
+        request.parmVendorAccounts(new List(Types::String));
+        request.parmVendorAccounts().addEnd('FQE');
+        request.parmVendorAccounts().addEnd('FQF');
+        response = this.query(request);
+        other = this.otherCurrency(response.parmOtherCurrencies(), OtherCurrency);
+        this.assertEquals('', response.parmErrorCode(), 'two vendors');
+        this.assertNotNull(other, 'two vendors');
+        this.assertEquals(48.0, other.parmOutstandingAmount());
+        this.assertEquals(2, other.parmInvoiceLineCount());
+
+        request = this.request('Vendor');
+        request.parmMinimumOutstandingAmount(20);
+        response = this.query(request);
+        other = this.otherCurrency(response.parmOtherCurrencies(), OtherCurrency);
+        this.assertEquals('', response.parmErrorCode(), 'minimum');
+        this.assertNotNull(other, 'minimum');
+        this.assertEquals(96.0, other.parmOutstandingAmount());
+        this.assertEquals(2, other.parmInvoiceLineCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overdueOperationNamesOtherCurrencies</Name>
+				<Source><![CDATA[
+    // FIN-75: getOverdueVendorInvoices lists one currency and names the others with the same filters.
+    [SysTestMethod]
+    public void overdueOperationNamesOtherCurrencies()
+    {
+        this.sample();
+        this.otherCurrencies();
+
+        FCC_FinanceAgentOverdueInvoicesRequest existing = new FCC_FinanceAgentOverdueInvoicesRequest();
+        existing.parmDataAreaId(curext());
+        existing.parmAsOfDate('2025-03-01');
+        existing.parmCurrencyCode(TestCurrency);
+        existing.parmMinimumOutstandingAmount(1);
+        existing.parmPageSize(100);
+
+        FCC_FinanceAgentOverdueInvoicesResponse response = new FCC_FinanceAgentService().getOverdueVendorInvoices(existing);
+        FCC_FinQueryRow other = this.otherCurrency(response.parmOtherCurrencies(), OtherCurrency);
+
+        this.assertEquals(2, response.parmItems().elements());
+        this.assertNotNull(other);
+        this.assertEquals(48.0, other.parmOutstandingAmount());
+        this.assertEquals(2, other.parmInvoiceLineCount());
+        this.assertNull(this.otherCurrency(response.parmOtherCurrencies(), TestCurrency));
+
+        existing.parmMinimumOutstandingAmount(20);
+        existing.parmVendorAccount('FQF');
+        response = new FCC_FinanceAgentService().getOverdueVendorInvoices(existing);
+        this.assertEquals(0, response.parmItems().elements());
+        this.assertEquals(1, response.parmOtherCurrencies().elements());
+        this.assertEquals(32.0, this.otherCurrency(response.parmOtherCurrencies(), OtherCurrency).parmOutstandingAmount());
     }
 
 ]]></Source>

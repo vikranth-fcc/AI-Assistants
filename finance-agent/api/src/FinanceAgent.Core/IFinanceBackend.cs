@@ -17,7 +17,11 @@ public sealed record BackendBalance(
     int InvoiceCount);
 
 /// <param name="NextRecId">Position of the last returned row when more rows exist; otherwise 0.</param>
-public sealed record BackendInvoicePage(IReadOnlyList<BackendInvoice> Items, long NextRecId);
+public sealed record BackendCurrencyTotal(string CurrencyCode, decimal OutstandingAmount, int InvoiceLineCount);
+
+// OtherCurrencies: overdue lines in the currencies not asked for, one total each (FIN-75).
+public sealed record BackendInvoicePage(
+    IReadOnlyList<BackendInvoice> Items, long NextRecId, IReadOnlyList<BackendCurrencyTotal>? OtherCurrencies = null);
 
 public sealed record BackendAgingBucket(
     string Category,

@@ -2475,6 +2475,10 @@
             }
             var turn = ++generation;
             var streams = {};
+            // Streams that ended in a final message. A stream that never did is a draft the agent dropped,
+            // for example a working note written before a tool call (FIN-74); it is removed when the turn ends.
+            var closed = {};
+            var finalReply = false;
             var answered = false;
             var startedAt = Date.now();
             var lastAnswer = '';
@@ -2509,6 +2513,12 @@
                 if (key) {
                     streams[key] = node;
                 }
+                if (!partial) {
+                    finalReply = true;
+                    if (key) {
+                        closed[key] = true;
+                    }
+                }
                 node.textContent = '';
                 if (activity.text) {
                     renderText(node, activity.text);
@@ -2539,6 +2549,13 @@
                 generation++;
                 busy = false;
                 waiting.remove();
+                if (finalReply) {
+                    Object.keys(streams).forEach(function (key) {
+                        if (!closed[key]) {
+                            streams[key].remove();
+                        }
+                    });
+                }
                 setStatus('ready');
                 reportTurn(error ? (error.kind === 'signin' ? 'SignIn' : error.kind === 'timeout' ? 'Timeout' : 'Error') :
                     !answered ? 'NoReply' : REFUSAL.test(lastAnswer) ? 'Refused' : 'Answered');
